@@ -140,21 +140,29 @@ struct PlannerView: View {
                         // exist. Re-mounts only happen on empty↔non-empty
                         // transitions, so steady-state reloads never yank.
                         .onAppear { scrollTo(vm.snapshot.tasks.last?.id, with: proxy) }
-                        // Scroll to the bottom whenever the list (re)mounts
-                        // with content while focused (day-planner 25.2):
-                        // `onChange(of: composerFocused)` misses the case
-                        // where focus lands before the first load (no
-                        // ScrollViewReader is mounted yet to observe it),
-                        // and `onAppear` here fires exactly once the rows
-                        // exist. Re-mounts only happen on empty↔non-empty
-                        // transitions, so steady-state reloads never yank.
-                        .onAppear { scrollTo(vm.snapshot.tasks.last?.id, with: proxy) }
                         .onChange(of: vm.scrollToTaskID) { _, taskID in
                             scrollTo(taskID, with: proxy)
                         }
-                        .onChange(of: composerFocused) { _, focused in
-                            if focused {
-                                scrollTo(vm.snapshot.tasks.last?.id, with: proxy)
+                        // Presentation-complete trigger (day-planner 25.6): the
+                        // settle above still races a slow keyboard animation —
+                        // a scroll issued into the resize is discarded with
+                        // no retry trigger left. `DidShow` fires after the
+                        // animation commits, when the list geometry is final,
+                        // so it lands every time; the duplicate target is
+                        // idempotent with the settle.
+                        //
+                        // Gated on a non-empty list — deliberately NOT on
+                        // the focus flag: the flag is a focus-engine request
+                        // and can read false while the field genuinely holds
+                        // first responder (observed on sim: keyboard up,
+                        // chips mounted, flag false, scroll starved). Today
+                        // owns the only focusable field, so a shown keyboard
+                        // here is always the composer's.
+                        .onReceive(NotificationCenter.default.publisher(
+                            for: UIResponder.keyboardDidShowNotification
+                        )) { _ in
+                            if !vm.snapshot.tasks.isEmpty {
+                                scrollTo(vm.snapshot.tasks.last?.id, with: proxy, after: 0)
                             }
                         }
                 }
@@ -177,14 +185,15 @@ struct PlannerView: View {
 
     /// Scrolls a task into view at the list's bottom edge (day-planner
     /// 25.2): the fresh row after submit/create, or the last row when the
-    /// composer takes focus. Defers one runloop turn so the reloaded rows
-    /// finish laying out first — scrolling synchronously inside the
-    /// snapshot's own update pass targets not-yet-rendered rows and
-    /// silently no-ops. Instant under Reduce Motion; animated otherwise.
-    /// No-ops when the id is nil (empty list).
-    private func scrollTo(_ taskID: String?, with proxy: ScrollViewProxy) {
+    /// composer takes focus. Settles briefly first — rows may not be laid
+    /// out yet when the scroll is requested, and the keyboard animation
+    /// resizes the list mid-flight (a programmatic scroll issued into
+    /// that resize is discarded); the settle lands after layout and the
+    /// keyboard transition. Instant under Reduce Motion; animated
+    /// otherwise. No-ops when the id is nil (empty list).
+    private func scrollTo(_ taskID: String?, with proxy: ScrollViewProxy, after delay: TimeInterval = 1.0) {
         guard let taskID else { return }
-        DispatchQueue.main.async { [reduceMotion] in
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [reduceMotion] in
             if reduceMotion {
                 proxy.scrollTo(taskID, anchor: .bottom)
             } else {

@@ -195,6 +195,7 @@ struct PlannerSection25Tests {
         #expect(source.contains("ScrollViewReader"), "the list needs a scroll proxy (§25.2)")
         #expect(source.contains("vm.scrollToTaskID"), "the list must consume the scroll target (§25.2)")
         #expect(source.contains(".scrollTo("), "the proxy must scroll to the new/bottom row (§25.2)")
+        #expect(source.contains("keyboardDidShowNotification"), "the focus scroll re-fires after the keyboard animation commits — the settle alone races slow presentations (§25.6)")
         #expect(source.contains(".id(task.id)"), "rows need explicit identity for scrollTo (§25.2)")
     }
 
