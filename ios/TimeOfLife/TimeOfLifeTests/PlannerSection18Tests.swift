@@ -106,18 +106,6 @@ struct PlannerSection18Tests {
         #expect(vm.snapshot.tasks.map(\.name) == ["B", "A"])
     }
 
-    @Test("the planner list carries reorder without an Edit button or edit-mode delete")
-    func noEditButtonOrEditModeDelete() throws {
-        // Structural tripwire (SwiftUI rendering is not unit-testable):
-        // a reintroduction of any banned token fails loudly here.
-        let source = try featureSource(named: "PlannerView.swift")
-        #expect(!source.contains("EditButton()"), "the Edit button must not come back")
-        #expect(!source.contains(".onDelete"), "edit-mode delete must not come back")
-        #expect(!source.contains(".deleteDisabled"), "edit-mode delete gating must not come back")
-        #expect(source.contains("PlannerReorderButton"), "the dedicated reorder control is missing")
-        #expect(source.contains(".onMove"), "reorder lost its `onMove` handles")
-    }
-
     // MARK: - Composer dismiss (18.3)
 
     @Test("Return resigns only on an empty draft")

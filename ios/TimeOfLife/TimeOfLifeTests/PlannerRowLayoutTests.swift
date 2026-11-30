@@ -27,7 +27,6 @@ struct PlannerRowLayoutTests {
         let slot = PlannerStartSlot.slot(for: task(named: "Read"), isRunning: false)
         #expect(slot == .visible)
         #expect(slot.showsButton)
-        #expect(slot.isHidden == false)
         #expect(slot.showsLabel == false)
     }
 
@@ -38,7 +37,6 @@ struct PlannerRowLayoutTests {
         let slot = PlannerStartSlot.slot(for: task(named: "Read", completedOn: "2026-11-25"), isRunning: false)
         #expect(slot == .hiddenPreservingLayout)
         #expect(slot.showsButton == false)
-        #expect(slot.isHidden == true)
         #expect(slot.showsLabel == false)
     }
 
@@ -47,7 +45,6 @@ struct PlannerRowLayoutTests {
         let slot = PlannerStartSlot.slot(for: task(named: "Read"), isRunning: true)
         #expect(slot == .inProgress)
         #expect(slot.showsButton == false)
-        #expect(slot.isHidden == true)
         #expect(slot.showsLabel)
     }
 

@@ -70,24 +70,7 @@ extension LocalStore {
                     try Self.dropPendingPlannerIntent(db, recordID: id)
                     continue
                 }
-                try db.execute(
-                    sql: """
-                        INSERT INTO planner_tasks (id, name, category_ids, notes, position_key, completed_on, created_at, updated_at)
-                        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-                        ON CONFLICT(id) DO UPDATE SET
-                            name = excluded.name,
-                            category_ids = excluded.category_ids,
-                            notes = excluded.notes,
-                            position_key = excluded.position_key,
-                            completed_on = excluded.completed_on,
-                            updated_at = excluded.updated_at
-                        """,
-                    arguments: [
-                        id, change.task.name, Self.joinPlannerCategoryIDs(change.task.categoryIDs), change.task.notes,
-                        change.task.positionKey, change.task.completedOn,
-                        change.task.createdAt, change.task.updatedAt,
-                    ]
-                )
+                try Self.upsertPlannerTask(db, change.task)
             }
             try Self.setPlannerRevisionCursor(db, cursor)
         }
@@ -131,6 +114,29 @@ extension LocalStore {
         )
     }
 
+    /// One planner-task row upsert, shared by the feed apply and the
+    /// conflict adoption (identical statement, one definition).
+    private static func upsertPlannerTask(_ db: Database, _ task: PlannerTask) throws {
+        try db.execute(
+            sql: """
+                INSERT INTO planner_tasks (id, name, category_ids, notes, position_key, completed_on, created_at, updated_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT(id) DO UPDATE SET
+                    name = excluded.name,
+                    category_ids = excluded.category_ids,
+                    notes = excluded.notes,
+                    position_key = excluded.position_key,
+                    completed_on = excluded.completed_on,
+                    updated_at = excluded.updated_at
+                """,
+            arguments: [
+                task.id, task.name, Self.joinPlannerCategoryIDs(task.categoryIDs), task.notes,
+                task.positionKey, task.completedOn,
+                task.createdAt, task.updatedAt,
+            ]
+        )
+    }
+
     /// Adopts the relay's current task after a 409 `planner_conflict`: the
     /// server version (including its ordered category set) replaces the
     /// local row and superseded pending create/update rows are dropped (a
@@ -141,20 +147,7 @@ extension LocalStore {
             if try Self.plannerLocallyDeleted(db, recordID: task.id) {
                 return
             }
-            try db.execute(
-                sql: """
-                    INSERT INTO planner_tasks (id, name, category_ids, notes, position_key, completed_on, created_at, updated_at)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-                    ON CONFLICT(id) DO UPDATE SET
-                        name = excluded.name,
-                        category_ids = excluded.category_ids,
-                        notes = excluded.notes,
-                        position_key = excluded.position_key,
-                        completed_on = excluded.completed_on,
-                        updated_at = excluded.updated_at
-                    """,
-                arguments: [task.id, task.name, Self.joinPlannerCategoryIDs(task.categoryIDs), task.notes, task.positionKey, task.completedOn, task.createdAt, task.updatedAt]
-            )
+            try Self.upsertPlannerTask(db, task)
             try Self.dropPendingPlannerIntent(db, recordID: task.id)
         }
     }
@@ -170,18 +163,6 @@ extension LocalStore {
                 arguments: [Self.plannerResource, id]
             )
             try db.execute(sql: "DELETE FROM planner_tasks WHERE id = ?", arguments: [id])
-        }
-    }
-
-    /// Removes outbox rows for a planner task (drain convergence that keeps
-    /// the row, e.g. a validated-noop). Prefer the targeted
-    /// adopt/converge paths above for conflict/terminal outcomes.
-    func removePlannerOutboxRows(recordID: String) throws {
-        try queue.write { db in
-            try db.execute(
-                sql: "DELETE FROM outbox WHERE resource = ? AND record_id = ?",
-                arguments: [Self.plannerResource, recordID]
-            )
         }
     }
 

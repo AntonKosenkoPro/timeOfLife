@@ -5,20 +5,26 @@ import SwiftUI
 /// real glass on iOS 26+ and keep their exact existing Theme chrome below
 /// (HistoryView `usesGlassTabBar` precedent: glass on 26+, opaque before).
 ///
-/// The `#available` gate must wrap the glass call itself — `glassEffect`
-/// and `.glass` do not exist on the iOS 18 deployment target, and a
-/// Bool-typed helper cannot carry availability through the type-checker
-/// (verified: Debug + Release compile warning-free).
+/// The `#available` gate alone cannot carry this: `glassEffect` ships
+/// with the iOS 26 SDK, so an older toolchain (CI macos-15 lane) never
+/// sees the declaration and fails even inside `#available`. The
+/// `compiler(>=6.2)` floor (first toolchain with the iOS 26 SDK) keeps
+/// native glass where available with a runtime gate, and the plain Theme
+/// chrome otherwise.
 struct PlannerGlass<S: Shape>: ViewModifier {
     let shape: S
 
     @ViewBuilder
     func body(content: Content) -> some View {
+#if compiler(>=6.2)
         if #available(iOS 26, *) {
             content.glassEffect(.regular, in: shape)
         } else {
             content
         }
+#else
+        content
+#endif
     }
 }
 
@@ -31,11 +37,15 @@ struct PlannerGlass<S: Shape>: ViewModifier {
 struct PlannerCreateButtonChrome: ViewModifier {
     @ViewBuilder
     func body(content: Content) -> some View {
+#if compiler(>=6.2)
         if #available(iOS 26, *) {
             content.glassEffect(.regular, in: Circle())
         } else {
             content
         }
+#else
+        content
+#endif
     }
 }
 
@@ -50,6 +60,7 @@ struct PlannerChipGlass: ViewModifier {
 
     @ViewBuilder
     func body(content: Content) -> some View {
+#if compiler(>=6.2)
         if #available(iOS 26, *) {
             if selected {
                 content
@@ -60,16 +71,24 @@ struct PlannerChipGlass: ViewModifier {
                     .glassEffect(.regular, in: Capsule())
             }
         } else {
-            content
-                .background(selected ? Theme.accentPrimary : Theme.backgroundSecondary)
-                .clipShape(Capsule())
-                .overlay {
-                    Capsule().stroke(
-                        selected ? Theme.accentPrimary : Theme.hairline,
-                        lineWidth: 0.7
-                    )
-                }
+            fallback(content)
         }
+#else
+        fallback(content)
+#endif
+    }
+
+    @ViewBuilder
+    private func fallback(_ content: Content) -> some View {
+        content
+            .background(selected ? Theme.accentPrimary : Theme.backgroundSecondary)
+            .clipShape(Capsule())
+            .overlay {
+                Capsule().stroke(
+                    selected ? Theme.accentPrimary : Theme.hairline,
+                    lineWidth: 0.7
+                )
+            }
     }
 }
 

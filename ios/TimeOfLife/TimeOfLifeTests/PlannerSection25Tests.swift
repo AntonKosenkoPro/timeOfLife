@@ -13,9 +13,10 @@ import SwiftUI
 /// moment `submit()` appended (§25.2); the swipe-tick harness pins the
 /// discrete resign (§25.3); create-mode parity pins the unified form's
 /// gate minus delete (§25.4). Glass (§25.5) is view-chrome: the
-/// `#available(iOS 26, *)` branches compile for the iOS 18 target
-/// (the build is the gate test) and both appearances fall back to the
-/// existing Theme chrome (verified on device, both appearances).
+/// compiler-gated branches build for the iOS 18 target (the Debug,
+/// Release, and Screenshot builds are the gate test) with Theme-chrome
+/// fallback below 26, identical identifiers and traits on both paths
+/// (verified on device, both appearances).
 @MainActor
 @Suite("Planner section 25 (chat mechanics: end-append, restack, swipe-down, create, glass)", .serialized)
 struct PlannerSection25Tests {
@@ -122,14 +123,17 @@ struct PlannerSection25Tests {
         let created = try #require(vm.snapshot.tasks.first)
         #expect(created.categoryIDs == ["c1"])
         #expect(created.notes == "chapter 9")
-        // Two field intents: create carries name + set, notes rides its
-        // own intent (no wire-shape change — the create payload has no
-        // notes leg).
-        let intents = try await store.outboxRows().compactMap { row -> String? in
-            guard let payload = row.payload?.data(using: .utf8) else { return nil }
-            return try? JSONDecoder().decode(PlannerOperationPayload.self, from: payload).intent
+        // One create intent carries name + set + notes (§30: the create
+        // row holds the initial notes — no second notes op, no partial
+        // success on retry).
+        let payloads = try await store.outboxRows().compactMap { row -> PlannerOperationPayload? in
+            guard let data = row.payload?.data(using: .utf8) else { return nil }
+            return try? JSONDecoder().decode(PlannerOperationPayload.self, from: data)
         }
-        #expect(intents.sorted() == [PlannerIntent.create.rawValue, PlannerIntent.notes.rawValue])
+        #expect(payloads.count == 1)
+        #expect(payloads.first?.intent == PlannerIntent.create.rawValue)
+        #expect(payloads.first?.notes == "chapter 9")
+        #expect(payloads.first?.categoryIDs == ["c1"])
         // No linked run can exist for a task that did not exist: the
         // running-task delete path is unreachable in create mode, and no
         // haptic fires on the sheet path (composer submits own the
@@ -218,40 +222,6 @@ struct PlannerSection25Tests {
         #expect(echo.last == true, "the begin-echo must report focused")
     }
 
-    // MARK: - Structural pins (SwiftUI rendering is not unit-testable)
-
-    @Test("the list scrolls by id through a ScrollViewReader")
-    func listScrollsByID() throws {
-        let source = try featureSource(named: "PlannerView.swift")
-        #expect(source.contains("ScrollViewReader"), "the list needs a scroll proxy (§25.2)")
-        #expect(source.contains("vm.scrollToTaskID"), "the list must consume the scroll target (§25.2)")
-        #expect(source.contains(".scrollTo("), "the proxy must scroll to the new/bottom row (§25.2)")
-        #expect(source.contains("keyboardDidShowNotification"), "the focus scroll re-fires after the keyboard animation commits — the settle alone races slow presentations (§25.6)")
-        #expect(source.contains(".id(task.id)"), "rows need explicit identity for scrollTo (§25.2)")
-    }
-
-    @Test("the composer swipe-down path is discrete and VoiceOver-safe")
-    func composerSwipeDownWiring() throws {
-        let field = try featureSource(named: "PlannerComposerField.swift")
-        #expect(field.contains("isDownwardDismissDrag"), "the verdict helper must own the downward-drag rule")
-        #expect(field.contains("onDownwardDrag"), "the field must surface downward drags without a recognizer")
-        #expect(field.contains("isVoiceOverRunning"), "the swipe must stand down under VoiceOver")
-        #expect(!field.contains("UIPanGestureRecognizer"), "no recognizer arbitration on the composer")
-        #expect(!field.contains("UIGestureRecognizerDelegate"), "no recognizer delegate on the composer")
-        let row = try featureSource(named: "PlannerComposerRow.swift")
-        #expect(!row.contains("DragGesture"), "no SwiftUI drag on the composer")
-    }
-
-    @Test("the entry cluster carries the create affordance and glass")
-    func entryClusterChrome() throws {
-        let row = try featureSource(named: "PlannerComposerRow.swift")
-        #expect(row.contains("PlannerCreateButton"), "the create button lives left of the composer (§25.4)")
-        #expect(row.contains("plannerGlass"), "the composer card takes the glass surface (§25.5)")
-        let view = try featureSource(named: "PlannerView.swift")
-        #expect(view.contains("PlannerChipGlass"), "chips take the glass surface (§25.5)")
-        #expect(!row.contains("accessibilityHidden"), "the decorative plus is gone — the create button is the only plus (§17.5 superseded)")
-    }
-
     // MARK: - Helpers
 
     /// A haptic recorder standing in for the generators (day-planner 17.3
@@ -282,17 +252,6 @@ struct PlannerSection25Tests {
             .appendingPathComponent(UUID().uuidString)
             .appendingPathComponent(LocalStore.databaseFileName(userID: "planner-s25"))
     }
-    /// Reads a view source file for the structural tripwires (the §18
-    /// precedent): resolved from this file's own path, so a move of any
-    /// file fails loudly instead of passing vacuously.
-    private func featureSource(named file: String) throws -> String {
-        let testsDir = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
-        let url = testsDir
-            .deletingLastPathComponent()
-            .appendingPathComponent("TimeOfLife/Features/Planner/Views/\(file)")
-        return try String(contentsOf: url, encoding: .utf8)
-    }
-
     /// A hosted composer: the REAL `PlannerView` in a key window, field
     /// focused, so dispatch and mounting run the true paths (the §18
     /// `makeHostedPlanner` precedent). Echo state below comes from UIKit

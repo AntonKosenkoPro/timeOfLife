@@ -352,7 +352,7 @@
 // Day planner (add-day-planner)
 "planner.title" = "My Day";
 "planner.progressLabel" = "Done %1$d of %2$d";
-"planner.emptyHint" = "Tasks you add show up here until done.";
+"planner.emptyHint" = "No tasks yet. Add one below.";
 "planner.inProgress" = "In progress";
 "planner.composerPlaceholder" = "Add a task";
 "planner.createTitle" = "New task";

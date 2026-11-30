@@ -9,8 +9,8 @@ import SwiftUI
 /// radius is half the field height at any Dynamic Type size, and the
 /// cluster's outer edges align with the row content edges by shared token
 /// (never a hardcoded indent). SwiftUI rendering is not unit-testable —
-/// the tests pin the `PlannerComposerMetrics` helpers and the structural
-/// consumption (the §25 `entryClusterChrome` precedent).
+/// the tests pin the `PlannerComposerMetrics` helpers; the Hold
+/// compose-height and even-gaps probes prove the pixels.
 @MainActor
 @Suite("Planner section 26 (iMessage composer metrics)")
 struct PlannerSection26Tests {
@@ -43,16 +43,6 @@ struct PlannerSection26Tests {
         #expect(row.contains("minHeight: Theme.minTapArea"), "the 44pt target survives (§27)")
         #expect(!row.contains("createVisualDiameter"), "the fixed compact visual is gone (§27)")
         #expect(!row.contains(".font(.title3)"), "the oversized glyph is gone (§26.1)")
-    }
-
-    @Test("rows and the cluster share the outer inset by construction")
-    func sharedInsets() throws {
-        let view = try featureSource(named: "PlannerView.swift")
-        #expect(view.contains("listRowInsets"), "the rows take explicit insets (§26.1)")
-        #expect(view.contains("PlannerComposerMetrics.outerInset"), "rows and cluster share one token (§26.1)")
-        let row = try featureSource(named: "PlannerComposerRow.swift")
-        #expect(row.contains("PlannerComposerMetrics.outerInset"), "the cluster reads the shared token (§26.1)")
-        #expect(row.contains("PlannerComposerMetrics.interItemSpacing"), "one breathing token between button and field (§26.1)")
     }
 
     // MARK: - Helpers

@@ -55,10 +55,14 @@ struct DestructiveBottomButton: View {
     let title: String
     let accessibilityId: String
     let action: () -> Void
+    /// VoiceOver reason announced when the control will not act (e.g. the
+    /// running task's disabled delete) — visuals unchanged, nil by default.
+    let hint: Text?
 
-    init(title: String, accessibilityId: String, action: @escaping () -> Void) {
+    init(title: String, accessibilityId: String, hint: Text? = nil, action: @escaping () -> Void) {
         self.title = title
         self.accessibilityId = accessibilityId
+        self.hint = hint
         self.action = action
     }
 
@@ -73,6 +77,7 @@ struct DestructiveBottomButton: View {
         .background(Theme.backgroundSecondary)
         .clipShape(RoundedRectangle(cornerRadius: Theme.cornerRadius))
         .accessibilityIdentifier(accessibilityId)
+        .accessibilityHint(hint ?? Text(""))
     }
 }
 

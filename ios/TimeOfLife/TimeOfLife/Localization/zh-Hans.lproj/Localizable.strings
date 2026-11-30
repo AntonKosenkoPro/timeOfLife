@@ -350,7 +350,7 @@
 // Day planner (add-day-planner)
 "planner.title" = "我的一天";
 "planner.progressLabel" = "已完成 %1$d，共 %2$d";
-"planner.emptyHint" = "添加的任务会显示在这里，直到完成。";
+"planner.emptyHint" = "暂无任务，在下方添加。";
 "planner.inProgress" = "进行中";
 "planner.composerPlaceholder" = "添加任务";
 "planner.createTitle" = "新任务";

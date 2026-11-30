@@ -83,12 +83,22 @@ struct PlannerTaskRow: View {
         Self.chipSlice(for: categories)
     }
 
+    /// Whether this Start will reject instead of starting: a run is
+    /// active and this open row is not the one carrying it. VoiceOver
+    /// announces the reason through the hint (the inline red error is the
+    /// visual channel); the visuals are unchanged.
+    private var isStartBlocked: Bool {
+        timerActive && !isRunning && task.completedOn == nil
+    }
+
     var body: some View {
         HStack(spacing: Theme.spacingSmall) {
             Button(action: onToggle) {
                 Image(systemName: task.completedOn == nil ? "circle" : "checkmark.circle.fill")
                     .foregroundStyle(task.completedOn == nil ? Theme.textSecondary : Theme.accentPrimary)
-                    .font(.system(size: 22))
+                    .font(.title2)
+                    .frame(minWidth: Theme.minTapArea, minHeight: Theme.minTapArea)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel(task.completedOn == nil ? L10n.plannerMarkDone.text : L10n.plannerReopen.text)
@@ -183,18 +193,20 @@ struct PlannerTaskRow: View {
             // assistive tech while preserving its exact layout footprint
             // (the `ZStack` sizes to the hidden button — the label is
             // shorter — so open, completed, and running rows share one
-            // height and no sibling moves). A visible Start under an active
-            // run renders dimmed (the PrimaryButton disabled-fill grammar)
-            // but stays tappable: the tap shows the row's inline red error
-            // and plays the reject haptic instead of starting (day-planner
-            // 19.1) — a truly disabled control would swallow the tap. See
-            // `PlannerStartSlot`.
+            // height and no sibling moves). The hidden control is disabled
+            // too, so the running status never responds as Start. A visible
+            // Start under an active run renders dimmed (the PrimaryButton
+            // disabled-fill grammar) but stays tappable: the tap shows the
+            // row's inline red error and plays the reject haptic instead of
+            // starting (day-planner 19.1) — a truly disabled control would
+            // swallow the tap. See `PlannerStartSlot`.
             ZStack {
                 Button(L10n.timerStart.text) {
                     Task { await onStart() }
                 }
                 .buttonStyle(.bordered)
-                .disabled(task.completedOn != nil)
+                .disabled(!slot.showsButton)
+                .accessibilityHint(isStartBlocked ? Text(L10n.plannerBlockedStart.text) : Text(""))
                 .opacity(slot.showsButton ? (timerActive ? Theme.opacityDisabledFill : 1) : 0)
                 .accessibilityHidden(!slot.showsButton)
                 .accessibilityIdentifier("PlannerStart-\(task.id)")
@@ -236,11 +248,6 @@ enum PlannerStartSlot: Equatable {
     /// hide it while keeping its layout footprint).
     var showsButton: Bool {
         self == .visible
-    }
-
-    /// Whether the control hides while keeping its layout footprint.
-    var isHidden: Bool {
-        !showsButton
     }
 
     /// Whether the `In progress` label shows over the preserved slot.

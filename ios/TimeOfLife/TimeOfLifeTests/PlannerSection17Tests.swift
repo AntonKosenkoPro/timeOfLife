@@ -89,7 +89,24 @@ struct PlannerSection17Tests {
         #expect(vm.linkedTaskID == running.id)
         // A delete-all gesture (swipe-all plus Edit-mode all) removes
         // everything except the running linked task.
-        await vm.delete(at: IndexSet(integersIn: 0 ..< vm.snapshot.tasks.count))
+        await vm.delete(ids: vm.snapshot.tasks.map(\.id))
+        #expect(vm.snapshot.tasks.map(\.id) == [running.id])
+    }
+
+    @Test("delete spares the live run even when the snapshot predates the Start")
+    func deleteSkipsLiveRunWithStaleSnapshot() async throws {
+        let (vm, _) = await makeContext()
+        await vm.loadIfNeeded()
+        vm.draft = "First"
+        await vm.submit()
+        vm.draft = "Second"
+        await vm.submit()
+        let running = try #require(vm.snapshot.tasks.first { $0.name == "First" })
+        // No reload after the Start: the snapshot's linked id is stale, so
+        // only the live draft's link guards the running task.
+        #expect(await vm.startTask(running))
+        #expect(vm.linkedTaskID == nil)
+        await vm.delete(ids: vm.snapshot.tasks.map(\.id))
         #expect(vm.snapshot.tasks.map(\.id) == [running.id])
     }
 

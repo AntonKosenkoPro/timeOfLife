@@ -34,6 +34,8 @@ extension LocalStore {
         case deleted(PlannerTask)
         /// The task no longer exists.
         case missing
+        /// The task carries the active linked run: nothing was written.
+        case blocked
         /// The local write failed (persistence error).
         case failure
     }
@@ -47,10 +49,8 @@ extension LocalStore {
         var completedOn: String
     }
 
-    /// Maps a `planner_tasks` row into a PlannerTask. `category_ids` is
-    /// the ordered set as a comma-joined TEXT column (timer_state grammar);
-    /// NULL or empty decodes to no categories. `notes` is the free-text
-    /// note (NULL on pre-§15 rows heals to empty).
+    /// Maps a `planner_tasks` row into a PlannerTask (comma-joined ordered
+    /// set; NULL/empty notes heal to empty).
     private static func plannerTask(from row: Row) -> PlannerTask {
         let joined: String? = row["category_ids"]
         return PlannerTask(
@@ -65,19 +65,15 @@ extension LocalStore {
         )
     }
 
-    /// Decodes a comma-joined ordered category set (the `timer_state`
-    /// grammar). UUIDs never contain a comma, so the split is lossless.
-    /// Internal (not private): the sync extension in
-    /// `LocalStorePlannerSync.swift` shares these helpers.
+    /// Decodes the comma-joined ordered set (UUIDs never contain a comma).
+    /// Shared with `LocalStorePlannerSync`.
     static func plannerCategoryIDs(from joined: String?) -> [String] {
         guard let joined, !joined.isEmpty else { return [] }
         return joined.split(separator: ",").map(String.init)
     }
 
-    /// Encodes the ordered category set for storage, deduplicated
-    /// (category-management D5) with first-seen order preserved.
-    /// Internal (not private): the sync extension in
-    /// `LocalStorePlannerSync.swift` shares these helpers.
+    /// Encodes the ordered set, deduplicated with first-seen order kept.
+    /// Shared with `LocalStorePlannerSync`.
     static func joinPlannerCategoryIDs(_ ids: [String]) -> String {
         Self.deduplicate(ids).joined(separator: ",")
     }
@@ -104,11 +100,9 @@ extension LocalStore {
     }
 
     /// Creates a planner task plus its outbox create row in one transaction
-    /// (day-planner 16.2: the task carries the given initial category set —
-    /// empty by default, so untapped submits are unchanged; a non-empty set
-    /// rides the create row, which the relay reads as optional
-    /// `category_ids`, so no wire change). Names follow the shared
-    /// timer-name rule; identical names stay separate identities.
+    /// (the initial category set + §30 notes ride the same create row —
+    /// one intent, one revision; the relay reads both as optional, so no
+    /// wire change). Identical names stay separate identities.
     /// Returns `.invalid` without writing when the name is empty or too long.
     func createPlannerTask(
         id: String,
@@ -116,6 +110,7 @@ extension LocalStore {
         positionKey: String,
         operationID: String,
         categoryIDs: [String] = [],
+        notes: String = "",
         now: Date = Date()
     ) throws -> PlannerMutation {
         let trimmed = ActivityName.normalized(name)
@@ -128,18 +123,16 @@ extension LocalStore {
         guard PlannerPositionKey.validate(positionKey) else { return .failure }
         let stamped = Self.storageQuantized(now)
         return try queue.write { db in
-            let task = PlannerTask(
-                id: id, name: trimmed, positionKey: positionKey,
-                categoryIDs: Self.deduplicate(categoryIDs),
-                createdAt: stamped, updatedAt: stamped
-            )
+            let task = PlannerTask(id: id, name: trimmed, positionKey: positionKey,
+                                   categoryIDs: Self.deduplicate(categoryIDs), notes: notes,
+                                   createdAt: stamped, updatedAt: stamped)
             do {
                 try db.execute(
                     sql: """
                         INSERT INTO planner_tasks (id, name, category_ids, notes, position_key, completed_on, created_at, updated_at)
-                        VALUES (?, ?, ?, '', ?, NULL, ?, ?)
+                        VALUES (?, ?, ?, ?, ?, NULL, ?, ?)
                         """,
-                    arguments: [task.id, task.name, Self.joinPlannerCategoryIDs(task.categoryIDs), task.positionKey, task.createdAt, task.updatedAt]
+                    arguments: [task.id, task.name, Self.joinPlannerCategoryIDs(task.categoryIDs), task.notes, task.positionKey, task.createdAt, task.updatedAt]
                 )
             } catch {
                 return .failure
@@ -149,7 +142,8 @@ extension LocalStore {
                                        operationID: operationID,
                                        taskID: task.id, intent: PlannerIntent.create.rawValue,
                                        name: task.name, positionKey: task.positionKey,
-                                       categoryIDs: task.categoryIDs.isEmpty ? nil : task.categoryIDs
+                                       categoryIDs: task.categoryIDs.isEmpty ? nil : task.categoryIDs,
+                                       notes: task.notes.isEmpty ? nil : task.notes
                                    ))
             return .saved(task)
         }
@@ -206,13 +200,9 @@ extension LocalStore {
         }
     }
 
-    /// Replaces a planner task's notes plus its outbox row in one
-    /// transaction (the `notes` field intent — its own revision and
-    /// acceptance, like rename). A notes edit never changes the name,
-    /// position, completion, categories, or any timer/entry. Unchanged
-    /// notes enqueue nothing. The 2000-trimmed-rune bound is enforced by
-    /// the caller (sheet validity gate) and the relay, mirroring entry
-    /// notes; the store keeps the text verbatim.
+    /// Replaces a task's notes plus its outbox row in one transaction (the
+    /// `notes` field intent). Unchanged notes enqueue nothing; the store
+    /// keeps the text verbatim (bound enforced by caller + relay).
     func setPlannerTaskNotes(id: String, notes: String, operationID: String, now: Date = Date()) throws -> PlannerMutation {
         let stamped = Self.storageQuantized(now)
         return try queue.write { db in
@@ -293,15 +283,27 @@ extension LocalStore {
         }
     }
 
-    /// One local planner delete that is undoable until its push succeeds
-    /// (buffered deletions push on the next sync; cold launch stays the
-    /// backstop). Removes the task in ONE transaction with the buffer
-    /// insert. NO outbox row is created while the deletion is buffered.
+    /// One local planner delete, undoable until its push succeeds (buffered
+    /// deletions push on the next sync; cold launch stays the backstop).
+    /// Removes the task in ONE transaction with the buffer insert; no
+    /// outbox row while buffered. With `refuseActive`, the draft link is
+    /// read in the SAME transaction (a pre-read link would race a Start).
+    /// Swipe and editor pass `true`; sync convergence and the Stop-noop
+    /// fallback keep the default so remote deletion still converges.
     func deletePlannerTaskUndoable(
         id: String,
-        deletedAt: Date = Date()
+        deletedAt: Date = Date(),
+        refuseActive: Bool = false
     ) throws -> PlannerDelete {
         try queue.write { db in
+            if refuseActive {
+                let link: String? = try String.fetchOne(db, sql: """
+                    SELECT planner_task_id FROM timer_state WHERE id = 'singleton'
+                    """)
+                if link == id {
+                    return .blocked
+                }
+            }
             guard let task = try Self.fetchPlannerTask(db, id: id) else {
                 return .missing
             }
@@ -327,10 +329,8 @@ extension LocalStore {
         }
     }
 
-    /// Decodes the planner-deletion snapshot held in a buffer row. Returns
-    /// nil when the row does not exist or does not carry a planner-OWNED
-    /// deletion (ownership is exclusive — entry/category rows are left for
-    /// their owners).
+    /// Decodes the planner-owned deletion snapshot in a buffer row (nil for
+    /// missing rows or other owners' deletions).
     func plannerTaskDeletionSnapshot(bufferID: String) throws -> PlannerTask? {
         try queue.read { db in
             guard let row = try UndoBufferRow.fetchOne(db, key: bufferID) else {
@@ -346,9 +346,8 @@ extension LocalStore {
     }
 
     /// Undoes a planner-task deletion: re-inserts the task and removes the
-    /// buffer row in one transaction. No outbox row is ever created, so
-    /// the relay is never notified of the deletion. Refuses with
-    /// `UndoError.pushInFlight` while a buffered-deletion push is in flight.
+    /// buffer row in one transaction (no outbox row, never synced).
+    /// Refuses with `UndoError.pushInFlight` while a push is in flight.
     @discardableResult
     func undoPlannerTaskDeletion(bufferID: String) throws -> PlannerTask? {
         guard !undoPushInFlight else { throw UndoError.pushInFlight }
@@ -374,9 +373,7 @@ extension LocalStore {
         }
     }
 
-    /// Fetches one planner task row inside a write transaction.
-    /// Internal (not private): the convergence extension in
-    /// `LocalStorePlannerConvergence.swift` shares these helpers.
+    /// Fetches one task row inside a write tx. Shared with the convergence extension.
     static func fetchPlannerTask(_ db: Database, id: String) throws -> PlannerTask? {
         guard let row = try Row.fetchOne(db, sql: """
             SELECT * FROM planner_tasks WHERE id = ?
@@ -384,9 +381,7 @@ extension LocalStore {
         return plannerTask(from: row)
     }
 
-    /// Rewrites a planner task row (the caller owns the transaction and the
-    /// outbox row). Internal (not private): the convergence extension in
-    /// `LocalStorePlannerConvergence.swift` shares these helpers.
+    /// Rewrites a task row (caller owns the tx + outbox row). Shared with the convergence extension.
     static func writePlannerTask(_ db: Database, _ task: PlannerTask) throws {
         try db.execute(
             sql: """

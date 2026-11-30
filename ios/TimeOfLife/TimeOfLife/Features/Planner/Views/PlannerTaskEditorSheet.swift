@@ -265,7 +265,8 @@ struct PlannerTaskEditorSheet: View {
         VStack(spacing: Theme.spacingExtraSmall) {
             DestructiveBottomButton(
                 title: L10n.entryDeleteConfirm.text,
-                accessibilityId: "PlannerEditorDeleteButton"
+                accessibilityId: "PlannerEditorDeleteButton",
+                hint: vm.isEditingRunningTask ? Text(L10n.plannerDeleteRunning.text) : nil
             ) {
                 Task {
                     if await vm.attemptDeleteEditingTask() {

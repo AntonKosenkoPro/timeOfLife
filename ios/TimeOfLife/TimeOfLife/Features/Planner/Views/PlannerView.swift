@@ -258,7 +258,7 @@ struct PlannerView: View {
             // reorder mode. A disabled Start tap (a run is active) shows
             // the row's inline red error and plays the reject haptic
             // instead of starting (day-planner 19.1).
-            ForEach(Array(vm.snapshot.tasks.enumerated()), id: \.element.id) { index, task in
+            ForEach(vm.snapshot.tasks) { task in
                 PlannerTaskRow(
                     task: task,
                     categories: vm.rowCategories(for: task),
@@ -298,7 +298,7 @@ struct PlannerView: View {
                 .swipeActions(edge: .trailing) {
                     if vm.linkedTaskID != task.id {
                         Button(role: .destructive) {
-                            Task { await vm.delete(at: IndexSet(integer: index)) }
+                            Task { await vm.delete(id: task.id) }
                         } label: {
                             Label(L10n.entryDeleteConfirm.text, systemImage: "trash")
                         }

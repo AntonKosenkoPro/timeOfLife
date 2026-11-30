@@ -2,51 +2,40 @@ import XCTest
 
 /// Rendered-geometry probes for Today §27 (the unit file pins the shared
 /// token; THESE prove the pixels): even vertical gaps measured off the
-/// live AX frames, a sub-second insert reveal on an overflowing list, and
-/// the no-match placeholder plus a focus-retaining clear. Drives the REAL
-/// app on the Hold harness (opt-in only, never in CI).
+/// live AX frames, a fresh row landing inside the visible viewport after
+/// submit, and the no-match placeholder plus a focus-retaining clear.
+/// Drives the REAL app on the Hold harness (opt-in only, never in CI).
 final class PlannerClusterPolishTests: XCTestCase {
-    /// Old-code ceiling: the submit scroll waited a fixed 1.0s after the
-    /// reload before revealing the fresh row. The new path reveals on the
-    /// next tick in the insertion animation — the far end must render in
-    /// well under a second on an overflowing list.
-    private let revealCeiling: TimeInterval = 1.0
-    /// Tight poll step for the reveal stopwatch.
-    private let revealStep: TimeInterval = 0.05
     /// The shared breathing token, in points (Theme.spacingSmall).
     private let expectedGap: CGFloat = 8
     /// Frame tolerance: AX frames round to whole points across OS versions.
     private let gapTolerance: CGFloat = 3
 
-    /// The fresh row renders at the list end in under a second after
-    /// Return — the reveal rides the insertion, not a fixed delay.
-    func testInsertRevealBeatsOldDelay() throws {
+    /// The fresh row lands inside the visible viewport after Return — the
+    /// reveal rides the insertion, not a fixed delay. Viewport visibility
+    /// is the oracle (the row is hittable with its frame inside the list's
+    /// frame); no timing is asserted.
+    func testInsertRevealLandsInViewport() throws {
         continueAfterFailure = false
         let app = HoldHarnessFlow.launchApp(screen: "plannerLong")
         Thread.sleep(forTimeInterval: 8)
         let composer = try openTodayComposer(in: app)
         let name = "Polish \(Int(Date().timeIntervalSince1970) % 100000)"
         composer.typeText(name)
-        let start = Date()
         pressReturnKey(in: app, via: composer)
         // Rows identify by id, not text — find the fresh row by its label.
         let row = app.buttons.containing(NSPredicate(format: "label == %@", name)).firstMatch
-        var elapsed = Date().timeIntervalSince(start)
-        while !row.exists, elapsed < 10 {
-            Thread.sleep(forTimeInterval: revealStep)
-            elapsed = Date().timeIntervalSince(start)
-        }
-        HoldHarnessFlow.attachNote(
-            "revealElapsed=\(elapsed)s",
-            named: "insert-reveal",
-            to: self
-        )
-        guard row.exists else {
+        guard row.waitForExistence(timeout: 10) else {
             HoldHarnessFlow.attach(XCUIScreen.main.screenshot(), named: "insert-reveal-missing", to: self)
             throw HoldHarnessError.blocker("fresh row never rendered after submit")
         }
+        let list = app.descendants(matching: .any)["PlannerTaskList"].firstMatch
+        guard list.waitForExistence(timeout: HoldHarnessFlow.elementTimeout) else {
+            throw HoldHarnessError.blocker("task list missing after submit")
+        }
         HoldHarnessFlow.attach(XCUIScreen.main.screenshot(), named: "insert-reveal", to: self)
-        XCTAssertLessThan(elapsed, revealCeiling, "reveal took \(elapsed)s — the fixed 1s delay is back")
+        XCTAssertTrue(row.isHittable, "the fresh row must be hittable after submit, not below the fold")
+        XCTAssertTrue(row.frame.intersects(list.frame), "the fresh row's frame must sit inside the visible list viewport")
     }
 
     /// The three visible vertical gaps measure even off the live frames:

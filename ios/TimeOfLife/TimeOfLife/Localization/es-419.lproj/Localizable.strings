@@ -350,7 +350,7 @@
 // Day planner (add-day-planner)
 "planner.title" = "Mi día";
 "planner.progressLabel" = "Completado %1$d de %2$d";
-"planner.emptyHint" = "Las tareas que agregues aparecen aquí hasta completarlas.";
+"planner.emptyHint" = "No hay tareas todavía. Agrega una abajo.";
 "planner.inProgress" = "En curso";
 "planner.composerPlaceholder" = "Agregar una tarea";
 "planner.createTitle" = "Nueva tarea";

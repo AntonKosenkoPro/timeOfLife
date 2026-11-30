@@ -142,6 +142,16 @@ final class PlannerViewModel: ObservableObject {
     /// Consumed by the first load after the submit; every other load
     /// publishes without animation.
     private var pendingInsertionID: String?
+    /// Single-flight composer submit (§30.2): while one submit round-trip
+    /// is pending, any further Return submits nothing — text included in
+    /// the check would let a retyped draft overwrite the guard and admit
+    /// a duplicate plus a parallel position allocation. A different draft
+    /// typed while pending stays visible for the next Return after this
+    /// commit. Cleared on settle, so a later Return submits anew.
+    private var isSubmitting = false
+    /// Sheet-create reentrancy guard (§30.2): a second Save while the
+    /// first create is pending returns without writing.
+    private var createInFlight = false
 
     init(store: LocalStore, undoBuffer: UndoBufferStore, timer: TimerService, notifications: NotificationCenter = .default, playHaptic: ((PlannerHaptic) -> Void)? = nil) {
         self.store = store
@@ -423,10 +433,18 @@ final class PlannerViewModel: ObservableObject {
     /// the UIKit-backed composer suppresses the Return default resign at
     /// dispatch, so no refocusing is needed afterwards. An invalid or
     /// failed submission appends nothing and keeps the draft (and any
-    /// staged set).
+    /// staged set). While one submit round-trip is pending, any further
+    /// Return submits nothing (§30.2); text or a staged set typed while
+    /// pending belongs to the next draft and survives the earlier success.
     func submit() async {
         let trimmed = ActivityName.normalized(draft)
         guard case .valid = ActivityName.validate(trimmed) else { return }
+        // Single-flight: set before the first await — sync to the next
+        // suspension, so a concurrent submit cannot slip between check
+        // and set.
+        guard !isSubmitting else { return }
+        isSubmitting = true
+        defer { isSubmitting = false }
         let staged = stagedChip?.categoryIDs ?? []
         let visible = snapshot.tasks
         let last = visible.last?.positionKey
@@ -451,7 +469,12 @@ final class PlannerViewModel: ObservableObject {
             // haptic fires only on the saved path — invalid drafts return
             // above, failures report an error with the draft intact.
             playHaptic(.success)
-            draft = ""
+            // Consume only the dispatched draft: text or a staged set
+            // typed while pending belongs to the next draft and survives.
+            if ActivityName.normalized(draft) == trimmed
+                && (stagedChip?.categoryIDs ?? []) == staged {
+                draft = ""
+            }
             pendingInsertionID = id
             invalidate()
             await loadIfNeeded()
@@ -608,15 +631,24 @@ final class PlannerViewModel: ObservableObject {
     /// from the draft + staged set), end-append allocation like a composer
     /// submit (position keys stay total-ordered, no sync-shape change), the
     /// created row expanding in at the end and scrolling into view
-    /// (`pendingInsertionID` + `scrollToTaskID`). Notes ride a second `notes` field intent when non-blank (the `create`
-    /// intent carries no notes — two revisions, no wire change). Invalid or
-    /// failed writes keep the sheet open with the drafts intact. No delete
-    /// affordance exists in create mode (the view hides it; no linked run
-    /// can exist for a task that does not exist yet).
+    /// (`pendingInsertionID` + `scrollToTaskID`). Notes ride the same
+    /// `create` intent (§30: one row, one revision — no second notes op,
+    /// no partial success on retry). Invalid or failed writes keep the
+    /// sheet open with the drafts intact. No delete affordance exists in
+    /// create mode (the view hides it; no linked run can exist for a task
+    /// that does not exist yet).
     private func createSheetTask() async -> Bool {
+        // Duplicate-Save guard (§30.2): set before the first await.
+        guard !createInFlight else { return false }
+        createInFlight = true
+        defer { createInFlight = false }
         let trimmed = ActivityName.normalized(sheetName)
         guard case .valid = ActivityName.validate(trimmed) else { return false }
         guard !NotesCounter.isOverLimit(sheetNotes) else { return false }
+        // Capture before any await: sheet edits while pending must not
+        // split the single atomic row.
+        let categories = sheetCategoryIDs
+        let notes = sheetNotes
         let last = snapshot.tasks.last?.positionKey
         guard let key = PlannerPositionKey.allocate(before: last, after: nil) else {
             errorMessage = L10n.text(in: .default, code: "error.unknown")
@@ -629,18 +661,12 @@ final class PlannerViewModel: ObservableObject {
                 name: trimmed,
                 positionKey: key,
                 operationID: await store.newRecordID(),
-                categoryIDs: sheetCategoryIDs
+                categoryIDs: categories,
+                notes: notes
             )
             guard case .saved = outcome else {
                 errorMessage = L10n.text(in: .default, code: "error.unknown")
                 return false
-            }
-            if !sheetNotes.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                _ = try await store.setPlannerTaskNotes(
-                    id: id,
-                    notes: sheetNotes,
-                    operationID: await store.newRecordID()
-                )
             }
             isCreatingTask = false
             errorMessage = nil
@@ -672,7 +698,7 @@ final class PlannerViewModel: ObservableObject {
     /// Deletes the sheet's task into the durable undo buffer and closes the
     /// sheet (day-planner 18.1) — the normal path: the row vanishes with no
     /// outbox row yet, restorable through the system Undo confirmation
-    /// (`delete(at:)` precedent). Reloads the snapshot on success. Returns
+    /// (`delete(ids:)` precedent). Reloads the snapshot on success. Returns
     /// whether the sheet closed. When the sheet edits the running task the
     /// delete is disabled: shows the explicit red running-delete error
     /// (day-planner 19.2) and plays the reject haptic through the injected
@@ -687,7 +713,14 @@ final class PlannerViewModel: ObservableObject {
             return false
         }
         do {
-            _ = try await store.deletePlannerTaskUndoable(id: editing.id)
+            // The store refuses the running task in the same transaction
+            // (a Start raced the sheet open after the guard above read
+            // stale): the same red error + reject haptic, sheet stays open.
+            if try await store.deletePlannerTaskUndoable(id: editing.id, refuseActive: true) == .blocked {
+                deleteBlockedMessage = L10n.plannerDeleteRunning.text
+                playHaptic(.reject)
+                return false
+            }
             editingTask = nil
             errorMessage = nil
             deleteBlockedMessage = nil
@@ -802,19 +835,28 @@ final class PlannerViewModel: ObservableObject {
         }
     }
 
-    /// Deletes the visible tasks (swipe-to-delete) into the durable undo
-    /// buffer: the rows vanish with no outbox row yet, restorable until
-    /// restart or a successful push through the DEFAULT system Undo
-    /// confirmation (entry/category precedent). The running linked task is
-    /// never deletable (day-planner 17.2): its offsets are skipped, so a
-    /// delete-all gesture leaves exactly it behind. Reloads even when every
-    /// deletion reports missing (a sync may have removed the row first).
-    func delete(at offsets: IndexSet) async {
-        for index in offsets {
-            guard snapshot.tasks.indices.contains(index) else { continue }
-            guard snapshot.tasks[index].id != linkedTaskID else { continue }
+    /// Deletes one task by stable id into the durable undo buffer: the row
+    /// vanishes with no outbox row yet, restorable until restart or a
+    /// successful push through the DEFAULT system Undo confirmation
+    /// (entry/category precedent). Identity-based — a reload racing the
+    /// swipe can never shift the deletion onto a sibling (index-based
+    /// offsets could). The store refuses the running linked task in the
+    /// same transaction (day-planner 17.2); the swipe offers no affordance
+    /// there, so a refusal stays silent. Reloads even when the deletion
+    /// reports missing (a sync may have removed the row first).
+    func delete(id: String) async {
+        await delete(ids: [id])
+    }
+
+    /// Deletes tasks by stable id (delete-all): input order is preserved
+    /// (stable dedup, never a `Set` loop — undo recency follows the input).
+    /// A refusal or miss deletes nothing for that row; the snapshot
+    /// reloads once at the end.
+    func delete(ids: [String]) async {
+        var seen = Set<String>()
+        for id in ids where seen.insert(id).inserted {
             do {
-                _ = try await store.deletePlannerTaskUndoable(id: snapshot.tasks[index].id)
+                _ = try await store.deletePlannerTaskUndoable(id: id, refuseActive: true)
             } catch {
                 errorMessage = L10n.text(in: .default, code: "error.unknown")
                 return

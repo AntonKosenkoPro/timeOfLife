@@ -262,6 +262,21 @@ struct LocalStorePlannerTests {
         #expect(try await store.plannerTask(id: task.id) == nil)
     }
 
+    @Test("Delete refuses the task carrying the active run")
+    func deleteRefusesActiveTask() async throws {
+        let store = try makeStore()
+        let task = try await makeTask(store, name: "Read", key: "500000")
+        #expect(try await store.claimTimerDraft(
+            activityText: "Read", categoryIDs: [], startedAt: Date(), plannerTaskID: task.id
+        ))
+        let outboxBefore = try await store.outboxRowCount()
+        // The in-transaction link check refuses: nothing is written.
+        #expect(try await store.deletePlannerTaskUndoable(id: task.id, refuseActive: true) == .blocked)
+        #expect(try await store.plannerTask(id: task.id) != nil)
+        #expect(try await store.bufferedDeletions().isEmpty)
+        #expect(try await store.outboxRowCount() == outboxBefore)
+    }
+
     @Test("Undo restores the tagged set")
     func undoRestoresCategories() async throws {
         let store = try makeStore()

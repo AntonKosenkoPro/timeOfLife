@@ -263,7 +263,8 @@ struct PlannerViewModelTests {
         // Append order: "B" sits at the end.
         #expect(vm.snapshot.tasks.map(\.name) == ["A", "B"])
         let outboxBefore = try await store.outboxRowCount()
-        await vm.delete(at: IndexSet(integer: 0))
+        let first = try #require(vm.snapshot.tasks.first)
+        await vm.delete(id: first.id)
         #expect(vm.snapshot.tasks.map(\.name) == ["B"])
         // Buffered: no outbox row yet.
         #expect(try await store.outboxRowCount() == outboxBefore)
