@@ -3,7 +3,6 @@ package handlers
 import (
 	"errors"
 	"net/http"
-	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -15,14 +14,6 @@ const (
 	codePlannerConflict = "planner_conflict"
 	codePlannerGone     = "planner_gone"
 )
-
-// plannerKeyPattern mirrors the OpenAPI position_key pattern: a zero-padded
-// 6-digit integer part with an optional fraction of up to 32 digits and no
-// trailing zeros. db.ValidatePositionKey is the canonical check; this
-// handler-side shape check keeps the 422 field mapping precise.
-var plannerKeyPattern = regexp.MustCompile(`^[0-9]{6}(\.[0-9]*[1-9])?$`)
-
-const plannerKeyMaxLen = 6 + 1 + 32
 
 // writePlannerStoreErr maps a planner store error to the planner error
 // contract: 404 unknown id, 409 live-id create collision (with the server's
@@ -141,7 +132,11 @@ func (h *Handler) ApplyPlannerOperation(w http.ResponseWriter, r *http.Request) 
 	}
 	if req.PositionKey != nil && (req.Intent == db.PlannerIntentCreate || req.Intent == db.PlannerIntentMove) {
 		k := strings.TrimSpace(*req.PositionKey)
-		if len(k) > plannerKeyMaxLen || !plannerKeyPattern.MatchString(k) {
+		// db.ValidatePositionKey is the canonical position-key check
+		// (zero-padded 6-digit integer, optional fraction of up to 32
+		// digits with no trailing zeros, max 39 chars); the 422 stays
+		// field-mapped here.
+		if !db.ValidatePositionKey(k) {
 			errs.add("position_key", "position_key must be an exact decimal like 500000 or 500000.5")
 		} else {
 			req.PositionKey = &k

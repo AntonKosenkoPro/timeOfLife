@@ -3,6 +3,7 @@ package handlers
 import (
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 )
 
@@ -177,6 +178,73 @@ func TestPlanner_CreateCollision(t *testing.T) {
 	})
 	if w.Code != http.StatusConflict || errCode(t, w) != "planner_conflict" {
 		t.Fatalf("expected 409 planner_conflict, got %d (%s)", w.Code, w.Body.String())
+	}
+}
+
+// A repeat `delete` under a fresh operation id is idempotent (200 with the
+// stored terminal state and no new revision), while every other field op on
+// the terminal marker stays 410.
+func TestPlanner_RepeatDeleteIsIdempotent(t *testing.T) {
+	h, _, _, tok := newCatalogHandler(t)
+	taskID := v7()
+
+	w := plannerOp(t, h, tok, map[string]any{
+		"operation_id": v7(), "task_id": taskID,
+		"intent": "create", "name": "Read", "position_key": "500000",
+	})
+	if w.Code != http.StatusCreated {
+		t.Fatalf("create: expected 201, got %d", w.Code)
+	}
+	w = plannerOp(t, h, tok, map[string]any{
+		"operation_id": v7(), "task_id": taskID, "intent": "delete",
+	})
+	if w.Code != http.StatusCreated {
+		t.Fatalf("delete: expected 201, got %d (%s)", w.Code, w.Body.String())
+	}
+	var first plannerResp
+	decodeBody(t, w, &first)
+	if !first.Deleted {
+		t.Fatalf("delete must mark the terminal marker: %+v", first)
+	}
+	w = plannerOp(t, h, tok, map[string]any{
+		"operation_id": v7(), "task_id": taskID, "intent": "delete",
+	})
+	if w.Code != http.StatusOK {
+		t.Fatalf("repeat delete: expected 200, got %d (%s)", w.Code, w.Body.String())
+	}
+	var second plannerResp
+	decodeBody(t, w, &second)
+	if !second.Deleted || second.Revision != first.Revision || second.ID != taskID {
+		t.Fatalf("repeat delete must return the stored terminal state: %+v vs %+v", second, first)
+	}
+}
+
+// UUIDs are case-insensitive and normalized to lowercase: an uppercase
+// create is accepted, and a lowercase replay of the same operation id
+// dedups to the stored state.
+func TestPlanner_UUIDCaseInsensitive(t *testing.T) {
+	h, _, _, tok := newCatalogHandler(t)
+	taskID := v7()
+	opID := v7()
+
+	w := plannerOp(t, h, tok, map[string]any{
+		"operation_id": strings.ToUpper(opID), "task_id": strings.ToUpper(taskID),
+		"intent": "create", "name": "Read", "position_key": "500000",
+	})
+	if w.Code != http.StatusCreated {
+		t.Fatalf("uppercase create: expected 201, got %d (%s)", w.Code, w.Body.String())
+	}
+	var created plannerResp
+	decodeBody(t, w, &created)
+	if created.ID != taskID {
+		t.Fatalf("ids must normalize to lowercase, got %q", created.ID)
+	}
+	w = plannerOp(t, h, tok, map[string]any{
+		"operation_id": opID, "task_id": taskID,
+		"intent": "create", "name": "Read", "position_key": "500000",
+	})
+	if w.Code != http.StatusOK {
+		t.Fatalf("cross-case replay: expected 200, got %d (%s)", w.Code, w.Body.String())
 	}
 }
 
@@ -404,13 +472,10 @@ func TestPlanner_ConflictDetailsCarryCategories(t *testing.T) {
 func TestPlanner_FeedPagination(t *testing.T) {
 	h, _, _, tok := newCatalogHandler(t)
 
-	var ids []string
 	for i, kv := range []struct{ name, key string }{
 		{"A", "500000"}, {"B", "500001"}, {"C", "500002"},
 	} {
-		_ = i
 		id := v7()
-		ids = append(ids, id)
 		w := plannerOp(t, h, tok, map[string]any{
 			"operation_id": v7(), "task_id": id,
 			"intent": "create", "name": kv.name, "position_key": kv.key,
@@ -453,8 +518,6 @@ func TestPlanner_FeedPagination(t *testing.T) {
 	if code != http.StatusUnprocessableEntity {
 		t.Fatalf("bad after_revision: expected 422, got %d", code)
 	}
-
-	_ = ids
 }
 
 func TestPlanner_Isolation(t *testing.T) {

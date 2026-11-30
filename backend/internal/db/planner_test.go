@@ -100,7 +100,7 @@ func TestPlanner_DedupReplayReturnsStoredState(t *testing.T) {
 
 	opID, taskID := uuidV7(), uuidV7()
 	name, key := "Read", "500000"
-	first, created, err := store.ApplyPlannerOperation(ctx, uid, PlannerOperation{
+	_, created, err := store.ApplyPlannerOperation(ctx, uid, PlannerOperation{
 		OperationID: opID, TaskID: taskID, Intent: PlannerIntentCreate, Name: &name, PositionKey: &key,
 	})
 	if err != nil || !created {
@@ -126,7 +126,6 @@ func TestPlanner_DedupReplayReturnsStoredState(t *testing.T) {
 	if replayed.Revision != 2 || replayed.Name != "Read books" {
 		t.Fatalf("replay must return stored state, got %+v", replayed)
 	}
-	_ = first
 }
 
 func TestPlanner_IndependentFieldsCompose(t *testing.T) {

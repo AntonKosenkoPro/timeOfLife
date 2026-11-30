@@ -1427,30 +1427,39 @@ paths:
         same `revision`) without applying anything twice, so a lost response
         is safe to retry verbatim.
 
-        Intents are field-specific: `create` sets the initial name and
-        position; `rename` sets only the name; `move` sets only the position
-        key; `complete` sets only the completion date; `reopen` clears it;
-        `delete` writes a terminal deletion marker. Concurrent operations on
+        Intents are field-specific: `create` sets the initial name,
+        position, and optional categories and notes; `rename` sets only the
+        name; `move` sets only the position key; `complete` sets only the
+        completion date; `reopen` clears it; `retag` replaces the ordered
+        category set; `notes` replaces the task notes; `delete` writes a
+        terminal deletion marker. Concurrent operations on
         different fields of the same task compose; concurrent operations on
         the same field converge in relay acceptance (revision) order — the
         latest accepted intent for a field wins.
 
-        A delete marker is terminal for its task id: any later operation on
-        a deleted task — including a delayed `create` for the same id —
-        answers 410 `planner_gone` and changes nothing. Only a local undo
+        A delete marker is terminal for its task id: any later field
+        operation on a deleted task — including a delayed `create` for the
+        same id — answers 410 `planner_gone` and changes nothing. A repeat
+        `delete` for the same id is idempotent: it returns HTTP 200 with the
+        stored terminal state and assigns no new revision. Only a local undo
         that restores the task before its delete is pushed can bring it
         back; the relay never resurrects. Operations on a task id the relay
         never saw answer 404 `not_found`. A `create` whose task id is live
         under a different `operation_id` answers 409 `planner_conflict`
         with the server's current task in `details`.
 
+        `operation_id` and `task_id` are UUID v7, case-insensitive: the relay
+        normalizes both to lowercase before dedup and lookup, so an
+        uppercase retry replays the same receipt.
+
         Position keys (`position_key`) order tasks identically on every
         device: the display order is `(position_key, id)` compared
         byte-wise (`id` is the final tie-breaker). Keys are exact decimals —
         a zero-padded 6-digit integer part with an optional fraction of up
-        to 32 digits and no trailing zeros (`^\d{6}(\.\d{1,32})?$`, e.g.
-        `500000`, `500000.5`, `499999`) — so byte-wise comparison equals
-        numeric comparison and `ORDER BY position_key` works directly.
+        to 32 digits with no trailing zeros
+        (`^[0-9]{6}(\.[0-9]*[1-9])?$`, at most 39 chars, e.g. `500000`,
+        `500000.5`, `499999`) — so byte-wise comparison equals numeric
+        comparison and `ORDER BY position_key` works directly.
         Clients allocate keys without rewriting the list: the shared
         fixtures are `empty → "500000"`; `append after "500000" →
         "500001"`; `between "500000" and "500001" → "500000.5"`;
@@ -1492,9 +1501,12 @@ paths:
           description: |
             409 conflict. `planner_conflict` — a `create` whose task id is
             already live under a different operation; `details` carries the
-            server's current task (string-valued: id, name, position_key,
-            revision, completed_on ("" when open), deleted, created_at,
-            updated_at), so the client can adopt it without a follow-up fetch.
+            server's current task, all string-valued (the client details
+            decoder only represents strings): id, name, position_key,
+            revision, completed_on ("" when open), category_ids (comma-joined
+            UUIDs, "" when none — split on commas to adopt), notes (verbatim,
+            "" when none), deleted, created_at, updated_at — so the client
+            can adopt it without a follow-up fetch.
           content:
             application/json:
               schema:
@@ -1509,6 +1521,8 @@ paths:
                     position_key: "500000"
                     revision: "7"
                     completed_on: ""
+                    category_ids: "019639f1-7a3b-7abc-9def-100000000020"
+                    notes: "chapter 3"
                     deleted: "false"
                     created_at: "2026-11-25T09:00:00Z"
                     updated_at: "2026-11-25T10:00:00Z"
@@ -2002,9 +2016,10 @@ components:
         One planner mutation. `operation_id` is an immutable client UUID v7
         naming one logical application (reused verbatim across retries of a
         lost response); the relay stores it and replays return the stored
-        result. Only the intent's field is read — a `rename` carries no
-        position or completion, and a Stop-driven completion carries only
-        `completed_on`.
+        result. `operation_id` and `task_id` are case-insensitive and
+        normalized to lowercase. Only the intent's field is read — a `rename`
+        carries no position or completion, and a Stop-driven completion
+        carries only `completed_on`.
       required:
         - operation_id
         - task_id
@@ -2032,9 +2047,10 @@ components:
           pattern: "^[0-9]{6}(\\.[0-9]*[1-9])?$"
           description: |
             Exact-decimal order key (zero-padded 6-digit integer, optional
-            fraction without trailing zeros); required for `create`/`move`,
-            ignored otherwise. Display order is `(position_key, id)`
-            byte-wise. Shared fixtures: empty → `500000`;
+            fraction of up to 32 digits with no trailing zeros, at most 39
+            chars); required for `create`/`move`, ignored otherwise.
+            Surrounding whitespace is trimmed. Display order is
+            `(position_key, id)` byte-wise. Shared fixtures: empty → `500000`;
             append after `500000` → `500001`;
             between `500000` and `500001` → `500000.5`;
             between `500000` and `500000.5` → `500000.25`;
@@ -2056,7 +2072,7 @@ components:
             Ordered category tags for the task. Required for `retag` (a full
             replace — an empty array clears the set); optional for `create`
             (the initial set, defaulting to empty); ignored otherwise. Every
-            id must be a valid UUID; unknown ids are kept and pruned at Stop
+            id must be a valid UUID v7; unknown ids are kept and pruned at Stop
             (no catalog existence check, unlike entry `category_ids`).
         notes:
           type: string

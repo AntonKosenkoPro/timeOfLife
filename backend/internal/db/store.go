@@ -466,7 +466,8 @@ type Store interface {
 	// credential into a durable revocation job (referencing the passed
 	// clientID) where one exists, deletes refresh-recovery receipts, refresh
 	// tokens, OTPs, entry-category joins, entries, categories, tombstones,
-	// the Apple vault row, and finally the user. Commit-all or commit-nothing:
+	// planner tasks/receipts/sequence rows, the Apple vault row, and finally
+	// the user. Commit-all or commit-nothing:
 	// any failure rolls the whole purge back. A missing account returns
 	// ErrNotFound. digestFn maps the Apple subject to the job's HMAC subject
 	// digest (purpose-separated, rotation-stable).
