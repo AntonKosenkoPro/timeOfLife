@@ -2003,7 +2003,8 @@ components:
       type: string
       description: |
         Field-specific planner mutation. `create` sets the initial name,
-        position, and optional categories and notes; `rename` sets only the
+        position, and optional categories and notes (notes at most 2000
+        trimmed runes); `rename` sets only the
         name; `move` sets only the position key; `complete` sets only the
         completion date; `reopen` clears it; `retag` replaces the ordered
         category set; `notes` replaces the task notes; `delete` writes a
