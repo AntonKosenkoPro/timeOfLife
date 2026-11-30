@@ -150,5 +150,5 @@
 ## 24. End-echo plus drag dismiss
 
 - [ ] 24.1 Observe actual first-responder state in the composer (end-echo) so every genuine resign sticks and no update pass can re-grab; failing-first test modeling the device re-grab (resign → update storm → assert stays resigned). Valid-submit no-resign unregressed.
-- [ ] 24.2 Add interactive drag-to-dismiss on the task list (Messages grammar); drafts, chips, and selection untouched, nothing submits; regression tests.
-- [ ] 24.3 Run `swiftlint lint --strict`, warning-free build, full simulator suite, and `openspec validate --all --strict` green; rebuild Release, reinstall on the device, relaunch, and verify empty-Return dismiss, drag dismiss, and valid-submit stillness on device.
+- [ ] 24.2 Land direction-gated interactive dismiss on the task list (downward pull reaching the keyboard dismisses with tracking + cancel; upward scroll keeps it). First diagnose WHY `.interactively` never engages in this tree (suspects: modifier not on the scroll view itself, content shorter than viewport so no scroll gesture exists, List-vs-ScrollView quirk) — do NOT ship dismiss-on-any-scroll as the answer, it violates the spec. Regression tests pin both directions.
+- [ ] 24.3 Run `swiftlint lint --strict`, warning-free build, full simulator suite, and `openspec validate --all --strict` green; rebuild Release, reinstall on the device, relaunch, and verify empty-Return dismiss, direction-gated drag dismiss both directions, and valid-submit stillness on device.
