@@ -21,7 +21,7 @@ Planner rows never feed History, Insights, or Recents.
    the next task. Focusing the composer scrolls the list to its bottom.
    The insertion scroll fires in the same pass as the new row's expanding insertion.
    A neutral circular compose control (`square.and.pencil`, glyph slightly larger than default at roughly Mail-style proportion inside the circle, matching the capsule height, min 44pt) left of the composer opens the editor sheet in create
-   mode (blank form, `New task` title, no delete affordance — its VoiceOver label carries new-task meaning distinct from Add/submit, and it never submits the typed draft); saving
+   mode (seeded from the composer: Name from the current draft text, Categories from the staged set when a chip is selected else empty, Notes blank; empty draft opens blank, cancel leaves the draft intact; `New task` title, no delete affordance — its VoiceOver label carries new-task meaning distinct from Add/submit, and it never submits the typed draft); saving
    creates the task at the end with the same validity gate. A downward
    swipe starting on the composer dismisses the keyboard discretely (no
    finger-tracking — VoiceOver stands the gesture down); Return on an
@@ -109,7 +109,7 @@ Top-to-bottom order:
    (`square.and.pencil` (glyph slightly larger than default, roughly Mail-style proportion inside the circle), `PlannerCreateButton`, new-task VoiceOver label distinct from `L10n.plannerAdd` —
    visual matching the actual capsule height, min 44pt target, neutral glass/surface with adaptive foreground, native
    glass on iOS 26+, neutral surface below) opening the editor
-   sheet in create mode (`L10n.plannerCreateTitle`, no delete affordance),
+   sheet in create mode (`L10n.plannerCreateTitle`, no delete affordance, seeded: Name from the draft, Categories from the staged set when selected else empty, Notes blank; empty draft opens blank, cancel keeps the draft),
    then the composer card itself: the UIKit-backed inline field
    (`PlannerComposerField`, `L10n.plannerComposerPlaceholder`) wrapped in
    the shared `FieldCard` chrome (secondary background against the
@@ -318,7 +318,7 @@ construction). `accessibilityIdentifier`: `PlannerProgressControl`.
   `shouldResignOnReturn`); a downward swipe starting on the composer
   dismisses discretely (no finger-tracking, VoiceOver stands down).
 - [x] The editor sheet opens in create mode from the composer button
-  (`L10n.plannerCreateTitle`, blank form, no delete affordance) and saves
+  (`L10n.plannerCreateTitle`, composer-seeded form, no delete affordance) and saves
   new tasks at the end with the same order/cards/validation/save gate;
   a downward drag reaching the keyboard dismisses interactively with
   cancel while upward scrolling always keeps it (direction-gated
