@@ -12,7 +12,8 @@
 # Rules enforced here (not in prose, so they survive context compaction):
 # - one xcodebuild at a time is the caller's job (repo rule); this script
 #   never backgrounds + sleeps: polls are 10s, stall-kill at 120s of silence.
-# - full suite only via explicit --full; everything else is filtered.
+# - unmapped product paths fail closed to FULL (deliberate); add an explicit
+#   mapping below to shrink. --full is the explicit milestone-only path.
 # - every run appends build/test seconds to /tmp/lifio-agent-test.log.
 set -eu
 
@@ -35,28 +36,34 @@ map_suites() {
     *Features/*History*|*HistoryViewModel*|*EntryRow*|*HistorySearch*)
       echo "HistoryViewModelTests HistorySearchEvaluationTests HistorySearchParserTests HistorySearchGroupsTests HistorySearchSummaryTests HistorySearchViewModelTests HistorySearchChromeTests HistorySearchClockTests HistorySearchDateTests HistorySearchDurationTests HistoryPullModelTests EntryRefreshWiringTests EntryRowAccessibilityTests" ;;
     *Features/TimeTracking/*)
-      echo "TrackViewModelTests TrackSnapshotTests TrackSyncReloadTests TrackAccessibilityTests TimerServiceTests TimerClockTests RecentsFitPolicyTests RecentActivitiesChipsTests RunningNotesReviewTests LocalStoreStopTests RunningStartTimeResolverTests TagSelectorTests" ;;
+      echo "TrackViewModelTests TrackSnapshotTests TrackSyncReloadTests TrackAccessibilityTests TimerServiceTests TimerClockTests RecentsFitPolicyTests RecentActivitiesChipsTests RunningNotesReviewTests LocalStoreStopTests RunningStartTimeResolverTests TagSelectorTests LiveActivityLifecycleTests LiveActivityStringsLocaleTests" ;;
     *Features/Catalog/*)
       echo "CatalogIconTests CategoryDomainTests CategoryManagementViewModelTests CategoryEditorDeleteTests TagSelectorTests" ;;
     *Features/Sync/*)
       echo "SyncControllerTests SyncFlushTests SyncDeletionFenceTests SyncSessionSpanTests SyncSpanBufferTests SyncTelemetryTests SyncRelativeTimeTests SyncControllerSuspensionTests" ;;
+    # Account-deletion files live under Features/Auth + Features/AppShell, so
+    # this arm must precede those arms or it never fires.
+    *AccountDeletion*|*EraseAccount*)
+      echo "AccountDeletionCoordinatorTests AccountDeletionMonitorTests AccountDeletionStorageTests AccountNavigationCopyTests AccountViewModelTests RemoteAccountDeletionTests LocalStoreEraseAccountTests" ;;
     *Features/AppShell/*)
-      echo "AppShellViewModelTests AppNavigationStackTests HistoryPullModelTests" ;;
+      echo "AppShellViewModelTests AppNavigationStackTests HistoryPullModelTests AccountViewModelTests" ;;
     *Features/Insights/*)
       echo "InsightsViewModelTests InsightsBreakdownTests" ;;
     *Features/Auth/*|*Features/AppleSignIn/*|*AuthValidator*|*APIClient*|*RemoteAuth*)
       echo "AuthValidatorTests AuthServiceTests AuthGateTests OtpEntryViewModelTests EmailEntryViewModelTests WelcomeViewModelTests SignInLifecycleTests AppleSignInServiceTests AppleCredentialObserverTests DeviceIdentityStoreTests APIClientTests APIClientDeviceIdHeaderTests APIClientStatusBearerTests APIClientUnauthorizedTests RemoteAuthRepositoryTests AuthRefreshRecoveryTests AuthServiceStatusEvidenceTests" ;;
     *Core/Storage/*|*LocalStore*|*SessionCache*|*UndoBuffer*)
       echo "LocalStoreTests LocalStoreSuspensionTests LocalStoreEraseAccountTests LocalStoreStopTests SessionCacheSidecarTests ActiveAccountFileResolverTests DatabaseSuspensionTests RecordIDGeneratorTests" ;;
+    *LifioLiveActivityCore/*)
+      echo "TimerClockTests TimerActivityAttributesTests LiveActivityStringsLocaleTests" ;;
     *Core/Capture/*|*Screenshot*|*LiveActivit*)
       echo "SCREENSHOT-CONFIG-NOTE" ;;
     # Non-product paths: nothing executable to verify on-device.
     opencode.json|docs/*|*.md|backend/*|scripts/*|.github/*|openspec/*|Requirements/*|Design/*|web/*|*scripts/*)
       echo "" ;;
-    *AccountDeletion*|*EraseAccount*)
-      echo "AccountDeletionCoordinatorTests AccountDeletionMonitorTests AccountDeletionStorageTests AccountNavigationCopyTests AccountViewModelTests RemoteAccountDeletionTests LocalStoreEraseAccountTests" ;;
     *Localization*|*L10n*)
       echo "LocalizationTests" ;;
+    *Utilities/TimeFormatter*)
+      echo "TimeFormatterTests" ;;
     *) echo "FULL" ;;
   esac
 }
@@ -92,6 +99,21 @@ if [ "$MODE" = "suite" ]; then
   SUITES="$* $EXTRA"
 elif [ "$MODE" = "affected" ]; then
   if [ "$REV_EXPLICIT" -eq 1 ]; then
+    _REV_OK=1
+    case "$REV" in
+      *...*)
+        git rev-parse --verify "${REV%%...*}" >/dev/null 2>&1 || _REV_OK=0
+        git rev-parse --verify "${REV##*...}" >/dev/null 2>&1 || _REV_OK=0 ;;
+      *..*)
+        git rev-parse --verify "${REV%%..*}" >/dev/null 2>&1 || _REV_OK=0
+        git rev-parse --verify "${REV##*..}" >/dev/null 2>&1 || _REV_OK=0 ;;
+      *)
+        git rev-parse --verify "$REV" >/dev/null 2>&1 || _REV_OK=0 ;;
+    esac
+    if [ "$_REV_OK" -eq 0 ]; then
+      echo "agent-test: bad --rev '$REV' (usage: --rev <rev-or-range>, e.g. origin/main...HEAD)"
+      exit 2
+    fi
     FILES="$(git diff --name-only "$REV" 2>/dev/null || true)"
   else
     # Default: the working tree (tracked mods vs HEAD + untracked) — what an
@@ -144,14 +166,18 @@ expand_token() {
 
 # --- destination: one booted iPhone by ID ---
 UDID="$(xcrun simctl list devices available -j 2>/dev/null | python3 -c \
-  'import json,sys; ds=json.load(sys.stdin)["devices"]; bs=[d["udid"] for rt in ds for d in ds[rt] if d.get("isAvailable") and d["state"]=="Booted" and "iPhone" in d["name"]]; print(bs[0] if bs else "")')"
+  'import json,sys; ds=json.load(sys.stdin)["devices"]; bs=[d["udid"] for rt in ds for d in ds[rt] if d.get("isAvailable") and d["state"]=="Booted" and "iPhone" in d["name"]]; print(bs[0] if bs else "")' 2>/dev/null || true)"
 if [ -z "$UDID" ]; then
   UDID="$(xcrun simctl list devices available -j 2>/dev/null | python3 -c \
-    'import json,sys; ds=json.load(sys.stdin)["devices"]; print(next(d["udid"] for rt in ds for d in ds[rt] if "iPhone" in d["name"] and d.get("isAvailable")))' )"
+    'import json,sys; ds=json.load(sys.stdin)["devices"]; print(next(d["udid"] for rt in ds for d in ds[rt] if "iPhone" in d["name"] and d.get("isAvailable")))' 2>/dev/null || true)"
+  if [ -z "$UDID" ]; then
+    echo "agent-test: no available iPhone simulator (create one with: xcrun simctl create <name> <device-type> <runtime>, then boot it with: xcrun simctl boot <UDID>)"
+    exit 2
+  fi
   echo "agent-test: no booted sim — booting $UDID"
   xcrun simctl boot "$UDID" 2>/dev/null || true
 fi
-NBOOTED="$(xcrun simctl list devices -j 2>/dev/null | python3 -c 'import json,sys; ds=json.load(sys.stdin)["devices"]; print(sum(1 for rt in ds for d in ds[rt] if d.get("state")=="Booted"))')"
+NBOOTED="$(xcrun simctl list devices -j 2>/dev/null | python3 -c 'import json,sys; ds=json.load(sys.stdin)["devices"]; print(sum(1 for rt in ds for d in ds[rt] if d.get("state")=="Booted"))' 2>/dev/null || true)"
 if [ "${NBOOTED:-1}" -gt 1 ]; then
   echo "agent-test: WARNING $NBOOTED booted sims (rule: one) — using $UDID; shut the others down."
 fi
@@ -225,6 +251,11 @@ if watch_pid "$TPID" "$TLOG"; then RC=0; else RC=$?; fi
 T3=$(date +%s)
 TEST_S=$((T3 - T2))
 
+if ! grep -qE 'Suite ".*" (passed|failed)' "$TLOG"; then
+  echo "agent-test: filter matched NO suites — check names (struct names, not file basenames)"
+  tail -20 "$TLOG"
+  exit 2
+fi
 if [ $RC -eq 0 ]; then RESULT="pass"; else RESULT="fail"; fi
 LABEL="${SUITES:-FULL}"
 [ "$MODE" = "full" ] && LABEL="FULL"
