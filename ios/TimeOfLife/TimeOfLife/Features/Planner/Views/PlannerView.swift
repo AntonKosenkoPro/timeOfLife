@@ -162,6 +162,21 @@ struct PlannerView: View {
             chipsLine
             composer
         }
+        // The task editor sheet (day-planner 14.1/15.1, unified 16.3): the
+        // manual entry form minus Start and End — Name entry, ordered
+        // Categories, Notes in the same order/cards/validation/save gate.
+        // Tapping a row is the edit entry point (`.sheet(item:)`); the
+        // create button opens the same sheet in create mode
+        // (day-planner 25.4, `.sheet(isPresented:)`, blank only for an
+        // empty draft — otherwise seeded from the composer). Mounted here
+        // on the entry cluster, NOT on the list branch below, so the first
+        // task's sheet presents from the empty list too.
+        .sheet(item: $vm.editingTask) { _ in
+            PlannerTaskEditorSheet(vm: vm)
+        }
+        .sheet(isPresented: $vm.isCreatingTask) {
+            PlannerTaskEditorSheet(vm: vm)
+        }
         .background(Theme.backgroundPrimary.ignoresSafeArea())
         .onReceive(NotificationCenter.default.publisher(
             for: UIResponder.keyboardWillShowNotification
@@ -332,18 +347,6 @@ struct PlannerView: View {
         // Reorder mode surfaces drag handles with no delete affordances:
         // without an on-delete handler the framework shows handles only.
         .environment(\.editMode, .constant(isReordering ? .active : .inactive))
-        // The task editor sheet (day-planner 14.1/15.1, unified 16.3): the
-        // manual entry form minus Start/End — Name entry, ordered
-        // Categories, Notes in the same order/cards/validation/save gate.
-        // Tapping a row is the only edit entry point — the row itself never
-        // renames inline. The create button opens the same sheet in create
-        // mode (day-planner 25.4: blank form, no delete affordance).
-        .sheet(item: $vm.editingTask) { _ in
-            PlannerTaskEditorSheet(vm: vm)
-        }
-        .sheet(isPresented: $vm.isCreatingTask) {
-            PlannerTaskEditorSheet(vm: vm)
-        }
     }
 
     /// The chips line (day-planner 9.1, gap 10.2, placeholder 11.3, icons
