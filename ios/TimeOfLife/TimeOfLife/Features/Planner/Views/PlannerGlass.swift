@@ -22,12 +22,14 @@ struct PlannerGlass<S: Shape>: ViewModifier {
     }
 }
 
-/// The create button's chrome (day-planner 25.4/26.1): the accent disc
-/// (Track selected-chip grammar: accent fill, on-accent content) with
-/// Liquid Glass layered in the same circle on iOS 26+, the plain disc
-/// below. The disc is the compact visual only — the 44pt target lives on
-/// the button frame outside this chrome, so the button reads
-/// iMessage-size while staying tappable.
+/// The create button's chrome (day-planner 25.4/26.1, neutral 27): the
+/// field's own neutral surface (secondary fill + hairline, Track
+/// selected-chip grammar retired with the blue disc) with Liquid Glass
+/// layered in the same circle on iOS 26+, the plain surface below. The
+/// disc is the compact visual only — the 44pt target lives on the button
+/// frame outside this chrome, so the button reads iMessage-size while
+/// staying tappable; the contrasting adaptive plus is the caller's
+/// foreground.
 struct PlannerCreateButtonChrome: ViewModifier {
     @ViewBuilder
     func body(content: Content) -> some View {

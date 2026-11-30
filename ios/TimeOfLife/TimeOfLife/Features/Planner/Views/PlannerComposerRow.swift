@@ -20,12 +20,23 @@ enum PlannerComposerMetrics {
     /// Button↔field gap (the same breathing token the rows use between
     /// their toggle and name, so the whole screen shares one rhythm).
     static var interItemSpacing: CGFloat { Theme.spacingSmall }
+
+    /// Vertical breathing gap for the whole entry cluster (day-planner
+    /// 27): one token sets all three visible gaps — list→chips (the
+    /// chips strip's top padding), chips→field (the composer's top
+    /// padding, the strip carries none below so the gap never doubles),
+    /// and field→keyboard (the composer's bottom padding). Even by
+    /// construction, including the No-match placeholder (same row
+    /// height as a chip).
+    static var verticalGap: CGFloat { Theme.spacingSmall }
 }
 
 /// The bottom-fixed Today composer row (day-planner 9.1/10.1/11.1/25.3,
-/// 7.1 no-resign, 26.1 iMessage metrics): the compact circular create
-/// button left of the capsule field. The button carries a 44pt target
-/// around an iMessage-size accent disc (glass-layered on iOS 26+); the
+/// 7.1 no-resign, 26.1 iMessage metrics, 27 neutral disc): the compact
+/// circular create button left of the capsule field. The button carries a
+/// 44pt target around an iMessage-size neutral disc (the field's own
+/// secondary surface + hairline, glass-layered on iOS 26+ like the field)
+/// with a contrasting adaptive accent plus; the
 /// field is a true capsule (radius always half the height, continuous —
 /// no boxy fixed-radius corners) in the shared `FieldCard` chrome
 /// (secondary background against the primary page, `minTapArea` minimum
@@ -41,8 +52,9 @@ enum PlannerComposerMetrics {
 /// The create button opens the editor sheet in create mode (day-planner
 /// 25.4, no delete affordance); the composer's Add accessibility action is
 /// the VoiceOver submit path (day-planner 11.1, no visible Add affordance
-/// inside the card). A trailing clear button (the Track × grammar — small
-/// dim trailing × while editing) empties the draft without dismissing the
+/// inside the card). A trailing clear button (Mail-search grammar — a
+/// bright adaptive filled glyph near the trailing capsule cap,
+/// day-planner 27) empties the draft without dismissing the
 /// keyboard or losing focus; its visibility follows the UIKit editing state
 /// mirrored from the field delegate (ground truth), not the focus flag
 /// (which only issues focus requests). Return on an empty draft dismisses
@@ -69,12 +81,15 @@ struct PlannerComposerRow: View {
             } label: {
                 Image(systemName: "plus")
                     .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(Theme.textOnAccent)
+                    .foregroundStyle(Theme.accentPrimary)
                     .frame(
                         width: PlannerComposerMetrics.createVisualDiameter,
                         height: PlannerComposerMetrics.createVisualDiameter
                     )
-                    .background(Theme.accentPrimary, in: Circle())
+                    .background(Theme.backgroundSecondary, in: Circle())
+                    .overlay {
+                        Circle().stroke(Theme.hairline, lineWidth: 0.7)
+                    }
                     .modifier(PlannerCreateButtonChrome())
             }
             .frame(minWidth: Theme.minTapArea, minHeight: Theme.minTapArea)
@@ -100,7 +115,8 @@ struct PlannerComposerRow: View {
                                 vm.draft = ""
                                 focused.wrappedValue = true
                             },
-                            accessibilityId: "PlannerComposerClear"
+                            accessibilityId: "PlannerComposerClear",
+                            prominent: true
                         )
                     }
                 }
@@ -108,6 +124,6 @@ struct PlannerComposerRow: View {
             .plannerGlass(Capsule())
         }
         .padding(.horizontal, PlannerComposerMetrics.outerInset)
-        .padding(.vertical, Theme.spacingSmall)
+        .padding(.vertical, PlannerComposerMetrics.verticalGap)
     }
 }

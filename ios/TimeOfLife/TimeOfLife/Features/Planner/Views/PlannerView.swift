@@ -141,7 +141,7 @@ struct PlannerView: View {
                         // transitions, so steady-state reloads never yank.
                         .onAppear { scrollTo(vm.snapshot.tasks.last?.id, with: proxy) }
                         .onChange(of: vm.scrollToTaskID) { _, taskID in
-                            scrollTo(taskID, with: proxy)
+                            scrollImmediatelyTo(taskID, with: proxy)
                         }
                         // Presentation-complete trigger (day-planner 25.6): the
                         // settle above still races a slow keyboard animation —
@@ -183,9 +183,33 @@ struct PlannerView: View {
         }
     }
 
+    /// Immediate reveal (day-planner 27): the submit/create scroll runs in
+    /// the SAME animation as the fresh row's insertion — no fixed delay.
+    /// `load()` publishes the snapshot inside `withAnimation` and the
+    /// submit path sets `scrollToTaskID` in that same task, so this
+    /// `onChange` fires right after the commit; a next-tick async finds
+    /// the fresh row laid out, and wrapping the scroll in the same
+    /// animation keeps the insert + reveal coherent instead of a row
+    /// appearing and the list jumping a second later. Instant under Reduce
+    /// Motion; animated otherwise. No-ops when the id is nil. The
+    /// keyboard-open scroll below keeps its settle: a scroll issued into
+    /// the keyboard resize is discarded, and there the DidShow trigger
+    /// (not a same-tick reveal) is what lands reliably. Ordering and sort
+    /// behavior are untouched (end-append allocation, shared projection).
+    private func scrollImmediatelyTo(_ taskID: String?, with proxy: ScrollViewProxy) {
+        guard let taskID else { return }
+        DispatchQueue.main.async { [reduceMotion] in
+            if reduceMotion {
+                proxy.scrollTo(taskID, anchor: .bottom)
+            } else {
+                withAnimation { proxy.scrollTo(taskID, anchor: .bottom) }
+            }
+        }
+    }
+
     /// Scrolls a task into view at the list's bottom edge (day-planner
-    /// 25.2): the fresh row after submit/create, or the last row when the
-    /// composer takes focus. Settles briefly first — rows may not be laid
+    /// 25.2): the last row when the composer takes focus (mount or the
+    /// DidShow trigger). Settles briefly first — rows may not be laid
     /// out yet when the scroll is requested, and the keyboard animation
     /// resizes the list mid-flight (a programmatic scroll issued into
     /// that resize is discarded); the settle lands after layout and the
@@ -345,11 +369,14 @@ struct PlannerView: View {
     }
 
     /// The chips line (day-planner 9.1, gap 10.2, placeholder 11.3, icons
-    /// + staging 16.2, restack 25.3): one horizontally scrollable row of
-    /// recent-activity chips pinned between the task list and the composer
-    /// — the middle VStack slot, so the keyboard's safe-area inset lands
-    /// under the composer with a `spacingSmall` breathing gap between
-    /// chips and composer, and the chips never sit flush on either.
+    /// + staging 16.2, restack 25.3, even gaps 27): one horizontally
+    /// scrollable row of recent-activity chips pinned between the task
+    /// list and the composer — the middle VStack slot, so the keyboard's
+    /// safe-area inset lands under the composer. The strip breathes one
+    /// shared gap above the list (never touching its separator) and
+    /// carries no padding below — the composer's own top padding supplies
+    /// the lower half, so all three visible gaps (list→chips,
+    /// chips→field, field→keyboard) are even by construction.
     /// Visible only while the keyboard is open; an empty draft shows the
     /// full capped strip, typing prefix-filters it, and tapping a chip
     /// fills the composer with its exact text (no task created, no timer
@@ -406,10 +433,11 @@ struct PlannerView: View {
                 .frame(minHeight: Theme.minTapArea)
             }
             .frame(minHeight: Theme.minTapArea)
-            // Breathing gap above the keyboard (day-planner 10.2): a
-            // spacing token, never a magic number. Constant while the line
-            // is mounted, so it never moves the composer or the list.
-            .padding(.bottom, Theme.spacingSmall)
+            // Even gaps (day-planner 27): one shared gap above the strip —
+            // the composer below supplies its own top padding, so the
+            // chips never double-pad the middle gap. Constant while the
+            // line is mounted, so it never moves the composer or the list.
+            .padding(.top, PlannerComposerMetrics.verticalGap)
             .accessibilityIdentifier("PlannerChips")
         }
     }
