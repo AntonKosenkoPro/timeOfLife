@@ -64,6 +64,13 @@
       "enabled": true
     }
   },
+  "permissions": [
+    { "action": "shell", "resource": "sleep 6? *", "effect": "deny" },
+    { "action": "shell", "resource": "sleep 7? *", "effect": "deny" },
+    { "action": "shell", "resource": "sleep 8? *", "effect": "deny" },
+    { "action": "shell", "resource": "sleep 9? *", "effect": "deny" },
+    { "action": "shell", "resource": "sleep ???*", "effect": "deny" }
+  ],
   "permission": {
     "external_directory": {
       "/tmp/*": "allow"

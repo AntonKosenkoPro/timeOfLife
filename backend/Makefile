@@ -1,5 +1,5 @@
 # Lifio backend — common commands
-.PHONY: build test test:race test:cover test:pg lint run docker-build docker-run deploy prod-up prod-down prod-logs prod-ps help
+.PHONY: build test test:one test:race test:cover test:pg lint run docker-build docker-run deploy prod-up prod-down prod-logs prod-ps help
 
 help: ## Show this help
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | sort | \
@@ -10,6 +10,9 @@ build: ## Build the Go binary
 
 test: ## Run all tests (no Docker required)
 	go test ./... -cover
+
+test:one: ## Filtered agent loop: PKG=./internal/handlers RUN=TestFoo (no -race; CI owns race)
+	go test $(PKG) -run '$(RUN)' -count=1
 
 test:race: ## Run all tests with the race detector
 	go test ./... -race
