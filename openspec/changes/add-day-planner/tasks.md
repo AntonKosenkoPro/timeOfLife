@@ -155,7 +155,7 @@
 
 ## 25. Chat mechanics: bottom scroll, end-append, entry above keyboard, create button, glass
 
-- [ ] 25.1 Research bundle reconfirmation (HIG Liquid Glass guidance + SwiftUI glass API availability pins vs iOS 18 deployment target; input-accessory/keyboard-dismissal docs already recorded); record library IDs + queries or waivers before coding.
+- [x] 25.1 Research bundle recorded in design.md before coding (HIG Liquid Glass functional-layer guidance; `glassEffect` + `.buttonStyle(.glass)` iOS 26+ vs iOS 18.0 deployment target with `#available` + fallback precedent; `ScrollViewReader.scrollTo` long-standing API; waivers: HIG keyboard/layout covered by recorded bundle + 25.6 device check, DragGesture standard, backend untouched).
 - [ ] 25.2 Append new tasks at the end with scroll-into-view on submit and scroll-to-bottom on composer focus (reverse the §24 prepend); update order/insertion tests; no sync-shape change (position keys already total-ordered).
 - [ ] 25.3 Swap the stack to list → chips → composer (composer directly above keyboard); discrete swipe-down dismiss starting on the composer; no interactive tracking claim for fixed views.
 - [ ] 25.4 Add the create button left of the composer opening the editor sheet in create mode (no delete); parity with the unified manual-entry form; five locales + `L10n` only for genuinely new strings.
