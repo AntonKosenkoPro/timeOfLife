@@ -164,7 +164,7 @@ func (s *PostgresStore) ApplyPlannerOperation(ctx context.Context, userID string
 		}
 		if _, err := tx.Exec(ctx, `
 			INSERT INTO planner_tasks (user_id, id, name, position_key, completed_on, category_ids, notes, revision, created_at, updated_at, deleted)
-			VALUES ($1, $2, $3, $4, NULL, $5, $6, $7, $7, false)
+			VALUES ($1, $2, $3, $4, NULL, $5, $6, $7, $8, $8, false)
 		`, userID, op.TaskID, *op.Name, *op.PositionKey, encodePlannerCategoryIDs(op.CategoryIDs), opNotes, next, now); err != nil {
 			if pgIsUniqueViolation(err) {
 				// A concurrent create won the race after our receipt
