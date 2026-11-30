@@ -54,7 +54,7 @@ map_suites() {
     *Core/Storage/*|*LocalStore*|*SessionCache*|*UndoBuffer*)
       echo "LocalStoreTests LocalStoreSuspensionTests LocalStoreEraseAccountTests LocalStoreStopTests SessionCacheSidecarTests ActiveAccountFileResolverTests DatabaseSuspensionTests RecordIDGeneratorTests" ;;
     *LifioLiveActivityCore/*)
-      echo "TimerClockTests TimerActivityAttributesTests LiveActivityStringsLocaleTests" ;;
+      echo "TimerClockTests TimerActivityAttributesTests LiveActivityStringsLocaleTests DeepLinkTests" ;;
     *Core/Capture/*|*Screenshot*|*LiveActivit*)
       echo "SCREENSHOT-CONFIG-NOTE" ;;
     # Non-product paths: nothing executable to verify on-device.
@@ -251,7 +251,7 @@ if watch_pid "$TPID" "$TLOG"; then RC=0; else RC=$?; fi
 T3=$(date +%s)
 TEST_S=$((T3 - T2))
 
-if ! grep -qE 'Suite ".*" (passed|failed)' "$TLOG"; then
+if [ $RC -eq 0 ] && ! grep -qE 'Suite ".*" (passed|failed)' "$TLOG"; then
   echo "agent-test: filter matched NO suites — check names (struct names, not file basenames)"
   tail -20 "$TLOG"
   exit 2

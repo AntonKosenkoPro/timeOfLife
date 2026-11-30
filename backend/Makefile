@@ -13,7 +13,7 @@ test: ## Run all tests (no Docker required)
 
 test:one: ## Filtered agent loop: PKG=./internal/handlers RUN=TestFoo (no -race; CI owns race)
 	@test -n "$(PKG)" -a -n "$(RUN)" || { echo "usage: make test:one PKG=./internal/<pkg> RUN=Test<Name>"; exit 1; }
-	@log="$$(mktemp -t lifio-test-one.XXXXXX.log)"; go test $(PKG) -run '$(RUN)' -count=1 -v >"$$log" 2>&1; rc=$$?; cat "$$log"; if grep -q "no tests to run" "$$log"; then echo "test:one: RUN='$(RUN)' matched no tests in $(PKG) — check the test name"; rm -f "$$log"; exit 1; fi; rm -f "$$log"; exit $$rc
+	@log="$$(mktemp "$${TMPDIR:-/tmp}/lifio-test-one.XXXXXX")" || { echo "test:one: cannot create temp log (mktemp failed)"; exit 1; }; go test $(PKG) -run '$(RUN)' -count=1 -v >"$$log" 2>&1; rc=$$?; cat "$$log"; if grep -q "no tests to run" "$$log"; then echo "test:one: RUN='$(RUN)' matched no tests in $(PKG) — check the test name"; rm -f "$$log"; exit 1; fi; rm -f "$$log"; exit $$rc
 
 test:race: ## Run all tests with the race detector
 	go test ./... -race
