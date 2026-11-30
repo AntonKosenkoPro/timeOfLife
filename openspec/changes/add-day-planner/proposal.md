@@ -11,7 +11,7 @@ Lifio can tell users what they tracked, but they have to keep today's priorities
 - Show unfinished tasks automatically on every subsequent day until completed or deleted. Completed tasks stay in position through their completion day. There is no tomorrow view, manual rollover, or midnight write.
 - Start an open task in one tap when the device has no active timer. A successful Stop from Track or its Live Activity saves time and completes that exact task; ordinary timers are unchanged. Defer a separate Track completion control.
 - Make planner tasks account-bound, usable offline, and synced between devices without making them History entries, categories, or synced timer drafts.
-- **Non-goals:** estimates, subtasks, recurrence, task details beyond a name, planning other dates, integrations, and cross-device ownership of a running timer.
+- **Non-goals:** estimates, subtasks, recurrence, task details beyond a name, an ordered category set, and notes, planning other dates, integrations, and cross-device ownership of a running timer.
 
 ## Capabilities
 

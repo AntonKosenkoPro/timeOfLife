@@ -41,7 +41,7 @@ Planner rows never feed History, Insights, or Recents.
    through the dedicated reorder control (no Edit button, no edit-mode
    deletion UI — drag handles plus the VoiceOver rotor), deletes the
    sheet's task at the bottom of the sheet (disabled for the running task:
-   the tap shakes the subheader and plays the reject haptic instead), or
+   the tap shows the explicit red running-delete error under it with shake + reject haptic instead), or
    swipes a Mail-style delete/complete pill (shake-to-undo restores
    deletes via the system Undo confirmation). Completed taps are a no-op
    and the running task offers no row delete affordance. Rows show their ordered
