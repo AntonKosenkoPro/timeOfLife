@@ -104,6 +104,20 @@ jobs:
     if: ${{ !inputs.skip_checks && (github.event_name != 'pull_request' || needs.changes.outputs.backend == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:15-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: timeoflife
+        ports:
+          - 5432/tcp
+        options: >-
+          --health-cmd "pg_isready -U postgres -d timeoflife"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - uses: actions/checkout@v4
 
@@ -135,6 +149,15 @@ jobs:
       - name: go test
         working-directory: backend
         run: go test ./... -race -coverprofile=coverage.out
+
+      - name: PostgreSQL parity
+        working-directory: backend
+        env:
+          PG_PORT: ${{ job.services.postgres.ports['5432'] }}
+        run: |
+          : "${PG_PORT:?PostgreSQL test service did not publish a port}"
+          TEST_PG_DSN="postgres://postgres:postgres@127.0.0.1:${PG_PORT}/timeoflife?sslmode=disable" \
+            go test ./internal/db -race -count=1 -run 'Postgres'
 
       - name: coverage summary and gate
         working-directory: backend
