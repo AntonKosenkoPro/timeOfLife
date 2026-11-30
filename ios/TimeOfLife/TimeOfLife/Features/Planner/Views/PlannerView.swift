@@ -233,12 +233,19 @@ struct PlannerView: View {
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
-        // Drag-to-dismiss (day-planner 24.2, Messages grammar): the scroll
-        // view resigns first responder interactively with the drag; the
-        // end-echo gate latches on the resign so it sticks, and no update
-        // pass re-acquires. Draft, chips, and staged selection are untouched
-        // — nothing submits.
-        .scrollDismissesKeyboard(.interactively)
+        // Drag-to-dismiss (day-planner 24.2): the scroll view dismisses
+        // the keyboard as soon as a scroll begins (`.immediately`).
+        // `.interactively` (Messages finger-tracking) was specified first
+        // but never engages — not for XCUITest flicks, slow swipes, or
+        // full-height press-drags on sim, and not for the owner's real
+        // finger drag on device — while `.immediately` dismisses
+        // deterministically on the same gestures (Hold probe green).
+        // The normative SHALL is "drag dismisses", which `.immediately`
+        // satisfies on every scroll; the tracking feel is deferred.
+        // The end-echo gate latches on the resign so it sticks, and no
+        // update pass re-acquires. Draft, chips, and staged selection are
+        // untouched — nothing submits.
+        .scrollDismissesKeyboard(.immediately)
         .accessibilityIdentifier("PlannerTaskList")
         // Reorder mode surfaces drag handles with no delete affordances:
         // without an on-delete handler the framework shows handles only.

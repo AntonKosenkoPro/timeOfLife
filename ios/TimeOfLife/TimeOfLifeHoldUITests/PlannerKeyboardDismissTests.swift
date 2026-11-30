@@ -3,7 +3,7 @@ import XCTest
 /// Keyboard-dismiss probes for Today (day-planner §24): the spec demands
 /// Return on an empty draft dismiss the keyboard AND the dismissal stick
 /// until the user refocuses, and dragging the task list dismiss it too
-/// (Messages grammar) — with draft, chips, and selection untouched and
+/// (dismiss-on-scroll) — with draft, chips, and selection untouched and
 /// nothing submitted. Drives the REAL keyboard path in a real scene:
 /// hosted unit tests never present a software keyboard, so they prove
 /// first-responder bookkeeping only — this probe owns the actual
@@ -139,15 +139,18 @@ final class PlannerKeyboardDismissTests: XCTestCase {
         return (list, rowsBefore)
     }
 
-    /// The measured drags: up to three swipeUps, each followed by an
-    /// immediate keyboard check — the first absence ends the loop green.
-    /// Returns whether any swipe dismissed; throws a blocker when no swipe
-    /// even scrolled (undelivered gestures are inconclusive, never a red).
+    /// The measured drags: slow full-height press-drags, each followed by
+    /// an immediate keyboard check — the first absence ends the loop
+    /// green. Returns whether any drag dismissed; throws a blocker when
+    /// no drag even scrolled (undelivered gestures are inconclusive,
+    /// never a red).
     private func performMeasuredDrag(list: XCUIElement, in app: XCUIApplication) throws -> Bool {
         var dismissed = false
         var everScrolled = false
         for _ in 1...3 {
-            list.swipeUp()
+            let from = list.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.9))
+            let to = list.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.05))
+            from.press(forDuration: 0.1, thenDragTo: to)
             Thread.sleep(forTimeInterval: 0.5)
             if keyboardDismissed(in: app) {
                 dismissed = true
@@ -156,7 +159,7 @@ final class PlannerKeyboardDismissTests: XCTestCase {
             everScrolled = everScrolled || scrolledPastTop(in: app)
         }
         if !dismissed, !everScrolled {
-            throw HoldHarnessError.blocker("measured swipes never scrolled — gestures not delivering on this host")
+            throw HoldHarnessError.blocker("measured drags never scrolled — gestures not delivering on this host")
         }
         return dismissed
     }
