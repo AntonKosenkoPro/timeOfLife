@@ -1,6 +1,35 @@
 # iOS test loop (agent guide)
 
-Fast, non-flaky `xcodebuild test` usage for this repo. All timings measured 2026-09-24 on this machine (Xcode 27.0, warm ~1.7 GB DerivedData, 463 tests / 44 suites in `TimeOfLifeTests`): **full suite <30s warm** (`build-for-testing` ~9s + test execution ~8–15s); filtered `SyncControllerTests`+`LocalStoreTests` (~110 tests) **~7s**; `swiftlint lint --strict` (~130 files) seconds. Anything warm taking longer than **~120s is stalled, not slow** — kill it and investigate; never just raise the timeout.
+Fast, non-flaky `xcodebuild test` usage for this repo. Suite size 2026-11-28:
+**1240 `@Test` / ~115 suites** (was 463/44 on 2026-09-24). Warm full suite
+<30s below is stale-measured; re-measure with `agent-test.sh --report` after
+each size jump. Anything warm taking longer than **~120s is stalled, not
+slow** — kill it and bisect; never just raise the timeout.
+
+## Blessed entrypoint (use this, not hand-rolled xcodebuild)
+
+```bash
+cd ios/TimeOfLife
+scripts/agent-test.sh --affected          # default: maps git diff to suites
+scripts/agent-test.sh --suite TrackViewModelTests [More...]
+scripts/agent-test.sh --full              # milestones only
+scripts/agent-test.sh --report            # slowest suites from the ledger
+```
+
+The script resolves the booted sim by ID, skips `xcodegen` when the project
+is fresh, builds once, runs `test-without-building` with `-only-testing`
+filters, polls every 10s, kills stalls (>120s silence, 20m hard cap), and
+appends `timestamp|suites|build_s|test_s|result` to `/tmp/lifio-agent-test.log`.
+Backend loop: `make test:one PKG=./internal/<pkg> RUN=Test<Name>` from
+`backend/` (never `-race` locally — CI owns race; never full `go test ./...`
+per iteration unless touching shared code).
+
+Raw shell `sleep >= 60s` is machine-denied project-wide (`permissions` in
+`opencode.json`: `sleep 6?/7?/8?/9?` + `sleep ???*`). The #254 sessions burned
+7.75h in foreground `sleep 100-150` polls plus one 480s stall because the cap
+lived only in prose; prose decays after compaction, config does not. The
+10s poll inside `agent-test.sh` is script-internal and unaffected by the deny
+(the scanner checks command text agents type, not script bodies).
 
 ## The loop (from `ios/TimeOfLife/`)
 
