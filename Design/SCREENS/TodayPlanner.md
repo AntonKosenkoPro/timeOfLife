@@ -19,6 +19,7 @@ Planner rows never feed History, Insights, or Recents.
    new row expands in at the end and scrolls into view above the keyboard,
    the draft clears, and the field keeps focus with the keyboard open for
    the next task. Focusing the composer scrolls the list to its bottom.
+   The insertion scroll fires in the same pass as the new row's expanding insertion.
    A create button left of the composer opens the editor sheet in create
    mode (blank form, `New task` title, no delete affordance); saving
    creates the task at the end with the same validity gate. A downward
@@ -82,7 +83,7 @@ Top-to-bottom order:
    open and completed-Today rows in the shared order, no section header.
    Empty projection shows the empty hint (`L10n.plannerEmptyHint`) instead.
    A `ScrollViewReader` wraps the list: submitting or creating scrolls the
-   new row into view above the keyboard, and focusing the composer
+   new row into view above the keyboard in sync with the insertion (no delayed second-pass scroll), and focusing the composer
    scrolls the list to its bottom (`scrollToTaskID`, explicit row
    identity, animated except under Reduce Motion). Dragging the list
    up scrolls (keyboard stays open); only a downward drag reaching the
@@ -100,14 +101,15 @@ Top-to-bottom order:
    chip taps play the selection haptic, and the line then shows only the
    selected chip in the filled-accent selected presentation (Track Recents
    parity) until typing resumes, the set surviving until the draft clears
-   or another chip is tapped. A `spacingSmall` breathing gap sits between
-   the line and the composer; the slot holds one chip-row height while
+   or another chip is tapped. The visible gaps keyboard↔capsule, capsule↔chips line (or no-match placeholder), and chips-or-placeholder↔last list row are equal — one shared value; the slot holds one chip-row height while
    mounted (hidden prototype for a blank filter), so filter changes never
    move the list. VoiceOver order is document order (list, then chips,
    then composer), matching the visual layout. Glass surface on iOS 26+.
 4. Bottom-fixed composer row: a create button left of the composer card
    (circular `plus`, `PlannerCreateButton`, `L10n.plannerAdd` label —
-   native glass button on iOS 26+, accent circle below) opening the editor
+   neutral glass/surface with adaptive foreground (no accent fill), native
+   glass button on iOS 26+, neutral surface below; 44pt target, compact
+   visual) opening the editor
    sheet in create mode (`L10n.plannerCreateTitle`, no delete affordance),
    then the composer card itself: the UIKit-backed inline field
    (`PlannerComposerField`, `L10n.plannerComposerPlaceholder`) wrapped in
@@ -116,10 +118,10 @@ Top-to-bottom order:
    border in both appearances, glass surface on iOS 26+). No visible Add
    button inside the card: Return submits (append at the end), and the
    composer's Add accessibility action (`L10n.plannerAdd`) keeps the
-   VoiceOver submit path. A trailing clear button (the Track × grammar —
-   small dim trailing × while editing, `accessibilityIdentifier`:
-   `PlannerComposerClear`) empties the draft without dismissing the
-   keyboard or losing focus. A downward swipe starting on the composer
+   VoiceOver submit path. A trailing clear button (Mail-style high-contrast
+   adaptive glyph near the capsule trailing cap, accessible hit target,
+   `accessibilityIdentifier`: `PlannerComposerClear`) empties the draft
+   without dismissing the keyboard or losing focus. A downward swipe starting on the composer
    dismisses discretely (no finger-tracking; stands down under
    VoiceOver); Return on an empty draft dismisses too.
    `accessibilityIdentifier`s: `PlannerComposerField`.
@@ -327,3 +329,13 @@ construction). `accessibilityIdentifier`: `PlannerProgressControl`.
   starting — no nav-bar subtitle, `planner.outsideRun` removed (pinned
   via `blockedStartTaskID` / `startShouldReject` /
   `rejectDisabledStart(for:)`).
+- [ ] §27: equal visible gaps keyboard↔capsule↔chips-or-no-match↔last row
+  (one shared value, both chips and placeholder states; composer fixed).
+- [ ] §27: neutral glass/surface create plus (no accent fill, adaptive
+  foreground legible in both appearances + Increase Contrast, 44pt target).
+- [ ] §27: Mail-style high-contrast adaptive clear glyph near the capsule
+  trailing cap (accessible hit target; clears without dismissing or
+  defocusing; VoiceOver order unchanged).
+- [ ] §27: insertion scroll fires in the same pass as the new row's
+  expanding insertion (submit + create-sheet paths; no delayed second
+  scroll; focus-bottom-then-insertion order and end order preserved).
