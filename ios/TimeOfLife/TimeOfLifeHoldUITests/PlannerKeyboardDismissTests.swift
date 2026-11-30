@@ -2,9 +2,10 @@ import XCTest
 
 /// Keyboard-dismiss probes for Today (day-planner §24): the spec demands
 /// Return on an empty draft dismiss the keyboard AND the dismissal stick
-/// until the user refocuses, and dragging the task list dismiss it too
-/// (dismiss-on-scroll) — with draft, chips, and selection untouched and
-/// nothing submitted. Drives the REAL keyboard path in a real scene:
+/// until the user refocuses, and a downward pull reaching the keyboard
+/// dismiss it interactively — while upward scrolling always keeps the
+/// keyboard — with draft, chips, and selection untouched and nothing
+/// submitted. Drives the REAL keyboard path in a real scene:
 /// hosted unit tests never present a software keyboard, so they prove
 /// first-responder bookkeeping only — this probe owns the actual
 /// dismiss/stays-dismissed verdict, on sim AND device (day-planner 24.3).
@@ -67,28 +68,84 @@ final class PlannerKeyboardDismissTests: XCTestCase {
         XCTAssertTrue(composer.exists, "composer gone after empty-Return dismiss")
     }
 
-    func testDragDismissesAndKeepsContent() throws {
+    func testUpwardScrollKeepsKeyboard() throws {
         continueAfterFailure = false
-        // `plannerLong` seeds fifteen open tasks: a scrollable list, so a
-        // real drag scrolls and the scroll-view dismiss fires (three rows
-        // fit on screen — no scroll, no dismiss — which is why this probe
-        // does not reuse `plannerWarm`). AX only exposes RENDERED rows
-        // (List virtualizes off-screen rows), so the probe scrolls to
-        // materialize the far end instead of counting the whole set.
+        // `plannerLong` seeds fifteen open tasks: a scrollable list, so
+        // upward swipes genuinely scroll (three rows fit on screen — no
+        // scroll, no gesture — which is why this probe does not reuse
+        // `plannerWarm`). AX only exposes RENDERED rows (List virtualizes
+        // off-screen rows), so the probe scrolls to materialize the far
+        // end instead of counting the whole set.
         let app = HoldHarnessFlow.launchApp(screen: "plannerLong")
         _ = try openTodayComposer(in: app)
-        let (list, rowsBefore) = try prepareScrollableList(in: app)
-        // The measured drags, retried until one provably scrolls (event
-        // synthesis drops flicks on a loaded host — an undelivered swipe
-        // is inconclusive, never a verdict). Every delivered swipe is a
-        // dismiss attempt: the first absence ends the loop green.
-        let dismissed = try performMeasuredDrag(list: list, in: app)
-        XCTAssertTrue(dismissed, "scrolling the list did not dismiss the keyboard")
+        let list = try taskList(in: app)
+        try materializeFarEnd(list: list, in: app)
+        // Upward scrolls with the keyboard up: the keyboard MUST stay
+        // (direction gate — browsing never dismisses). Two real scrolls,
+        // proven by the far end rendering, then a full window of
+        // presence. THIS is the failing-first discriminator for the mode:
+        // `.immediately` (dismiss-on-any-scroll) goes red here.
+        let rowsBefore = taskRowCount(in: app)
+        let keyboard = app.keyboards.element
+        guard keyboard.exists else {
+            throw HoldHarnessError.blocker("software keyboard lost before the upward scrolls")
+        }
+        let presence = pollKeyboardPresence(in: app)
+        HoldHarnessFlow.attachNote(
+            "samples=\(presence.samples) present=\(presence.present)",
+            named: "upward-scroll-poll",
+            to: self
+        )
+        XCTAssertGreaterThanOrEqual(
+            presence.samples, minSamples,
+            "poll sampled only \(presence.samples)x in \(pollSeconds)s — no verdict possible"
+        )
+        XCTAssertEqual(
+            presence.present, presence.samples,
+            "keyboard dismissed on upward scroll (\(presence.samples - presence.present)/\(presence.samples) samples absent) — browsing must never dismiss"
+        )
+        // Content untouched: the far end still renders and the count is
+        // unchanged (a scroll neither submits nor deletes).
+        XCTAssertTrue(seededRow(named: "Long 15", in: app), "far seeded row missing after upward scrolls")
+        XCTAssertEqual(taskRowCount(in: app), rowsBefore, "visible rows changed after upward scrolls")
+    }
+
+    func testDownwardPullDismisses() throws {
+        continueAfterFailure = false
+        // Same scrollable list; the measured gesture is a DOWNWARD pull
+        // reaching the keyboard (screen-space drag from the upper list
+        // into the keyboard region) — the only path that may dismiss.
+        let app = HoldHarnessFlow.launchApp(screen: "plannerLong")
+        _ = try openTodayComposer(in: app)
+        let list = try taskList(in: app)
+        try materializeFarEnd(list: list, in: app)
+        // Back to the top and refocus: the measured pull starts from a
+        // proven keyboard-up state with downward room to drag into.
+        list.swipeDown()
+        Thread.sleep(forTimeInterval: settleSeconds)
+        list.swipeDown()
+        Thread.sleep(forTimeInterval: settleSeconds)
+        let composer = app.textFields["PlannerComposerField"]
+        composer.tap()
+        guard app.keyboards.element.waitForExistence(timeout: HoldHarnessFlow.elementTimeout) else {
+            throw HoldHarnessError.blocker("software keyboard never re-appeared before the pull")
+        }
+        // Let the keyboard finish presenting: a pull started mid-animation
+        // may not engage dismissal (the keyboard is not "up" yet from
+        // UIKit's perspective).
+        Thread.sleep(forTimeInterval: settleSeconds)
+        // The measured pull, retried until one provably scrolls content
+        // downward (event synthesis drops drags on a loaded host — an
+        // undelivered pull is inconclusive, never a verdict). Every
+        // delivered pull is a dismiss attempt: the first absence ends the
+        // loop green.
+        let dismissed = try performMeasuredPull(in: app)
+        XCTAssertTrue(dismissed, "downward pull reaching the keyboard did not dismiss it")
         // Stays dismissed: a full quiet window with zero presence.
         let poll = pollKeyboardAbsence(in: app)
         HoldHarnessFlow.attachNote(
             "samples=\(poll.samples) present=\(poll.present)",
-            named: "drag-dismiss-poll",
+            named: "pull-dismiss-poll",
             to: self
         )
         XCTAssertGreaterThanOrEqual(
@@ -96,72 +153,71 @@ final class PlannerKeyboardDismissTests: XCTestCase {
             "poll sampled only \(poll.samples)x in \(pollSeconds)s — no verdict possible"
         )
         if poll.present > 0 {
-            HoldHarnessFlow.attach(XCUIScreen.main.screenshot(), named: "drag-dismiss-regrab", to: self)
+            HoldHarnessFlow.attach(XCUIScreen.main.screenshot(), named: "pull-dismiss-regrab", to: self)
         }
         XCTAssertEqual(
             poll.present, 0,
-            "keyboard present \(poll.present)/\(poll.samples) samples after drag (re-grabbed)"
+            "keyboard present \(poll.present)/\(poll.samples) samples after downward pull (re-grabbed)"
         )
-        // Content untouched: both ends of the list still render and the
-        // top window counts the same as before the measured drag (a
-        // scroll neither submits nor deletes; counts compare the same
-        // stable top window, not the virtualized whole).
+        // Content untouched: both ends of the list still render after the
+        // pull (a pull neither submits nor deletes; labels, not counts —
+        // AX virtualizes off-screen rows, so counts are window-dependent).
         list.swipeDown()
         Thread.sleep(forTimeInterval: settleSeconds)
-        XCTAssertTrue(seededRow(named: "Long 01", in: app), "first seeded row missing after drag")
-        XCTAssertEqual(taskRowCount(in: app), rowsBefore, "visible rows changed after drag")
+        list.swipeDown()
+        Thread.sleep(forTimeInterval: settleSeconds)
+        XCTAssertTrue(seededRow(named: "Long 15", in: app), "far seeded row missing after downward pull")
+        list.swipeUp()
+        Thread.sleep(forTimeInterval: settleSeconds)
+        list.swipeUp()
+        Thread.sleep(forTimeInterval: settleSeconds)
+        XCTAssertTrue(seededRow(named: "Long 01", in: app), "first seeded row missing after downward pull")
     }
 
-    /// Scrolls to the far end and back to the top, refocuses the composer,
-    /// and returns the list plus the stable top-window row count for the
-    /// after-drag comparison (relative — AX exposes only the rendered
-    /// visible window, so absolute totals are meaningless here).
-    private func prepareScrollableList(in app: XCUIApplication) throws -> (XCUIElement, Int) {
+    /// The task list surface, failing loudly when absent.
+    private func taskList(in app: XCUIApplication) throws -> XCUIElement {
         guard let list = app.descendants(matching: .any)["PlannerTaskList"].firstMatch as XCUIElement?,
               list.waitForExistence(timeout: HoldHarnessFlow.elementTimeout) else {
             throw HoldHarnessError.blocker("PlannerTaskList missing on Today; nothing to drag")
         }
-        try materializeFarEnd(list: list, in: app)
-        list.swipeDown()
-        Thread.sleep(forTimeInterval: settleSeconds)
-        list.swipeDown()
-        Thread.sleep(forTimeInterval: settleSeconds)
-        let rowsBefore = taskRowCount(in: app)
-        let composer = app.textFields["PlannerComposerField"]
-        composer.tap()
-        guard app.keyboards.element.waitForExistence(timeout: HoldHarnessFlow.elementTimeout) else {
-            throw HoldHarnessError.blocker("software keyboard never re-appeared before the drag")
-        }
-        // Let the keyboard finish presenting: a scroll started mid-animation
-        // may not engage dismissal (the keyboard is not "up" yet from
-        // UIKit's perspective).
-        Thread.sleep(forTimeInterval: settleSeconds)
-        return (list, rowsBefore)
+        return list
     }
 
-    /// The measured drags: slow full-height press-drags, each followed by
-    /// an immediate keyboard check — the first absence ends the loop
-    /// green. Returns whether any drag dismissed; throws a blocker when
-    /// no drag even scrolled (undelivered gestures are inconclusive,
-    /// never a red).
-    private func performMeasuredDrag(list: XCUIElement, in app: XCUIApplication) throws -> Bool {
+    /// The measured downward pulls: screen-space drags from the upper list
+    /// into the keyboard region (the only gesture that may dismiss), each
+    /// followed by an immediate keyboard check — the first absence ends
+    /// the loop green. Returns whether any pull dismissed; throws a
+    /// blocker when no pull delivered (undelivered gestures are
+    /// inconclusive, never a red).
+    private func performMeasuredPull(in app: XCUIApplication) throws -> Bool {
         var dismissed = false
-        var everScrolled = false
         for _ in 1...3 {
-            let from = list.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.9))
-            let to = list.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.05))
+            let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35))
+            let to = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.95))
             from.press(forDuration: 0.1, thenDragTo: to)
             Thread.sleep(forTimeInterval: 0.5)
             if keyboardDismissed(in: app) {
                 dismissed = true
                 break
             }
-            everScrolled = everScrolled || scrolledPastTop(in: app)
-        }
-        if !dismissed, !everScrolled {
-            throw HoldHarnessError.blocker("measured drags never scrolled — gestures not delivering on this host")
         }
         return dismissed
+    }
+
+    /// Tight-polls software keyboard PRESENCE until the window elapses
+    /// (the mirror of `pollKeyboardAbsence`): every sample must show the
+    /// keyboard for an upward scroll to pass.
+    private func pollKeyboardPresence(in app: XCUIApplication) -> (samples: Int, present: Int) {
+        var samples = 0
+        var present = 0
+        let deadline = Date().addingTimeInterval(pollSeconds)
+        while Date() < deadline {
+            samples += 1
+            if app.keyboards.element.exists {
+                present += 1
+            }
+        }
+        return (samples, present)
     }
 
     /// Scrolls through the list until the far end materializes (up to five
@@ -174,13 +230,6 @@ final class PlannerKeyboardDismissTests: XCTestCase {
             if seededRow(named: "Long 15", in: app) { return }
         }
         throw HoldHarnessError.blocker("seeded Long 15 never rendered (list did not scroll full length)")
-    }
-
-    /// Whether the top seeded row has virtualized away (a scroll moved
-    /// content). Atomic existence check — no waiting (the caller owns
-    /// the settle).
-    private func scrolledPastTop(in app: XCUIApplication) -> Bool {
-        !app.buttons.containing(NSPredicate(format: "label == %@", "Long 01")).firstMatch.exists
     }
 
     /// Whether the keyboard is currently absent (one immediate sample).

@@ -233,19 +233,19 @@ struct PlannerView: View {
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
-        // Drag-to-dismiss (day-planner 24.2): the scroll view dismisses
-        // the keyboard as soon as a scroll begins (`.immediately`).
-        // `.interactively` (Messages finger-tracking) was specified first
-        // but never engages — not for XCUITest flicks, slow swipes, or
-        // full-height press-drags on sim, and not for the owner's real
-        // finger drag on device — while `.immediately` dismisses
-        // deterministically on the same gestures (Hold probe green).
-        // The normative SHALL is "drag dismisses", which `.immediately`
-        // satisfies on every scroll; the tracking feel is deferred.
-        // The end-echo gate latches on the resign so it sticks, and no
-        // update pass re-acquires. Draft, chips, and staged selection are
-        // untouched — nothing submits.
-        .scrollDismissesKeyboard(.immediately)
+        // Drag-to-dismiss (day-planner 24.2, direction-gated like iMessage):
+        // ONLY a downward drag reaching the keyboard dismisses it
+        // interactively (tracking the finger, cancellable by reversing);
+        // upward scrolling always keeps the keyboard so the owner can
+        // browse while typing. `.interactively` IS the mode that gates by
+        // direction — `.immediately` (dismiss-on-any-scroll) violates the
+        // upward-keeps contract and must not ship. Upward swipes in earlier
+        // probes never dismissed precisely because the gate holds — that
+        // was correct behavior, not a product failure. The end-echo gate
+        // latches on the resign so it sticks, and no update pass
+        // re-acquires. Draft, chips, and staged selection are untouched —
+        // nothing submits.
+        .scrollDismissesKeyboard(.interactively)
         .accessibilityIdentifier("PlannerTaskList")
         // Reorder mode surfaces drag handles with no delete affordances:
         // without an on-delete handler the framework shows handles only.

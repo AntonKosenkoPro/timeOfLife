@@ -231,19 +231,18 @@ struct PlannerSection24Tests {
         #expect(beginCounter.resigns == 0, "drag dismiss re-began editing \(beginCounter.resigns)x")
     }
 
-    @Test("the task list dismisses the keyboard when scrolled")
+    @Test("the task list dismisses the keyboard on a downward pull")
     func taskListDismissesKeyboardInteractively() throws {
 #if targetEnvironment(simulator)
         // Structural pin (SwiftUI drag delivery is not unit-testable): the
-        // list carries dismiss-on-scroll; the resign it produces latches
-        // the end-echo gate, so it sticks. (Specified as `.interactively`
-        // first; finger-tracking never engages — not for synthetic gestures
-        // nor the owner's real finger — while `.immediately` fires
-        // deterministically, so the product ships that.)
+        // list carries the direction-gated interactive dismiss; the resign
+        // it produces latches the end-echo gate, so it sticks. (Dismiss-on-
+        // any-scroll was briefly shipped instead; it violates the upward-
+        // keeps contract, so this pin guards the interactive mode.)
         let source = try featureSource(named: "PlannerView.swift")
         #expect(
-            source.contains(".scrollDismissesKeyboard(.immediately)"),
-            "the task list must dismiss the keyboard when scrolled"
+            source.contains(".scrollDismissesKeyboard(.interactively)"),
+            "the task list must dismiss the keyboard interactively on a downward pull"
         )
 #else
         // The pin reads host source, which is not present on device; the
