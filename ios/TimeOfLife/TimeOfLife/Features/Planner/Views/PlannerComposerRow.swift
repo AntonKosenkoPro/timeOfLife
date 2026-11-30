@@ -81,7 +81,7 @@ struct PlannerComposerRow: View {
                 vm.beginCreate()
             } label: {
                 Image(systemName: "square.and.pencil")
-                    .font(.subheadline.weight(.semibold))
+                    .font(.title3.weight(.semibold))
                     .foregroundStyle(Theme.textPrimary)
                     .frame(
                         width: max(Theme.minTapArea, cardHeight),
