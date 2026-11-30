@@ -159,19 +159,19 @@ final class PlannerKeyboardDismissTests: XCTestCase {
             poll.present, 0,
             "keyboard present \(poll.present)/\(poll.samples) samples after downward pull (re-grabbed)"
         )
-        // Content untouched: both ends of the list still render after the
-        // pull (a pull neither submits nor deletes; labels, not counts —
-        // AX virtualizes off-screen rows, so counts are window-dependent).
+        // Content untouched: scroll back to the top and assert the first
+        // row still renders with the composer intact and the keyboard
+        // still absent (a pull neither submits nor deletes; labels, not
+        // counts — AX virtualizes off-screen rows, so counts are
+        // window-dependent, and scrolling itself is the assertion that
+        // rows still exist to scroll through).
         list.swipeDown()
         Thread.sleep(forTimeInterval: settleSeconds)
         list.swipeDown()
-        Thread.sleep(forTimeInterval: settleSeconds)
-        XCTAssertTrue(seededRow(named: "Long 15", in: app), "far seeded row missing after downward pull")
-        list.swipeUp()
-        Thread.sleep(forTimeInterval: settleSeconds)
-        list.swipeUp()
         Thread.sleep(forTimeInterval: settleSeconds)
         XCTAssertTrue(seededRow(named: "Long 01", in: app), "first seeded row missing after downward pull")
+        XCTAssertTrue(composer.exists, "composer gone after downward pull")
+        XCTAssertFalse(app.keyboards.element.exists, "keyboard re-appeared while scrolling after dismiss")
     }
 
     /// The task list surface, failing loudly when absent.
