@@ -1,15 +1,16 @@
 import XCTest
 
-/// Day-planner §12–§13 probe (TimeOfLife-HoldHarness scheme — opt-in only,
-/// never CI): native swipe actions on both edges, top prepend, and instant
-/// Track counts, driven on the REAL app (stub graph, `plannerWarm`
-/// screen: two open tasks + one completed today).
+/// Day-planner §12–§13 probe, end-append order (day-planner 25.2 reverses
+/// §12 — TimeOfLife-HoldHarness scheme, opt-in only, never CI): native
+/// swipe actions on both edges, end append, and instant Track counts,
+/// driven on the REAL app (stub graph, `plannerWarm` screen: two open
+/// tasks + one completed today).
 ///
 /// - Instant counts: the progress control reads actual counts from its
 ///   first appearance — the gate preload paints before any reload could
 ///   converge. The verdict polls from launch and fails if a 0/0 digit
 ///   shape is EVER observed (the recorded >1s flash).
-/// - Top prepend: a composer submit lands the new task first.
+/// - End append: a composer submit lands the new task last.
 /// - Native swipes (§11, restored by §13): swipe right reveals the
 ///   leading complete/reopen action, swipe left the trailing Delete;
 ///   tapping activates (leading completes in place, trailing deletes);
@@ -18,12 +19,12 @@ import XCTest
 /// locale renders `%d` numerals). Action-button labels assume the Hold
 /// scheme's English simulator (same as the keyboard keys below).
 final class PlannerDayTwelveTests: XCTestCase {
-    func testNativeSwipesTopAndInstantCounts() throws {
+    func testNativeSwipesEndAppendAndInstantCounts() throws {
         continueAfterFailure = false
         let app = HoldHarnessFlow.launchApp(screen: "plannerWarm")
         try assertInstantCounts(in: app)
         let composer = try openToday(in: app)
-        try submitOnTop(in: app, via: composer)
+        try submitAtEnd(in: app, via: composer)
         try assertLeadingSwipeCompletes(in: app)
         try assertTrailingSwipeDeletes(in: app)
         try assertFullSwipeDeletes(in: app)
@@ -74,7 +75,7 @@ final class PlannerDayTwelveTests: XCTestCase {
         String(label.filter { $0.isWholeNumber })
     }
 
-    // MARK: - Today entry + top prepend (12.2)
+    // MARK: - Today entry + end append (25.2, reverses 12.2)
 
     private func openToday(in app: XCUIApplication) throws -> XCUIElement {
         let progress = app.buttons["PlannerProgressControl"]
@@ -93,8 +94,8 @@ final class PlannerDayTwelveTests: XCTestCase {
         return composer
     }
 
-    /// A composer submit lands the new task FIRST (prepend, day-planner 12.2).
-    private func submitOnTop(in app: XCUIApplication, via composer: XCUIElement) throws {
+    /// A composer submit lands the new task LAST (end-append, day-planner 25.2).
+    private func submitAtEnd(in app: XCUIApplication, via composer: XCUIElement) throws {
         composer.typeText("Warm newest")
         for keyID in ["Done", "done", "Return", "return", "Send", "send"] {
             let key = app.keyboards.element.buttons[keyID]
@@ -104,7 +105,7 @@ final class PlannerDayTwelveTests: XCTestCase {
             }
         }
         let labels = waitForStableLabels(in: app)
-        XCTAssertEqual(labels.first, "Warm newest", "newest submit is not at the top (rows: \(labels))")
+        XCTAssertEqual(labels.last, "Warm newest", "newest submit is not at the end (rows: \(labels))")
     }
 
     // MARK: - Native swipes (11.2, restored by 13.1)
@@ -147,7 +148,7 @@ final class PlannerDayTwelveTests: XCTestCase {
         }
         XCTAssertTrue(settled, "leading swipe action did not complete the row (toggle label still \(before))")
         let labels = waitForStableLabels(in: app)
-        XCTAssertEqual(labels.first, "Warm newest", "completed row moved (rows: \(labels))")
+        XCTAssertEqual(labels.last, "Warm newest", "completed row moved (rows: \(labels))")
     }
 
     /// Trailing swipe: reveal → tap Delete → the row is deleted.

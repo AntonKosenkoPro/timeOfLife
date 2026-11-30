@@ -1,28 +1,30 @@
 import SwiftUI
 
-/// The bottom-fixed Today composer card (day-planner 9.1/10.1/11.1/17.5,
-/// 7.1 no-resign, 21.1 no dismiss button): the persistent inline field
+/// The bottom-fixed Today composer row (day-planner 9.1/10.1/11.1/25.3,
+/// 7.1 no-resign): the create button left of the persistent inline field
 /// in the shared `FieldCard` chrome (secondary background against the
 /// primary page, `minTapArea` minimum height, contrasting hairline border
-/// in both appearances), so it reads as a card apart from the list.
+/// in both appearances, Liquid Glass surface on iOS 26+), so it reads as
+/// a card apart from the list.
 ///
-/// Return prepends one task at the top, clears the draft, and focus never
-/// leaves — the UIKit-backed field declines the Return default resign at
-/// dispatch (day-planner 7.1), so the keyboard never animates away no
-/// matter how slow the store/reload round-trip is. There is no visible Add
-/// button (day-planner 11.1): submission runs through Return or the
-/// composer's Add accessibility action, so VoiceOver retains a submit path.
-/// A persistent leading plus (day-planner 17.5 — the placeholder disappears
-/// while typing, so the affordance names the purpose with and without text;
-/// decorative, hidden from assistive tech) opens the row, and a trailing
-/// clear button (the Track × grammar — small dim trailing × while editing)
-/// empties the draft without dismissing the keyboard or losing focus; its
-/// visibility follows the UIKit editing state mirrored from the field
-/// delegate (ground truth), not the focus flag (which only issues focus
-/// requests). Return on an empty draft dismisses the keyboard — the only
-/// submit-path resign allowed and the only keyboard-dismiss path (no
-/// dismiss button). The composer never unmounts and no layout
-/// jumps; the representable keeps its stable identity inside the card, so
+/// Return appends one task at the end, clears the draft, scrolls the new
+/// row into view, and focus never leaves — the UIKit-backed field declines
+/// the Return default resign at dispatch (day-planner 7.1), so the keyboard
+/// never animates away no matter how slow the store/reload round-trip is.
+/// The create button opens the editor sheet in create mode (day-planner
+/// 25.4, no delete affordance); the composer's Add accessibility action is
+/// the VoiceOver submit path (day-planner 11.1, no visible Add affordance
+/// inside the card). A trailing clear button (the Track × grammar — small
+/// dim trailing × while editing) empties the draft without dismissing the
+/// keyboard or losing focus; its visibility follows the UIKit editing state
+/// mirrored from the field delegate (ground truth), not the focus flag
+/// (which only issues focus requests). Return on an empty draft dismisses
+/// the keyboard. A downward swipe starting on the composer dismisses
+/// discretely through the field's own pan recognizer (day-planner 25.3:
+/// no finger-tracking claim — a fixed field has nothing to track against;
+/// the recognizer stands down under VoiceOver, where single-finger swipes
+/// navigate). The composer never unmounts and no layout jumps; the
+/// representable keeps its stable identity inside the card, so
 /// first-responder survival is unchanged.
 struct PlannerComposerRow: View {
     @ObservedObject var vm: PlannerViewModel
@@ -35,11 +37,18 @@ struct PlannerComposerRow: View {
 
     var body: some View {
         HStack(spacing: Theme.spacingSmall) {
+            Button {
+                vm.beginCreate()
+            } label: {
+                Image(systemName: "plus")
+                    .font(.title3)
+                    .frame(minWidth: Theme.minTapArea, minHeight: Theme.minTapArea)
+            }
+            .modifier(PlannerCreateButtonChrome())
+            .accessibilityLabel(Text(L10n.plannerAdd.text))
+            .accessibilityIdentifier("PlannerCreateButton")
             FieldCard {
                 HStack(spacing: Theme.spacingSmall) {
-                    Image(systemName: "plus")
-                        .foregroundStyle(Theme.textSecondary)
-                        .accessibilityHidden(true)
                     PlannerComposerField(
                         text: $vm.draft,
                         placeholder: L10n.plannerComposerPlaceholder.text,
@@ -62,6 +71,7 @@ struct PlannerComposerRow: View {
                     }
                 }
             }
+            .plannerGlass(RoundedRectangle(cornerRadius: Theme.cornerRadius))
         }
         .padding(.horizontal, Theme.screenHorizontalPadding)
         .padding(.vertical, Theme.spacingSmall)

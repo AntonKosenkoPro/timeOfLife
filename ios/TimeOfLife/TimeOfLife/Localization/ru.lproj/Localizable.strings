@@ -355,6 +355,7 @@
 "planner.emptyHint" = "Добавленные задачи будут здесь, пока не выполните их.";
 "planner.inProgress" = "В процессе";
 "planner.composerPlaceholder" = "Добавить задачу";
+"planner.createTitle" = "Новая задача";
 "planner.add" = "Добавить";
 "planner.editorTitle" = "Изменить задачу";
 "planner.save" = "Сохранить";

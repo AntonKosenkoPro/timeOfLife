@@ -94,16 +94,16 @@ struct PlannerSection18Tests {
     func moveReordersWithoutEditState() async throws {
         let (vm, _, _, _) = await makeContext()
         await vm.loadIfNeeded()
-        // Prepend order: the second submit lands first.
+        // Append order: the second submit lands last.
         vm.draft = "A"
         await vm.submit()
         vm.draft = "B"
         await vm.submit()
-        #expect(vm.snapshot.tasks.map(\.name) == ["B", "A"])
+        #expect(vm.snapshot.tasks.map(\.name) == ["A", "B"])
         // The view model owns no edit-mode flag — `move` is the whole
         // reorder contract; the reorder control only surfaces handles.
         await vm.move(from: IndexSet(integer: 0), to: 2)
-        #expect(vm.snapshot.tasks.map(\.name) == ["A", "B"])
+        #expect(vm.snapshot.tasks.map(\.name) == ["B", "A"])
     }
 
     @Test("the planner list carries reorder without an Edit button or edit-mode delete")

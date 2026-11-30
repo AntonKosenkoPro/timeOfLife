@@ -1,5 +1,10 @@
 import SwiftUI
 
+// swiftlint:disable file_length
+// (hosts the Today layout, inline composer, chips line, checklist,
+// sheet wiring, and scroll contracts; splitting the view is future work,
+// not this change.)
+
 /// The Today planner page (day-planner spec): one inline composer fixed
 /// at the bottom with the visible checklist above it. Today is the only
 /// planner view — unfinished tasks plus completions on the current local
@@ -117,14 +122,45 @@ struct PlannerView: View {
     }
 
     private var content: some View {
+        // Chat mechanics (day-planner 25.2/25.3): list → chips → composer,
+        // the composer sitting directly above the keyboard with the chips
+        // line floating between list and composer.
         VStack(spacing: 0) {
             if vm.snapshot.tasks.isEmpty {
                 emptyHint
             } else {
-                taskList
+                ScrollViewReader { proxy in
+                    taskList
+                        // Scroll to the bottom whenever the list (re)mounts
+                        // with content while focused (day-planner 25.2):
+                        // `onChange(of: composerFocused)` misses the case
+                        // where focus lands before the first load (no
+                        // ScrollViewReader is mounted yet to observe it),
+                        // and `onAppear` here fires exactly once the rows
+                        // exist. Re-mounts only happen on empty↔non-empty
+                        // transitions, so steady-state reloads never yank.
+                        .onAppear { scrollTo(vm.snapshot.tasks.last?.id, with: proxy) }
+                        // Scroll to the bottom whenever the list (re)mounts
+                        // with content while focused (day-planner 25.2):
+                        // `onChange(of: composerFocused)` misses the case
+                        // where focus lands before the first load (no
+                        // ScrollViewReader is mounted yet to observe it),
+                        // and `onAppear` here fires exactly once the rows
+                        // exist. Re-mounts only happen on empty↔non-empty
+                        // transitions, so steady-state reloads never yank.
+                        .onAppear { scrollTo(vm.snapshot.tasks.last?.id, with: proxy) }
+                        .onChange(of: vm.scrollToTaskID) { _, taskID in
+                            scrollTo(taskID, with: proxy)
+                        }
+                        .onChange(of: composerFocused) { _, focused in
+                            if focused {
+                                scrollTo(vm.snapshot.tasks.last?.id, with: proxy)
+                            }
+                        }
+                }
             }
-            composer
             chipsLine
+            composer
         }
         .background(Theme.backgroundPrimary.ignoresSafeArea())
         .onReceive(NotificationCenter.default.publisher(
@@ -139,13 +175,32 @@ struct PlannerView: View {
         }
     }
 
-    // MARK: - Composer (bottom-fixed, chips between it and the keyboard)
+    /// Scrolls a task into view at the list's bottom edge (day-planner
+    /// 25.2): the fresh row after submit/create, or the last row when the
+    /// composer takes focus. Defers one runloop turn so the reloaded rows
+    /// finish laying out first — scrolling synchronously inside the
+    /// snapshot's own update pass targets not-yet-rendered rows and
+    /// silently no-ops. Instant under Reduce Motion; animated otherwise.
+    /// No-ops when the id is nil (empty list).
+    private func scrollTo(_ taskID: String?, with proxy: ScrollViewProxy) {
+        guard let taskID else { return }
+        DispatchQueue.main.async { [reduceMotion] in
+            if reduceMotion {
+                proxy.scrollTo(taskID, anchor: .bottom)
+            } else {
+                withAnimation { proxy.scrollTo(taskID, anchor: .bottom) }
+            }
+        }
+    }
+
+    // MARK: - Composer (bottom-fixed, chips above it)
 
     /// The persistent inline field (see `PlannerComposerRow`): Return
-    /// prepends one task at the top, clears the draft, and focus never
-    /// leaves; no visible Add button; a leading plus, a trailing clear
-    /// button, and — on an empty draft — Return dismisses the keyboard
-    /// (the sole dismiss path).
+    /// appends one task at the end, clears the draft, scrolls the new row
+    /// into view, and focus never leaves; a create button opens the
+    /// sheet in create mode; a trailing clear button, and — on an empty
+    /// draft — Return dismisses the keyboard. A downward swipe starting on
+    /// the composer dismisses discretely (no finger-tracking claim).
     private var composer: some View {
         PlannerComposerRow(
             vm: vm,
@@ -170,7 +225,7 @@ struct PlannerView: View {
     private var taskList: some View {
         List {
             // The task rows carry no section header (day-planner 10.2):
-            // a fresh row expands in at the top (see `PlannerRowInsertion`;
+            // a fresh row expands in at the end (see `PlannerRowInsertion`;
             // opacity-only under Reduce Motion). Row taps open the task
             // editor sheet (day-planner 14.1) — the row never renames
             // inline, and completed taps are a no-op (day-planner 17.2,
@@ -206,6 +261,10 @@ struct PlannerView: View {
                     blockedError: vm.blockedStartTaskID == task.id ? L10n.plannerBlockedStart.text : nil,
                     shakeAttempts: blockedStartShakeAttempts
                 )
+                // Explicit identity for programmatic scrolling
+                // (day-planner 25.2): `ScrollViewReader.scrollTo` targets
+                // this id when a submit or focus asks for the bottom.
+                .id(task.id)
                 .swipeActions(edge: .trailing) {
                     if vm.linkedTaskID != task.id {
                         Button(role: .destructive) {
@@ -253,34 +312,40 @@ struct PlannerView: View {
         // The task editor sheet (day-planner 14.1/15.1, unified 16.3): the
         // manual entry form minus Start/End — Name entry, ordered
         // Categories, Notes in the same order/cards/validation/save gate.
-        // Tapping a row is the only entry point — the row itself never
-        // renames inline.
+        // Tapping a row is the only edit entry point — the row itself never
+        // renames inline. The create button opens the same sheet in create
+        // mode (day-planner 25.4: blank form, no delete affordance).
         .sheet(item: $vm.editingTask) { _ in
+            PlannerTaskEditorSheet(vm: vm)
+        }
+        .sheet(isPresented: $vm.isCreatingTask) {
             PlannerTaskEditorSheet(vm: vm)
         }
     }
 
     /// The chips line (day-planner 9.1, gap 10.2, placeholder 11.3, icons
-    /// + staging 16.2): one horizontally scrollable row of recent-activity
-    /// chips pinned between the composer and the keyboard — the last VStack
-    /// slot, so the keyboard's safe-area inset lands under it with a
-    /// `spacingSmall` breathing gap, and the chips never sit flush on the
-    /// keyboard. Visible only while the keyboard is open; an empty draft
-    /// shows the full capped strip, typing prefix-filters it, and tapping a
-    /// chip fills the composer with its exact text (no task created, no
-    /// timer started) while staging the Recent's full category set for the
-    /// next submit — the line then shows only the selected chip until
-    /// typing resumes. Each chip shows its Recent's first category icon. A
-    /// draft that matches nothing shows the localized no-match placeholder
+    /// + staging 16.2, restack 25.3): one horizontally scrollable row of
+    /// recent-activity chips pinned between the task list and the composer
+    /// — the middle VStack slot, so the keyboard's safe-area inset lands
+    /// under the composer with a `spacingSmall` breathing gap between
+    /// chips and composer, and the chips never sit flush on either.
+    /// Visible only while the keyboard is open; an empty draft shows the
+    /// full capped strip, typing prefix-filters it, and tapping a chip
+    /// fills the composer with its exact text (no task created, no timer
+    /// started) while staging the Recent's full category set for the next
+    /// submit — the line then shows only the selected chip until typing
+    /// resumes. Each chip shows its Recent's first category icon. A draft
+    /// that matches nothing shows the localized no-match placeholder
     /// instead of an empty strip. The slot stays mounted at one chip row
-    /// while the keyboard is open even when the filter matches nothing (the
-    /// placeholder — or a hidden prototype for a blank filter — holds the
-    /// row height), so filter changes only swap chips inside the line and
-    /// never move the composer or the list above.
+    /// while the keyboard is open even when the filter matches nothing
+    /// (the placeholder — or a hidden prototype for a blank filter —
+    /// holds the row height), so filter changes only swap chips inside
+    /// the line and never move the composer or the list above. Chips use
+    /// the Liquid Glass surface on iOS 26+ (day-planner 25.5).
     ///
-    /// VoiceOver follows the visual order — list, then the composer, then
-    /// the chips line next to the keyboard — so swipe order always matches
-    /// the layout.
+    /// VoiceOver follows the visual order — list, then the chips line,
+    /// then the composer next to the keyboard — so swipe order always
+    /// matches the layout.
     @ViewBuilder private var chipsLine: some View {
         if keyboardVisible {
             ScrollView(.horizontal, showsIndicators: false) {
@@ -357,14 +422,7 @@ struct PlannerView: View {
             .padding(.horizontal, Theme.spacingMedium)
             .padding(.vertical, 12)
             .frame(minHeight: Theme.minTapArea)
-            .background(selected ? Theme.accentPrimary : Theme.backgroundSecondary)
-            .clipShape(Capsule())
-            .overlay {
-                Capsule().stroke(
-                    selected ? Theme.accentPrimary : Theme.hairline,
-                    lineWidth: 0.7
-                )
-            }
+            .modifier(PlannerChipGlass(selected: selected))
         }
         .buttonStyle(.plain)
         .accessibilityValue(selected ? L10n.undoSelected.text : "")

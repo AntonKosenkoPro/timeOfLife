@@ -353,6 +353,7 @@
 "planner.emptyHint" = "Las tareas que agregues aparecen aquí hasta completarlas.";
 "planner.inProgress" = "En curso";
 "planner.composerPlaceholder" = "Agregar una tarea";
+"planner.createTitle" = "Nueva tarea";
 "planner.add" = "Agregar";
 "planner.editorTitle" = "Editar tarea";
 "planner.save" = "Guardar";

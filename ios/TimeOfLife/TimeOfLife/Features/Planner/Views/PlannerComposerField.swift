@@ -16,6 +16,48 @@ import UIKit
 /// VoiceOver behavior, the chip fill path, and the
 /// invalid-submit-keeps-draft rule all match the SwiftUI field this
 /// replaces; focus intent still flows through the caller's `FocusState`.
+/// The composer's text field (day-planner 25.3): a plain `UITextField`
+/// that reports a discrete downward drag. Raw touch observation (not a
+/// gesture recognizer): ancestor SwiftUI drags never fire through the
+/// field's own touch handling, and recognizer arbitration drops
+/// XCUITest-synthesized drags — but every real or synthesized drag
+/// delivers `touchesBegan/Moved` here, so the swipe cannot be swallowed.
+/// Calling super first preserves caret placement and text selection; the
+/// callback fires at most once per touch, on the first pass that crosses
+/// the threshold (see `isDownwardDismissDrag`).
+private final class PlannerDismissField: UITextField {
+    /// Fired once per touch when a downward drag ends on the field.
+    var onDownwardDrag: (() -> Void)?
+
+    private var dragStart: CGPoint?
+
+    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
+        super.touchesBegan(touches, with: event)
+        dragStart = touches.first?.location(in: self)
+    }
+
+    override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
+        super.touchesEnded(touches, with: event)
+        defer { dragStart = nil }
+        // Discrete swipe-down dismiss (day-planner 25.3): evaluated at
+        // touch-up from the recorded start — no gesture recognizer, so
+        // every real or synthesized touch sequence is judged the same
+        // way; taps (near-zero travel) and upward/level drags never
+        // dismiss. Calling super first preserves caret placement and
+        // text selection.
+        guard let start = dragStart, let end = touches.first?.location(in: self) else { return }
+        if PlannerComposerField.isDownwardDismissDrag(from: start, to: end) {
+            onDownwardDrag?()
+        }
+    }
+
+    override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) {
+        super.touchesCancelled(touches, with: event)
+        dragStart = nil
+    }
+
+}
+
 struct PlannerComposerField: UIViewRepresentable {
     @Binding var text: String
     let placeholder: String
@@ -40,6 +82,15 @@ struct PlannerComposerField: UIViewRepresentable {
     /// resign and runs `onReturn` instead (day-planner 7.1, pinned by the
     /// focus-lifetime suite). Pinned here because the dispatch verdict is
     /// unit-testable while the resign itself is UIKit default behavior.
+    /// Whether a drag from `start` to `current` counts as a discrete
+    /// downward dismiss (day-planner 25.3): dominantly downward past touch
+    /// slop. Pure and unit-testable (the `shouldResignOnReturn` precedent);
+    /// the field subclass feeds it live touch coordinates.
+    static func isDownwardDismissDrag(from start: CGPoint, to current: CGPoint) -> Bool {
+        let dy = current.y - start.y
+        return dy > 24 && abs(dy) > abs(current.x - start.x)
+    }
+
     static func shouldResignOnReturn(text: String) -> Bool {
         ActivityName.normalized(text).isEmpty
     }
@@ -49,7 +100,7 @@ struct PlannerComposerField: UIViewRepresentable {
     }
 
     func makeUIView(context: Context) -> UITextField {
-        let field = UITextField()
+        let field = PlannerDismissField()
         field.delegate = context.coordinator
         field.font = .preferredFont(forTextStyle: .body)
         field.adjustsFontForContentSizeCategory = true
@@ -72,6 +123,15 @@ struct PlannerComposerField: UIViewRepresentable {
             action: #selector(Coordinator.editingChanged(_:)),
             for: .editingChanged
         )
+        // Discrete swipe-down dismiss (day-planner 25.3): the field itself
+        // reports downward drags (no recognizer arbitration involved).
+        // VoiceOver stands the gesture down (single-finger swipes are VO
+        // navigation, never a dismiss gesture); the resign is genuine
+        // (delegate `didEnd` fires), so the end-echo gate latches it shut.
+        field.onDownwardDrag = { [weak field] in
+            guard !UIAccessibility.isVoiceOverRunning else { return }
+            field?.resignFirstResponder()
+        }
         if focused.wrappedValue {
             // Not in a window yet: defer until the runloop mounts the view.
             DispatchQueue.main.async { [weak field] in

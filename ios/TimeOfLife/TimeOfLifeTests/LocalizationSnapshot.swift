@@ -152,6 +152,7 @@ enum LocalizationSnapshot {
         "planner.add",
         "planner.blockedStart",
         "planner.composerPlaceholder",
+        "planner.createTitle",
         "planner.deleteRunning",
         "planner.editorTitle",
         "planner.emptyHint",

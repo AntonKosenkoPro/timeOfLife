@@ -9,15 +9,11 @@ import Foundation
 /// rows render the ordered set as small icon+name chips under the name (Live
 /// Activity cap grammar) with a notes indicator trailing them, and announce
 /// name → categories → notes presence (no nav-bar subtitle — the accent
-/// label is the indicator). A fresh row expands in at the top (opacity-only
-/// under Reduce Motion). The pure helpers below are consumed by `PlannerView`
-/// — SwiftUI layout itself is not unit-testable, so the tests pin the helpers
-/// (the `ClearButtonVisibility` precedent).
-/// A fresh row expands in at the top (opacity-only under Reduce Motion).
-/// The pure helpers below are consumed by `PlannerView` — SwiftUI layout
-/// itself is not unit-testable, so the tests pin the helpers (the
-/// `ClearButtonVisibility` precedent).
-@Suite("Planner row layout (day-planner 5.3/12.2)")
+/// label is the indicator). A fresh row expands in at the end
+/// (opacity-only under Reduce Motion). The pure helpers below are consumed
+/// by `PlannerView` — SwiftUI layout itself is not unit-testable, so the
+/// tests pin the helpers (the `ClearButtonVisibility` precedent).
+@Suite("Planner row layout (day-planner 5.3/25.2)")
 struct PlannerRowLayoutTests {
 
     private func task(named name: String, completedOn: String? = nil) -> PlannerTask {

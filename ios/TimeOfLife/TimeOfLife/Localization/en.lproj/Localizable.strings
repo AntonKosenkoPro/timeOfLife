@@ -355,6 +355,7 @@
 "planner.emptyHint" = "Tasks you add show up here until done.";
 "planner.inProgress" = "In progress";
 "planner.composerPlaceholder" = "Add a task";
+"planner.createTitle" = "New task";
 "planner.add" = "Add";
 "planner.editorTitle" = "Edit task";
 "planner.save" = "Save";

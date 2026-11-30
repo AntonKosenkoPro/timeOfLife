@@ -1,15 +1,18 @@
 import SwiftUI
 
-/// The task editor sheet (day-planner 14.1/15.1/16.3): edits one planner
-/// task's ordered category set and notes, plus its name — the manual entry
-/// form with the Start and End cards omitted (same shared Name entry card
-/// into `NamePicker`, same Categories card, same Notes presenter, same
-/// order, same validation, same save gate), except the Name field is
-/// read-only while the task carries the active linked run (day-planner
-/// 19.4: a locked label, Categories and Notes stay editable and live).
-/// Categories and notes are optional (zero tags and empty notes allowed,
-/// tag order preserved); identical names stay separate identities. Tapping
-/// a planner row is the only entry point. Editing the running task shows
+/// The task editor sheet (day-planner 14.1/15.1/16.3/25.4): edits one
+/// planner task's ordered category set and notes, plus its name — the
+/// manual entry form with the Start and End cards omitted (same shared
+/// Name entry card into `NamePicker`, same Categories card, same Notes
+/// presenter, same order, same validation, same save gate), except the
+/// Name field is read-only while the task carries the active linked run
+/// (day-planner 19.4: a locked label, Categories and Notes stay editable
+/// and live). The composer create button opens the same sheet in create
+/// mode — blank form, `New task` title, no delete affordance; saving
+/// creates a new end-appended task. Categories and notes are optional
+/// (zero tags and empty notes allowed, tag order preserved); identical
+/// names stay separate identities. Tapping a planner row is the edit
+/// entry point. Editing the running task shows
 /// the `In progress` subheader; the bottom delete is the shared red
 /// destructive `Delete` control (entry-form parity, day-planner 19.3) —
 /// disabled for the running task, where the tap shows an explicit red
@@ -42,7 +45,12 @@ struct PlannerTaskEditorSheet: View {
                     nameCard
                     categoriesCard
                     notesCard
-                    deleteSection
+                    // No delete affordance in create mode (day-planner
+                    // 25.4): there is nothing to delete yet; the running
+                    // guard below is edit-only by construction.
+                    if !vm.isCreatingTask {
+                        deleteSection
+                    }
                     if vm.errorMessage != nil {
                         errorSection
                     }
@@ -56,7 +64,7 @@ struct PlannerTaskEditorSheet: View {
             .toolbar {
                 ToolbarItem(placement: .principal) {
                     VStack(spacing: 0) {
-                        Text(L10n.plannerEditorTitle.text)
+                        Text((vm.isCreatingTask ? L10n.plannerCreateTitle : L10n.plannerEditorTitle).text)
                             .font(.headline)
                             .lineLimit(1)
                         // The running task's subheader (day-planner 18.1):

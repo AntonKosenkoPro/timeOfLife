@@ -209,6 +209,7 @@ enum L10n: String, CaseIterable {
     case plannerProgressLabel = "planner.progressLabel"
     case plannerEmptyHint = "planner.emptyHint"
     case plannerComposerPlaceholder = "planner.composerPlaceholder"
+    case plannerCreateTitle = "planner.createTitle"
     case plannerAdd = "planner.add"
     case plannerEditorTitle = "planner.editorTitle"
     case plannerSave = "planner.save"

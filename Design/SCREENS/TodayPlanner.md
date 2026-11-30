@@ -14,12 +14,17 @@ Planner rows never feed History, Insights, or Recents.
    navigation chrome and taps it.
 2. Today pushes onto the Track navigation stack (no new tab).
 3. The user types in the inline composer and taps Return (or the
-   composer's Add accessibility action — there is no visible Add
-   button): one task prepends before the existing Today rows, the draft
-   clears, and the field keeps focus with the keyboard open for the next
-   task. While editing, a trailing dismiss control offers explicit
-   keyboard dismissal without submitting; Return on an empty draft
-   dismisses too — the only submit-path resign allowed. A matching Recent tap fills the exact text for editing or
+   composer's Add accessibility action — there is no visible Add button
+   inside the card): one task appends after the existing Today rows, the
+   new row expands in at the end and scrolls into view above the keyboard,
+   the draft clears, and the field keeps focus with the keyboard open for
+   the next task. Focusing the composer scrolls the list to its bottom.
+   A create button left of the composer opens the editor sheet in create
+   mode (blank form, `New task` title, no delete affordance); saving
+   creates the task at the end with the same validity gate. A downward
+   swipe starting on the composer dismisses the keyboard discretely (no
+   finger-tracking — VoiceOver stands the gesture down); Return on an
+   empty draft dismisses too. A matching Recent tap fills the exact text for editing or
    submission and stages that Recent's full category set for the created
    task — no task is created, no timer starts (the tap plays the
    selection haptic); the line then shows only the selected chip in the
@@ -76,47 +81,53 @@ Top-to-bottom order:
 2. Checklist `List(.plain)` (`accessibilityIdentifier`: `PlannerTaskList`):
    open and completed-Today rows in the shared order, no section header.
    Empty projection shows the empty hint (`L10n.plannerEmptyHint`) instead.
-3. Bottom-fixed composer card: the UIKit-backed inline field
+   A `ScrollViewReader` wraps the list: submitting or creating scrolls the
+   new row into view above the keyboard, and focusing the composer
+   scrolls the list to its bottom (`scrollToTaskID`, explicit row
+   identity, animated except under Reduce Motion). Dragging the list
+   up scrolls (keyboard stays open); only a downward drag reaching the
+   keyboard dismisses interactively with cancel (`.scrollDismissesKeyboard(.interactively)`).
+3. Chips line (`accessibilityIdentifier`: `PlannerChips`), between the
+   list and the composer and only while the keyboard is open: a single
+   horizontally scrollable row of at most `chipDisplayCap` newest-first
+   Recents, prefix-filtered by the draft (empty draft shows the full
+   capped strip; a draft matching nothing shows the localized no-match
+   placeholder, `L10n.plannerNoMatch`,
+   `accessibilityIdentifier`: `PlannerChipsNoMatch`, instead of an empty
+   strip). Each chip shows its Recent's first category icon plus the exact
+   text. Tapping one fills the composer and stages the Recent's full
+   ordered set for the created task — no task is created, no timer starts;
+   chip taps play the selection haptic, and the line then shows only the
+   selected chip in the filled-accent selected presentation (Track Recents
+   parity) until typing resumes, the set surviving until the draft clears
+   or another chip is tapped. A `spacingSmall` breathing gap sits between
+   the line and the composer; the slot holds one chip-row height while
+   mounted (hidden prototype for a blank filter), so filter changes never
+   move the list. VoiceOver order is document order (list, then chips,
+   then composer), matching the visual layout. Glass surface on iOS 26+.
+4. Bottom-fixed composer row: a create button left of the composer card
+   (circular `plus`, `PlannerCreateButton`, `L10n.plannerAdd` label —
+   native glass button on iOS 26+, accent circle below) opening the editor
+   sheet in create mode (`L10n.plannerCreateTitle`, no delete affordance),
+   then the composer card itself: the UIKit-backed inline field
    (`PlannerComposerField`, `L10n.plannerComposerPlaceholder`) wrapped in
    the shared `FieldCard` chrome (secondary background against the
    primary page, `minTapArea` minimum height, contrasting hairline
-   border in both appearances). A persistent leading plus (decorative,
-   hidden from assistive tech) names the purpose with and without typed
-   text. No visible Add button:
-   Return submits, and the composer's Add accessibility action
-   (`L10n.plannerAdd`) keeps the VoiceOver submit path. A trailing clear
-   button (the Track × grammar — small dim trailing × while editing,
-   `accessibilityIdentifier`: `PlannerComposerClear`) empties the draft
-   without dismissing the keyboard or losing focus. While editing, a
-   detached circular × button beside the card (Mail search-clear grammar:
-   dark filled circle with an xmark, `xmark.circle.fill`,
-   `L10n.plannerDismissKeyboard`, `PlannerComposerDismiss`) resigns
-   without submitting; Return on an empty draft dismisses too — the
-   only submit-path resign allowed.
+   border in both appearances, glass surface on iOS 26+). No visible Add
+   button inside the card: Return submits (append at the end), and the
+   composer's Add accessibility action (`L10n.plannerAdd`) keeps the
+   VoiceOver submit path. A trailing clear button (the Track × grammar —
+   small dim trailing × while editing, `accessibilityIdentifier`:
+   `PlannerComposerClear`) empties the draft without dismissing the
+   keyboard or losing focus. A downward swipe starting on the composer
+   dismisses discretely (no finger-tracking; stands down under
+   VoiceOver); Return on an empty draft dismisses too.
    `accessibilityIdentifier`s: `PlannerComposerField`.
    Return submits without ever resigning first responder (no
    dismiss/reopen cycle of any duration); the composer never unmounts, so
    submitting never moves it and the keyboard stays open across repeated
-   Returns.
-4. Chips line (`accessibilityIdentifier`: `PlannerChips`), only while the
-   keyboard is open: a single horizontally scrollable row of at most
-   `chipDisplayCap` newest-first Recents, prefix-filtered by the
-   draft (empty draft shows the full capped strip; a draft matching
-   nothing shows the localized no-match placeholder,
-   `L10n.plannerNoMatch`, `accessibilityIdentifier`:
-   `PlannerChipsNoMatch`, instead of an empty strip). Each chip shows its
-   Recent's first category icon plus the exact text. Tapping one fills
-   the composer and stages the Recent's full ordered set for the created
-   task — no task is created, no timer starts; chip taps play the
-   selection haptic, and the line then shows only the selected chip in
-   the filled-accent selected presentation (Track Recents parity) until
-   typing resumes, the set surviving until the
-   draft clears or another chip is tapped. A
-   `spacingSmall` breathing gap sits between the line and the keyboard;
-   the slot holds one chip-row height while mounted (hidden prototype
-   for a blank filter), so filter changes never move the
-   composer or the list. VoiceOver order is document order (list, then
-   composer, then chips), matching the visual layout.
+   Returns. The scroll-into-view animation never moves the composer
+   either: it scrolls the list content above the fixed entry cluster.
 
 The composer sits outside the `List`, so its frame never moves; the
 UIKit field declines the Return resign at dispatch, so store writes,
@@ -230,8 +241,10 @@ construction). `accessibilityIdentifier`: `PlannerProgressControl`.
   sync-cycle exit all funnel through it; no-op reloads publish nothing.
 - [x] Composer draft survives every reload; invalid/failed submissions
   add nothing and keep the draft.
-- [x] New tasks prepend before the existing Today rows (allocate before
-  the first visible key); visible-neighbor moves never rewrite other rows.
+- [x] New tasks append after the existing Today rows (allocate after the
+  last visible key; `scrollToTaskID` scrolls the new row into view above
+  the keyboard; focusing the composer scrolls to the bottom);
+  visible-neighbor moves never rewrite other rows.
 - [x] The launch gate preloads the Today projection and the shell adopts
   it, so Track shows actual counts on first paint from warm local data.
 - [x] Completing/reopening keeps position and never touches timers or
@@ -286,9 +299,12 @@ construction). `accessibilityIdentifier`: `PlannerProgressControl`.
 - [x] Valid submits play the success haptic and chip taps the selection
   haptic through the injected `playHaptic` seam (test double; generators
   never fire headless).
-- [x] The page title is `My Day` (all five locales + `L10n`); the composer
-  carries a persistent leading plus with the contrasting `FieldCard`
-  hairline border in both appearances.
+- [x] The page title is `My Day` (all five locales + `L10n`); the
+  composer shows a create button left of the card plus the contrasting
+  `FieldCard` hairline border in both appearances (glass surface on
+  iOS 26+); focusing it scrolls the list to its bottom; a downward swipe
+  starting on it dismisses discretely (no finger-tracking, VoiceOver
+  stands down).
 - [x] The editor sheet shows the `In progress` subheader for the running
   task and offers the shared red destructive `Delete` (entry-form parity);
   the running task's Name is read-only (locked label) while its
@@ -296,11 +312,16 @@ construction). `accessibilityIdentifier`: `PlannerProgressControl`.
   red error with shake + reject haptic on tap, durable undo otherwise
   (pinned via `isEditingRunningTask` / `attemptDeleteEditingTask` /
   `deleteBlockedMessage`).
-- [x] The composer row offers an editing-only detached circular ×
-  keyboard-dismiss control beside the card (Mail search-clear grammar)
-  and Return on an empty draft dismisses (the only submit-path resign
-  allowed); valid submits never resign (pinned via
-  `shouldResignOnReturn` / `ComposerDismissVisibility`).
+- [x] Return on an empty draft dismisses via an explicit resign (no UIKit
+  default resign exists); valid submits never resign (pinned via
+  `shouldResignOnReturn`); a downward swipe starting on the composer
+  dismisses discretely (no finger-tracking, VoiceOver stands down).
+- [x] The editor sheet opens in create mode from the composer button
+  (`L10n.plannerCreateTitle`, blank form, no delete affordance) and saves
+  new tasks at the end with the same order/cards/validation/save gate;
+  a downward drag reaching the keyboard dismisses interactively with
+  cancel while upward scrolling always keeps it (direction-gated
+  `.scrollDismissesKeyboard(.interactively)`).
 - [x] Tapping a Start while a run is active shows the row's inline red
   error (`L10n.plannerBlockedStart`, shaking + reject haptic) instead of
   starting — no nav-bar subtitle, `planner.outsideRun` removed (pinned

@@ -42,8 +42,8 @@ struct PlannerTaskRow: View {
     /// (NotesEditorPage overcount grammar — suppressed under Reduce
     /// Motion, the haptic still fires).
     let shakeAttempts: Int
-    /// Under Reduce Motion the top-row insertion is opacity-only instead
-    /// of expanding (day-planner 8.1).
+    /// Under Reduce Motion the end-row insertion is opacity-only instead
+    /// of expanding (day-planner 8.1, end placement 25.2).
     @Environment(\.accessibilityReduceMotion)
     private var reduceMotion
 
@@ -207,7 +207,7 @@ struct PlannerTaskRow: View {
             }
         }
         .listRowBackground(Theme.backgroundPrimary)
-        // Fresh rows expand in at the top (the submit round-trip wraps the
+        // Fresh rows expand in at the end (the submit round-trip wraps the
         // snapshot publish in `withAnimation`); only inserted rows carry a
         // transition, so toggles, moves, and reloads stay still.
         .transition(PlannerRowInsertion.transition(reduceMotion: reduceMotion))
@@ -256,20 +256,25 @@ enum PlannerStartSlot: Equatable {
     }
 }
 
-/// Top insertion transition (day-planner 8.1, top placement 12.2): a fresh
-/// task expands from zero to full height at the top of the list (scale
-/// from the top edge plus fade); under Reduce Motion the insertion is
-/// opacity-only (no expansion). Pinned by `PlannerRowLayoutTests` —
-/// SwiftUI transitions are not unit-testable, so the tests pin this
-/// helper (the `PlannerStartSlot` precedent).
+/// End insertion transition (day-planner 25.2, end placement 8.1/12.2
+/// reversed): a fresh row expands from zero to full height at the end of
+/// the list (scale from the bottom edge plus fade) and scrolls into view
+/// above the keyboard; under Reduce Motion the insertion uses a
+/// non-expanding opacity transition instead. Pinned by
+/// `PlannerRowLayoutTests` — SwiftUI transitions are not unit-testable,
+/// so the tests pin this helper (the `PlannerStartSlot` precedent).
 enum PlannerRowInsertion {
     /// Whether a fresh row expands in (false under Reduce Motion).
     static func expands(reduceMotion: Bool) -> Bool { !reduceMotion }
 
-    /// The row transition for the current motion setting.
+    /// The row transition for the current motion setting: scale from the
+    /// bottom edge (the new row sits at the end, so the bottom edge —
+    /// composer side — stays fixed while the row expands upward; the
+    /// composer below never jumps) plus fade; opacity-only under Reduce
+    /// Motion.
     static func transition(reduceMotion: Bool) -> AnyTransition {
         expands(reduceMotion: reduceMotion)
-            ? .scale(scale: 0, anchor: .top).combined(with: .opacity)
+            ? .scale(scale: 0, anchor: .bottom).combined(with: .opacity)
             : .opacity
     }
 }

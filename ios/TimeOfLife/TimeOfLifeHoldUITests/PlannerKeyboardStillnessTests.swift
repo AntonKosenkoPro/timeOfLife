@@ -66,7 +66,7 @@ final class PlannerKeyboardStillnessTests: XCTestCase {
         XCTAssertTrue(app.keyboards.element.exists, "keyboard gone at settle after submit")
         // Prepend contract (day-planner 12.2): a second submit lands at the top.
         try submitSecondTask(in: app, composer: composer)
-        try assertNewestAtTop(in: app)
+        try assertNewestAtEnd(in: app)
         try assertComposerBelowList(in: app, composer: composer)
         // Clear contract (day-planner 11.1): the × empties the draft with
         // the keyboard still up.
@@ -239,16 +239,16 @@ final class PlannerKeyboardStillnessTests: XCTestCase {
         }
     }
 
-    /// The newest task sits at the top of the list (day-planner 12.2).
-    private func assertNewestAtTop(in app: XCUIApplication) throws {
+    /// The newest task sits at the end of the list (day-planner 25.2).
+    private func assertNewestAtEnd(in app: XCUIApplication) throws {
         let rows = app.buttons.allElementsBoundByIndex
             .filter { $0.identifier.hasPrefix("PlannerName-") }
-        guard let first = rows.first else {
+        guard let last = rows.last else {
             throw HoldHarnessError.blocker("no task rows after the second submit")
         }
         XCTAssertEqual(
-            first.label, "Header sequel",
-            "newest task is not at the top (rows: \(rows.map { $0.label }))"
+            last.label, "Header sequel",
+            "newest task is not at the end (rows: \(rows.map { $0.label }))"
         )
     }
 

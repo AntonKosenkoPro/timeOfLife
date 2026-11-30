@@ -63,6 +63,11 @@ final class PlannerViewModel: ObservableObject {
     @Published private(set) var stagedChip: StagedChip?
     /// The task open in the editor sheet, or nil when the sheet is closed.
     @Published var editingTask: PlannerTask?
+    /// Whether the editor sheet is open in create mode (day-planner 25.4):
+    /// a blank form with no delete affordance that creates a new task on
+    /// save. Mutually exclusive with `editingTask` — `beginEdit` clears
+    /// this and `beginCreate` clears that.
+    @Published var isCreatingTask = false
     /// The editor sheet's name draft, prefilled from the task.
     @Published var sheetName = ""
     /// The editor sheet's ordered category selection, prefilled from the task.
@@ -124,8 +129,16 @@ final class PlannerViewModel: ObservableObject {
     private var todayString: String = PlannerCivilDate.today()
     private var inFlightLoad: Task<Void, Never>?
     private var needsReload = true
+    /// The id of a just-created task the view should reveal (day-planner
+    /// 25.2): set after the submit/create round-trip reloads, consumed by
+    /// the list's `ScrollViewReader` to scroll the fresh row into view
+    /// above the keyboard. Each submit creates a new id, so every save
+    /// re-fires the scroll.
+    @Published var scrollToTaskID: String?
     /// The id of a just-submitted task whose insertion the next `load()`
-    /// animates (day-planner 12.2: the fresh row expands in at the top).
+    /// animates (day-planner 12.2, end placement 25.2: the fresh row
+    /// expands in at the end, anchor at the previous last row so the
+    /// composer below stays put; Reduce Motion stays opacity-only).
     /// Consumed by the first load after the submit; every other load
     /// publishes without animation.
     private var pendingInsertionID: String?
@@ -398,21 +411,26 @@ final class PlannerViewModel: ObservableObject {
     }
 
     /// Submits the composer (Return or the accessible Add affordance):
-    /// prepends one task before the existing Today rows, clears the draft,
-    /// and reloads. The task carries the chip-staged category set when a
-    /// chip tap staged one (day-planner 16.2), or no categories otherwise
-    /// (the sheet tags them afterwards; Start falls back to Recents). The
-    /// field never resigns across this round-trip: the UIKit-backed composer
-    /// suppresses the Return default resign at dispatch, so no refocusing is
-    /// needed afterwards. An invalid or failed submission prepends nothing
-    /// and keeps the draft (and any staged set).
+    /// appends one task after the existing Today rows (day-planner 25.2:
+    /// end-append in submission order, reversing the §8/§12 prepend —
+    /// position keys stay total-ordered, no sync-shape change), clears the
+    /// draft, and reloads. The created row expands in at the end and
+    /// scrolls into view above the keyboard (`scrollToTaskID`, consumed by
+    /// the list's `ScrollViewReader`). The task carries the chip-staged
+    /// category set when a chip tap staged one (day-planner 16.2), or no
+    /// categories otherwise (the sheet tags them afterwards; Start falls
+    /// back to Recents). The field never resigns across this round-trip:
+    /// the UIKit-backed composer suppresses the Return default resign at
+    /// dispatch, so no refocusing is needed afterwards. An invalid or
+    /// failed submission appends nothing and keeps the draft (and any
+    /// staged set).
     func submit() async {
         let trimmed = ActivityName.normalized(draft)
         guard case .valid = ActivityName.validate(trimmed) else { return }
         let staged = stagedChip?.categoryIDs ?? []
         let visible = snapshot.tasks
-        let first = visible.first?.positionKey
-        guard let key = PlannerPositionKey.allocate(before: nil, after: first) else {
+        let last = visible.last?.positionKey
+        guard let key = PlannerPositionKey.allocate(before: last, after: nil) else {
             errorMessage = L10n.text(in: .default, code: "error.unknown")
             return
         }
@@ -437,6 +455,7 @@ final class PlannerViewModel: ObservableObject {
             pendingInsertionID = id
             invalidate()
             await loadIfNeeded()
+            scrollToTaskID = id
         } catch {
             errorMessage = L10n.text(in: .default, code: "error.unknown")
         }
@@ -481,6 +500,7 @@ final class PlannerViewModel: ObservableObject {
     /// error scope: a banner from an earlier surface must not greet the editor.
     func beginEdit(_ task: PlannerTask) {
         guard task.completedOn == nil else { return }
+        isCreatingTask = false
         errorMessage = nil
         deleteBlockedMessage = nil
         editingTask = task
@@ -489,18 +509,34 @@ final class PlannerViewModel: ObservableObject {
         sheetNotes = task.notes
     }
 
-    /// Closes the editor sheet without writing.
+    /// Opens the editor sheet in create mode (day-planner 25.4): a blank
+    /// form with the same cards/order/validation/save gate as an edit, but
+    /// no delete affordance; saving creates a new end-appended task.
+    func beginCreate() {
+        editingTask = nil
+        errorMessage = nil
+        deleteBlockedMessage = nil
+        sheetName = ""
+        sheetCategoryIDs = []
+        sheetNotes = ""
+        isCreatingTask = true
+    }
+
+    /// Closes the editor sheet without writing (edit and create alike).
     func cancelEdit() {
         editingTask = nil
+        isCreatingTask = false
     }
 
     /// Whether the sheet's Save confirm is enabled (Log Time validity-gate
-    /// grammar): the trimmed name must satisfy the shared timer-name rule.
-    /// Categories are optional — the set may be empty; notes are optional
-    /// but bound to the shared 2000-trimmed-rune relay limit (the pushed
-    /// editor page enforces the same bound per keystroke).
+    /// grammar): the trimmed name must satisfy the shared timer-name rule;
+    /// in create mode there is no edited task yet the same gate applies
+    /// (day-planner 25.4). Categories are optional — the set may be empty;
+    /// notes are optional but bound to the shared 2000-trimmed-rune relay
+    /// limit (the pushed editor page enforces the same bound per
+    /// keystroke).
     var isSheetSaveEnabled: Bool {
-        guard editingTask != nil else { return false }
+        guard editingTask != nil || isCreatingTask else { return false }
         guard case .valid = ActivityName.validate(ActivityName.normalized(sheetName)) else { return false }
         return !NotesCounter.isOverLimit(sheetNotes)
     }
@@ -516,6 +552,7 @@ final class PlannerViewModel: ObservableObject {
     /// open with the draft intact (Log Time save-failure grammar). Returns
     /// whether the sheet closed.
     func saveSheet() async -> Bool {
+        if isCreatingTask { return await createSheetTask() }
         guard let task = editingTask else { return false }
         let trimmed = ActivityName.normalized(sheetName)
         guard case .valid = ActivityName.validate(trimmed) else { return false }
@@ -558,6 +595,60 @@ final class PlannerViewModel: ObservableObject {
             deleteBlockedMessage = nil
             invalidate()
             await loadIfNeeded()
+            return true
+        } catch {
+            errorMessage = L10n.text(in: .default, code: "error.unknown")
+            return false
+        }
+    }
+
+    /// Saves the create-mode sheet as a brand-new task (day-planner 25.4):
+    /// same name/categories/notes validation and save gate as an edit, the
+    /// staged chip set untouched (the sheet carries its own set), end-append
+    /// allocation like a composer submit (position keys stay total-ordered,
+    /// no sync-shape change), the created row expanding in at the end and
+    /// scrolling into view (`pendingInsertionID` + `scrollToTaskID`). Notes
+    /// ride a second `notes` field intent when non-blank (the `create`
+    /// intent carries no notes — two revisions, no wire change). Invalid or
+    /// failed writes keep the sheet open with the drafts intact. No delete
+    /// affordance exists in create mode (the view hides it; no linked run
+    /// can exist for a task that does not exist yet).
+    private func createSheetTask() async -> Bool {
+        let trimmed = ActivityName.normalized(sheetName)
+        guard case .valid = ActivityName.validate(trimmed) else { return false }
+        guard !NotesCounter.isOverLimit(sheetNotes) else { return false }
+        let last = snapshot.tasks.last?.positionKey
+        guard let key = PlannerPositionKey.allocate(before: last, after: nil) else {
+            errorMessage = L10n.text(in: .default, code: "error.unknown")
+            return false
+        }
+        do {
+            let id = await store.newRecordID()
+            let outcome = try await store.createPlannerTask(
+                id: id,
+                name: trimmed,
+                positionKey: key,
+                operationID: await store.newRecordID(),
+                categoryIDs: sheetCategoryIDs
+            )
+            guard case .saved = outcome else {
+                errorMessage = L10n.text(in: .default, code: "error.unknown")
+                return false
+            }
+            if !sheetNotes.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                _ = try await store.setPlannerTaskNotes(
+                    id: id,
+                    notes: sheetNotes,
+                    operationID: await store.newRecordID()
+                )
+            }
+            isCreatingTask = false
+            errorMessage = nil
+            deleteBlockedMessage = nil
+            pendingInsertionID = id
+            invalidate()
+            await loadIfNeeded()
+            scrollToTaskID = id
             return true
         } catch {
             errorMessage = L10n.text(in: .default, code: "error.unknown")
