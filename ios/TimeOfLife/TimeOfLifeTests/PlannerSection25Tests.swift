@@ -139,6 +139,37 @@ struct PlannerSection25Tests {
         #expect(recorded.events.isEmpty)
     }
 
+    @Test("beginCreate seeds the sheet from the draft and staged set")
+    func beginCreateSeedsDraftAndStagedSet() async throws {
+        let (vm, store, _) = await makeContext(categories: [("c1", "Work"), ("c2", "Gym")])
+        await vm.loadIfNeeded()
+        let outboxBefore = try await store.outboxRowCount()
+        // Plain typed input: name only, no submit, draft intact.
+        vm.draft = "Read"
+        vm.beginCreate()
+        #expect(vm.isCreatingTask)
+        #expect(vm.sheetName == "Read")
+        #expect(vm.sheetCategoryIDs.isEmpty)
+        #expect(vm.sheetNotes.isEmpty)
+        #expect(vm.isSheetSaveEnabled)
+        #expect(vm.snapshot.tasks.isEmpty)
+        #expect(try await store.outboxRowCount() == outboxBefore)
+        vm.cancelEdit()
+        #expect(vm.draft == "Read", "cancel keeps the inline draft")
+        // Edited after selection: edited name plus the staged ordered set.
+        vm.fillFromChip(RecentEntry(activityText: "Gym", categoryIDs: ["c1", "c2"], startedAt: Date()))
+        vm.draft = "Gym hard"
+        vm.beginCreate()
+        #expect(vm.sheetName == "Gym hard")
+        #expect(vm.sheetCategoryIDs == ["c1", "c2"])
+        #expect(vm.sheetNotes.isEmpty)
+        #expect(await vm.saveSheet())
+        let created = try #require(vm.snapshot.tasks.first)
+        #expect(created.name == "Gym hard")
+        #expect(created.categoryIDs == ["c1", "c2"])
+        #expect(vm.draft.isEmpty, "a successful create consumes the draft")
+    }
+
     // MARK: - Swipe-down verdict (25.3)
 
     @Test("a downward drag verdict dismisses while other drags do not")

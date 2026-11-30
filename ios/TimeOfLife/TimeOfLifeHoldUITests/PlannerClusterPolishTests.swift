@@ -155,6 +155,69 @@ final class PlannerClusterPolishTests: XCTestCase {
         HoldHarnessFlow.attach(XCUIScreen.main.screenshot(), named: "compose-sheet", to: self)
     }
 
+    /// The compose control opens the create sheet from the EMPTY list with
+    /// the inline draft prefilled: the `plannerHeaders` screen seeds zero
+    /// tasks, typing then compose shows the draft as the sheet name, cancel
+    /// keeps the draft with no row, and save on reopen lands the row and
+    /// clears the draft.
+    func testComposePrefillsSheetFromEmptyListDraft() throws {
+        continueAfterFailure = false
+        let app = HoldHarnessFlow.launchApp(screen: "plannerHeaders")
+        let composer = try openTodayComposer(in: app)
+        let hint = app.descendants(matching: .any)["PlannerEmptyHint"].firstMatch
+        guard hint.waitForExistence(timeout: HoldHarnessFlow.elementTimeout) else {
+            throw HoldHarnessError.blocker("PlannerEmptyHint missing — not the empty-list entry point")
+        }
+        let name = "Prefill \(Int(Date().timeIntervalSince1970) % 100000)"
+        composer.typeText(name)
+        let button = app.buttons["PlannerCreateButton"]
+        guard button.waitForExistence(timeout: HoldHarnessFlow.elementTimeout) else {
+            throw HoldHarnessError.blocker("compose button missing with the keyboard up")
+        }
+        button.tap()
+        let nameRow = app.descendants(matching: .any)["PlannerEditorNameRow"].firstMatch
+        guard nameRow.waitForExistence(timeout: HoldHarnessFlow.elementTimeout) else {
+            throw HoldHarnessError.blocker("editor sheet never opened from the compose button on the empty list")
+        }
+        XCTAssertTrue(app.staticTexts["New task"].exists, "the sheet opens in create mode, not edit")
+        XCTAssertEqual(nameRow.value as? String, name, "the sheet name reads the inline draft")
+        HoldHarnessFlow.attach(XCUIScreen.main.screenshot(), named: "compose-prefill", to: self)
+        let dismiss = app.buttons["PlannerEditorDismissButton"]
+        guard dismiss.waitForExistence(timeout: HoldHarnessFlow.elementTimeout) else {
+            throw HoldHarnessError.blocker("sheet dismiss missing")
+        }
+        dismiss.tap()
+        guard composer.waitForExistence(timeout: HoldHarnessFlow.elementTimeout) else {
+            throw HoldHarnessError.blocker("composer missing after sheet cancel")
+        }
+        XCTAssertEqual(composer.value as? String, name, "cancel keeps the inline draft")
+        XCTAssertFalse(row(named: name, in: app).exists, "cancel creates no row")
+        XCTAssertTrue(hint.exists, "the list is still empty after cancel")
+        button.tap()
+        guard nameRow.waitForExistence(timeout: HoldHarnessFlow.elementTimeout) else {
+            throw HoldHarnessError.blocker("editor sheet never reopened from the compose button")
+        }
+        let save = app.buttons["PlannerEditorSaveButton"]
+        guard save.waitForExistence(timeout: HoldHarnessFlow.elementTimeout), save.isEnabled else {
+            throw HoldHarnessError.blocker("sheet save missing or disabled with a valid prefilled name")
+        }
+        save.tap()
+        guard row(named: name, in: app).waitForExistence(timeout: HoldHarnessFlow.elementTimeout) else {
+            throw HoldHarnessError.blocker("saved row never rendered")
+        }
+        let cleared = composer.value as? String
+        XCTAssertTrue(
+            cleared == nil || cleared?.isEmpty == true || cleared == "Add a task",
+            "save clears the inline draft (value=\(cleared ?? "nil"))"
+        )
+    }
+
+    /// A Today row by exact task name (bare rows label exactly the name —
+    /// the reveal-probe precedent).
+    private func row(named name: String, in app: XCUIApplication) -> XCUIElement {
+        app.buttons.containing(NSPredicate(format: "label == %@", name)).firstMatch
+    }
+
     /// Opens Today from Track and focuses the composer (keyboard up,
     /// proven present — a keyboard probe without a raised keyboard is
     /// vacuous).

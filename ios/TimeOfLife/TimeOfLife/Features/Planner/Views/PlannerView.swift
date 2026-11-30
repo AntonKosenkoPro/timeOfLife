@@ -162,15 +162,7 @@ struct PlannerView: View {
             chipsLine
             composer
         }
-        // The task editor sheet (day-planner 14.1/15.1, unified 16.3): the
-        // manual entry form minus Start and End — Name entry, ordered
-        // Categories, Notes in the same order/cards/validation/save gate.
-        // Tapping a row is the edit entry point (`.sheet(item:)`); the
-        // create button opens the same sheet in create mode
-        // (day-planner 25.4, `.sheet(isPresented:)`, blank only for an
-        // empty draft — otherwise seeded from the composer). Mounted here
-        // on the entry cluster, NOT on the list branch below, so the first
-        // task's sheet presents from the empty list too.
+        // Sheets live on the entry cluster so they present from the empty list too.
         .sheet(item: $vm.editingTask) { _ in
             PlannerTaskEditorSheet(vm: vm)
         }

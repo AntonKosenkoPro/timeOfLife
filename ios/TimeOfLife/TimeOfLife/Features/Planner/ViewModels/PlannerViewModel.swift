@@ -509,14 +509,10 @@ final class PlannerViewModel: ObservableObject {
         sheetNotes = task.notes
     }
 
-    /// Opens the editor sheet in create mode (day-planner 25.4, seeded from
-    /// the inline composer): Name from the current draft text (trimmed —
-    /// an empty draft opens a blank form), Categories from the staged
-    /// ordered suggestion set when a chip tap staged one (plain typed input
-    /// stages nothing, so the set seeds empty — mirroring what the next
-    /// Return submit would carry), Notes always blank. Opening the sheet
-    /// never submits and leaves the draft (and any staged set) intact for a
-    /// later cancel; a successful create clears the draft.
+    /// Create mode seeded from the composer: Name from the trimmed draft
+    /// (blank when empty), Categories from the staged set (empty for plain
+    /// typed input), Notes blank. Opening never submits; cancel preserves
+    /// the draft; a successful create consumes it.
     func beginCreate() {
         editingTask = nil
         errorMessage = nil
@@ -608,12 +604,11 @@ final class PlannerViewModel: ObservableObject {
     }
 
     /// Saves the create-mode sheet as a brand-new task (day-planner 25.4):
-    /// same name/categories/notes validation and save gate as an edit (the
-    /// sheet opened prefilled from the composer draft + staged set, freely
-    /// edited since), end-append allocation like a composer submit (position
-    /// keys stay total-ordered, no sync-shape change), the created row
-    /// expanding in at the end and scrolling into view (`pendingInsertionID`
-    /// + `scrollToTaskID`). Notes ride a second `notes` field intent when non-blank (the `create`
+    /// same validation and save gate as an edit (the sheet opened prefilled
+    /// from the draft + staged set), end-append allocation like a composer
+    /// submit (position keys stay total-ordered, no sync-shape change), the
+    /// created row expanding in at the end and scrolling into view
+    /// (`pendingInsertionID` + `scrollToTaskID`). Notes ride a second `notes` field intent when non-blank (the `create`
     /// intent carries no notes — two revisions, no wire change). Invalid or
     /// failed writes keep the sheet open with the drafts intact. No delete
     /// affordance exists in create mode (the view hides it; no linked run
@@ -650,10 +645,7 @@ final class PlannerViewModel: ObservableObject {
             isCreatingTask = false
             errorMessage = nil
             deleteBlockedMessage = nil
-            // The seeded draft is consumed by the create (day-planner
-            // compose-prefill): clearing leaves no stale text behind for a
-            // later Return to duplicate. The clear also drops any staged
-            // set through the draft's didSet.
+            // A successful create consumes the seeded draft (the clear also drops the staged set).
             draft = ""
             pendingInsertionID = id
             invalidate()
