@@ -41,6 +41,10 @@ struct PlannerView: View {
     /// haptic instead of starting (NotesEditorPage overcount grammar —
     /// suppressed under Reduce Motion, the haptic still fires).
     @State private var blockedStartShakeAttempts = 0
+    /// The newest pending scroll request (day-planner 27): each request
+    /// cancels the previous one, so a stale mount scroll can never yank
+    /// the list away from a newer insertion reveal.
+    @State private var pendingScroll: DispatchWorkItem?
     /// Under Reduce Motion the reject shake is suppressed (the reject
     /// haptic is the non-motion channel).
     @Environment(\.accessibilityReduceMotion)
@@ -131,38 +135,26 @@ struct PlannerView: View {
             } else {
                 ScrollViewReader { proxy in
                     taskList
-                        // Scroll to the bottom whenever the list (re)mounts
-                        // with content while focused (day-planner 25.2):
-                        // `onChange(of: composerFocused)` misses the case
-                        // where focus lands before the first load (no
-                        // ScrollViewReader is mounted yet to observe it),
-                        // and `onAppear` here fires exactly once the rows
-                        // exist. Re-mounts only happen on empty↔non-empty
-                        // transitions, so steady-state reloads never yank.
-                        .onAppear { scrollTo(vm.snapshot.tasks.last?.id, with: proxy) }
+                        // Scroll to the bottom when the list (re)mounts with
+                        // content while focused. Re-mounts only happen on
+                        // empty↔non-empty transitions, so steady-state
+                        // reloads never yank.
+                        .onAppear { requestScroll(to: vm.snapshot.tasks.last?.id, with: proxy, after: 1.0) }
                         .onChange(of: vm.scrollToTaskID) { _, taskID in
-                            scrollImmediatelyTo(taskID, with: proxy)
+                            requestScroll(to: taskID, with: proxy)
                         }
-                        // Presentation-complete trigger (day-planner 25.6): the
-                        // settle above still races a slow keyboard animation —
-                        // a scroll issued into the resize is discarded with
-                        // no retry trigger left. `DidShow` fires after the
-                        // animation commits, when the list geometry is final,
-                        // so it lands every time; the duplicate target is
-                        // idempotent with the settle.
-                        //
-                        // Gated on a non-empty list — deliberately NOT on
-                        // the focus flag: the flag is a focus-engine request
-                        // and can read false while the field genuinely holds
-                        // first responder (observed on sim: keyboard up,
-                        // chips mounted, flag false, scroll starved). Today
-                        // owns the only focusable field, so a shown keyboard
-                        // here is always the composer's.
+                        // Presentation-complete trigger (day-planner 25.6): a
+                        // scroll issued into the keyboard resize is
+                        // discarded, so `DidShow` re-fires after the
+                        // animation commits, when the list geometry is
+                        // final. Gated on a non-empty list — deliberately
+                        // NOT on the focus flag, which can read false
+                        // while the field holds first responder.
                         .onReceive(NotificationCenter.default.publisher(
                             for: UIResponder.keyboardDidShowNotification
                         )) { _ in
                             if !vm.snapshot.tasks.isEmpty {
-                                scrollTo(vm.snapshot.tasks.last?.id, with: proxy, after: 0)
+                                requestScroll(to: vm.snapshot.tasks.last?.id, with: proxy)
                             }
                         }
                 }
@@ -183,46 +175,32 @@ struct PlannerView: View {
         }
     }
 
-    /// Immediate reveal (day-planner 27): the submit/create scroll runs in
-    /// the SAME animation as the fresh row's insertion — no fixed delay.
-    /// `load()` publishes the snapshot inside `withAnimation` and the
-    /// submit path sets `scrollToTaskID` in that same task, so this
-    /// `onChange` fires right after the commit; a next-tick async finds
-    /// the fresh row laid out, and wrapping the scroll in the same
-    /// animation keeps the insert + reveal coherent instead of a row
-    /// appearing and the list jumping a second later. Instant under Reduce
-    /// Motion; animated otherwise. No-ops when the id is nil. The
-    /// keyboard-open scroll below keeps its settle: a scroll issued into
-    /// the keyboard resize is discarded, and there the DidShow trigger
-    /// (not a same-tick reveal) is what lands reliably. Ordering and sort
-    /// behavior are untouched (end-append allocation, shared projection).
-    private func scrollImmediatelyTo(_ taskID: String?, with proxy: ScrollViewProxy) {
-        guard let taskID else { return }
-        DispatchQueue.main.async { [reduceMotion] in
+    /// The one scroll implementation (day-planner 27): every list-bottom
+    /// reveal funnels through here. Each request cancels the previous
+    /// pending one, so a stale mount scroll can never fire after — and
+    /// undo — a newer insertion reveal. The submit path passes no delay:
+    /// it runs in the insertion's own animation on the next tick, instead
+    /// of appearing first and jumping a second later. The mount path keeps
+    /// its settle (layout + keyboard-transition races are real there).
+    /// Instant under Reduce Motion; animated otherwise; nil is a no-op.
+    private func requestScroll(to taskID: String?, with proxy: ScrollViewProxy, after delay: TimeInterval = 0) {
+        pendingScroll?.cancel()
+        guard let taskID else {
+            pendingScroll = nil
+            return
+        }
+        let work = DispatchWorkItem { [reduceMotion] in
             if reduceMotion {
                 proxy.scrollTo(taskID, anchor: .bottom)
             } else {
                 withAnimation { proxy.scrollTo(taskID, anchor: .bottom) }
             }
         }
-    }
-
-    /// Scrolls a task into view at the list's bottom edge (day-planner
-    /// 25.2): the last row when the composer takes focus (mount or the
-    /// DidShow trigger). Settles briefly first — rows may not be laid
-    /// out yet when the scroll is requested, and the keyboard animation
-    /// resizes the list mid-flight (a programmatic scroll issued into
-    /// that resize is discarded); the settle lands after layout and the
-    /// keyboard transition. Instant under Reduce Motion; animated
-    /// otherwise. No-ops when the id is nil (empty list).
-    private func scrollTo(_ taskID: String?, with proxy: ScrollViewProxy, after delay: TimeInterval = 1.0) {
-        guard let taskID else { return }
-        DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [reduceMotion] in
-            if reduceMotion {
-                proxy.scrollTo(taskID, anchor: .bottom)
-            } else {
-                withAnimation { proxy.scrollTo(taskID, anchor: .bottom) }
-            }
+        pendingScroll = work
+        if delay > 0 {
+            DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: work)
+        } else {
+            DispatchQueue.main.async(execute: work)
         }
     }
 

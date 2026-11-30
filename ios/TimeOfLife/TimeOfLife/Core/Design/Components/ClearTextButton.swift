@@ -19,10 +19,10 @@ enum ClearButtonVisibility {
 /// `xmark.circle.fill` tucked at the field's trailing edge — the visible
 /// glyph is 16 pt `Theme.textSecondary` at reduced opacity while the
 /// Button keeps the 44 pt accessible tap target. The `prominent` variant
-/// (Mail-search grammar, day-planner 27) renders the same glyph at full
-/// adaptive strength flush with the caller's trailing edge — the Today
-/// composer capsule, where the text sits one card inset from the cap and
-/// the glyph mirrors it; the 44 pt target, VoiceOver contract, and
+/// (Mail-search grammar, day-planner 27) renders the same glyph in
+/// full-strength `Theme.textPrimary` flush with the caller's trailing
+/// edge — the Today composer capsule, where the glyph mirrors the field
+/// text's card inset; the 44 pt target, VoiceOver contract, and
 /// focus/clear behavior are identical.
 struct ClearTextButton: View {
     /// Action run on tap (clears the caller's draft text).
@@ -57,7 +57,7 @@ struct ClearTextButton: View {
                 .font(.system(size: 16))
                 .foregroundStyle(
                     prominent
-                        ? Theme.textSecondary
+                        ? Theme.textPrimary
                         : Theme.textSecondary.opacity(Theme.opacityClearGlyph)
                 )
                 .frame(

@@ -4,25 +4,17 @@ import SwiftUI
 @testable import TimeOfLife
 
 /// Day-planner §26: iMessage composer metrics — the entry cluster reads
-/// like iMessage against the owner reference (compact circular create
-/// button, true capsule field, even insets): the capsule radius is half
-/// the field height at any Dynamic Type size, the create visual is
-/// iMessage-size inside its 44pt target, and the cluster's outer edges
-/// align with the row content edges by shared token (never a hardcoded
-/// indent). SwiftUI rendering is not unit-testable — the tests pin the
-/// `PlannerComposerMetrics` helpers and the structural consumption (the
-/// §25 `entryClusterChrome` precedent).
+/// like iMessage against the owner reference (true capsule field, even
+/// insets; the compose disc went full capsule height in §27): the capsule
+/// radius is half the field height at any Dynamic Type size, and the
+/// cluster's outer edges align with the row content edges by shared token
+/// (never a hardcoded indent). SwiftUI rendering is not unit-testable —
+/// the tests pin the `PlannerComposerMetrics` helpers and the structural
+/// consumption (the §25 `entryClusterChrome` precedent).
 @MainActor
 @Suite("Planner section 26 (iMessage composer metrics)")
 struct PlannerSection26Tests {
     // MARK: - Metric helpers (pure, Theme-token-measured)
-
-    @Test("the create visual is compact inside the 44pt target")
-    func createButtonGeometry() {
-        #expect(PlannerComposerMetrics.createVisualDiameter == Theme.minTapArea - 2 * Theme.spacingSmall)
-        #expect(PlannerComposerMetrics.createVisualDiameter < Theme.minTapArea)
-        #expect(PlannerComposerMetrics.createVisualDiameter > Theme.spacingSmall)
-    }
 
     @Test("the cluster and the rows share one outer inset token")
     func sharedOuterInset() {
@@ -40,13 +32,16 @@ struct PlannerSection26Tests {
         #expect(!row.contains("cornerRadius"), "no fixed-radius corners survive in the composer (§26.1)")
     }
 
-    @Test("the create button keeps a 44pt target around the compact visual")
+    @Test("the compose button matches the capsule with a 44pt target")
     func createTarget() throws {
         let row = try featureSource(named: "PlannerComposerRow.swift")
-        #expect(row.contains("PlannerComposerMetrics.createVisualDiameter"), "the visual reads the shared metric (§26.1)")
-        #expect(row.contains("minWidth: Theme.minTapArea"), "the 44pt target survives (§26.1)")
-        #expect(row.contains("minHeight: Theme.minTapArea"), "the 44pt target survives (§26.1)")
-        #expect(row.contains("in: Circle()"), "the visual stays a compact circle (§26.1)")
+        #expect(row.contains("square.and.pencil"), "the compose glyph replaces the submit-implying plus (§27)")
+        #expect(row.contains("max(Theme.minTapArea, cardHeight)"), "the disc tracks the capsule's rendered height (§27)")
+        #expect(row.contains("L10n.plannerCreateTitle"), "VoiceOver names the compose intent, not the inline submit (§27)")
+        #expect(row.contains("in: Circle()"), "the disc stays a circle (§27)")
+        #expect(row.contains("minWidth: Theme.minTapArea"), "the 44pt target survives (§27)")
+        #expect(row.contains("minHeight: Theme.minTapArea"), "the 44pt target survives (§27)")
+        #expect(!row.contains("createVisualDiameter"), "the fixed compact visual is gone (§27)")
         #expect(!row.contains(".font(.title3)"), "the oversized glyph is gone (§26.1)")
     }
 

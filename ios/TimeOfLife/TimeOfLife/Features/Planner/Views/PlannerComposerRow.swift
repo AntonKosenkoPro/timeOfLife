@@ -8,11 +8,6 @@ import SwiftUI
 /// these helpers and the structural consumption (the `PlannerStartSlot`
 /// precedent).
 enum PlannerComposerMetrics {
-    /// Compact create-button visual diameter: the 44pt target minus a
-    /// `spacingSmall` halo on each side, so the disc reads iMessage-size
-    /// while the 44pt target stays intact.
-    static var createVisualDiameter: CGFloat { Theme.minTapArea - 2 * Theme.spacingSmall }
-
     /// Outer leading/trailing inset shared by the composer cluster, the
     /// chips strip, and the task rows (via explicit `listRowInsets`).
     static var outerInset: CGFloat { Theme.spacingMedium }
@@ -32,11 +27,13 @@ enum PlannerComposerMetrics {
 }
 
 /// The bottom-fixed Today composer row (day-planner 9.1/10.1/11.1/25.3,
-/// 7.1 no-resign, 26.1 iMessage metrics, 27 neutral disc): the compact
-/// circular create button left of the capsule field. The button carries a
-/// 44pt target around an iMessage-size neutral disc (the field's own
-/// secondary surface + hairline, glass-layered on iOS 26+ like the field)
-/// with a contrasting adaptive accent plus; the
+/// 7.1 no-resign, 26.1 capsule field, 27 neutral compose disc): a circular
+/// compose button left of the capsule field. The disc matches the field's
+/// rendered height (min 44pt target) in the field's own secondary surface
+/// + hairline, glass-layered on iOS 26+; the compose glyph is monochrome
+/// adaptive. The button opens the editor sheet in create mode — it never
+/// submits the draft (the `+`-implies-submit confusion is why the plus
+/// went away).
 /// field is a true capsule (radius always half the height, continuous —
 /// no boxy fixed-radius corners) in the shared `FieldCard` chrome
 /// (secondary background against the primary page, `minTapArea` minimum
@@ -73,18 +70,22 @@ struct PlannerComposerRow: View {
     /// UIKit editing state of the field (drives the clear-button
     /// visibility).
     @Binding var editing: Bool
+    /// The measured capsule height (day-planner 27): the compose disc
+    /// matches the field's rendered height — including clear-button and
+    /// Dynamic Type growth — instead of a fixed compact visual.
+    @State private var cardHeight: CGFloat = Theme.minTapArea
 
     var body: some View {
         HStack(spacing: PlannerComposerMetrics.interItemSpacing) {
             Button {
                 vm.beginCreate()
             } label: {
-                Image(systemName: "plus")
+                Image(systemName: "square.and.pencil")
                     .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(Theme.accentPrimary)
+                    .foregroundStyle(Theme.textPrimary)
                     .frame(
-                        width: PlannerComposerMetrics.createVisualDiameter,
-                        height: PlannerComposerMetrics.createVisualDiameter
+                        width: max(Theme.minTapArea, cardHeight),
+                        height: max(Theme.minTapArea, cardHeight)
                     )
                     .background(Theme.backgroundSecondary, in: Circle())
                     .overlay {
@@ -94,7 +95,7 @@ struct PlannerComposerRow: View {
             }
             .frame(minWidth: Theme.minTapArea, minHeight: Theme.minTapArea)
             .contentShape(Rectangle())
-            .accessibilityLabel(Text(L10n.plannerAdd.text))
+            .accessibilityLabel(Text(L10n.plannerCreateTitle.text))
             .accessibilityIdentifier("PlannerCreateButton")
             FieldCard(shape: Capsule()) {
                 HStack(spacing: PlannerComposerMetrics.interItemSpacing) {
@@ -122,6 +123,13 @@ struct PlannerComposerRow: View {
                 }
             }
             .plannerGlass(Capsule())
+            .background(
+                GeometryReader { geo in
+                    Color.clear
+                        .onAppear { cardHeight = geo.size.height }
+                        .onChange(of: geo.size.height) { _, height in cardHeight = height }
+                }
+            )
         }
         .padding(.horizontal, PlannerComposerMetrics.outerInset)
         .padding(.vertical, PlannerComposerMetrics.verticalGap)
