@@ -106,7 +106,7 @@ The Today page SHALL use one inline composer fixed at the bottom of the screen w
 
 #### Scenario: Compose control seeds the sheet, never submits
 - **WHEN** the user activates the compose control with a typed draft present (with or without a selected chip)
-- **THEN** the editor sheet opens in create mode (no delete affordance) with Name from the current draft, Categories from the staged ordered set when a chip is selected (empty for plain typed input, Notes blank), the inline draft is untouched, no task is created, and VoiceOver announces a new-task label distinct from Add/submit
+- **THEN** the New task sheet opens with the current draft name and blank Notes. It keeps the ordered categories from the last suggestion selected, even if the name was subsequently edited; typing without a suggestion supplies no categories. Opening creates nothing. A successful Save creates the task and clears the inline draft and its staged categories.
 
 #### Scenario: Compose control with empty draft opens blank, cancel keeps the draft
 - **WHEN** the user activates the compose control with an empty draft, or cancels the seeded create sheet
