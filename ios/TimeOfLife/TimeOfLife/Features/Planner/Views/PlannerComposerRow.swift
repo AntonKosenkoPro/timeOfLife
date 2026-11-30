@@ -1,11 +1,38 @@
 import SwiftUI
 
+/// iMessage-metrics geometry for the Today entry cluster (day-planner
+/// 26.1): one token source shared by the composer row and the task rows,
+/// so the cluster's outer edges align with the row content edges by
+/// construction (the system list default differs by OS, so neither side
+/// hardcodes it). SwiftUI layout is not unit-testable — the tests pin
+/// these helpers and the structural consumption (the `PlannerStartSlot`
+/// precedent).
+enum PlannerComposerMetrics {
+    /// Compact create-button visual diameter: the 44pt target minus a
+    /// `spacingSmall` halo on each side, so the disc reads iMessage-size
+    /// while the 44pt target stays intact.
+    static var createVisualDiameter: CGFloat { Theme.minTapArea - 2 * Theme.spacingSmall }
+
+    /// Outer leading/trailing inset shared by the composer cluster, the
+    /// chips strip, and the task rows (via explicit `listRowInsets`).
+    static var outerInset: CGFloat { Theme.spacingMedium }
+
+    /// Button↔field gap (the same breathing token the rows use between
+    /// their toggle and name, so the whole screen shares one rhythm).
+    static var interItemSpacing: CGFloat { Theme.spacingSmall }
+}
+
 /// The bottom-fixed Today composer row (day-planner 9.1/10.1/11.1/25.3,
-/// 7.1 no-resign): the create button left of the persistent inline field
-/// in the shared `FieldCard` chrome (secondary background against the
-/// primary page, `minTapArea` minimum height, contrasting hairline border
-/// in both appearances, Liquid Glass surface on iOS 26+), so it reads as
-/// a card apart from the list.
+/// 7.1 no-resign, 26.1 iMessage metrics): the compact circular create
+/// button left of the capsule field. The button carries a 44pt target
+/// around an iMessage-size accent disc (glass-layered on iOS 26+); the
+/// field is a true capsule (radius always half the height, continuous —
+/// no boxy fixed-radius corners) in the shared `FieldCard` chrome
+/// (secondary background against the primary page, `minTapArea` minimum
+/// height, contrasting hairline border, Liquid Glass surface on iOS 26+).
+/// The cluster spans the row with `outerInset` on both sides and
+/// `interItemSpacing` between button and field, matching the task rows'
+/// explicit insets — even insets, no ragged indents.
 ///
 /// Return appends one task at the end, clears the draft, scrolls the new
 /// row into view, and focus never leaves — the UIKit-backed field declines
@@ -36,19 +63,26 @@ struct PlannerComposerRow: View {
     @Binding var editing: Bool
 
     var body: some View {
-        HStack(spacing: Theme.spacingSmall) {
+        HStack(spacing: PlannerComposerMetrics.interItemSpacing) {
             Button {
                 vm.beginCreate()
             } label: {
                 Image(systemName: "plus")
-                    .font(.title3)
-                    .frame(minWidth: Theme.minTapArea, minHeight: Theme.minTapArea)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Theme.textOnAccent)
+                    .frame(
+                        width: PlannerComposerMetrics.createVisualDiameter,
+                        height: PlannerComposerMetrics.createVisualDiameter
+                    )
+                    .background(Theme.accentPrimary, in: Circle())
+                    .modifier(PlannerCreateButtonChrome())
             }
-            .modifier(PlannerCreateButtonChrome())
+            .frame(minWidth: Theme.minTapArea, minHeight: Theme.minTapArea)
+            .contentShape(Rectangle())
             .accessibilityLabel(Text(L10n.plannerAdd.text))
             .accessibilityIdentifier("PlannerCreateButton")
-            FieldCard {
-                HStack(spacing: Theme.spacingSmall) {
+            FieldCard(shape: Capsule()) {
+                HStack(spacing: PlannerComposerMetrics.interItemSpacing) {
                     PlannerComposerField(
                         text: $vm.draft,
                         placeholder: L10n.plannerComposerPlaceholder.text,
@@ -71,9 +105,9 @@ struct PlannerComposerRow: View {
                     }
                 }
             }
-            .plannerGlass(RoundedRectangle(cornerRadius: Theme.cornerRadius))
+            .plannerGlass(Capsule())
         }
-        .padding(.horizontal, Theme.screenHorizontalPadding)
+        .padding(.horizontal, PlannerComposerMetrics.outerInset)
         .padding(.vertical, Theme.spacingSmall)
     }
 }

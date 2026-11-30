@@ -11,13 +11,19 @@ import SwiftUI
 ///   toolbar pair shared by the Log Time and Category Editor forms.
 
 /// Rounded secondary-background field chrome: horizontal `spacingMedium`
-/// padding, `minTapArea` minimum height, `cornerRadius` with a 0.7pt
-/// `hairline` stroke. Matches the former NamePicker field card and the
-/// Track name row / locked label pixel-for-pixel.
-struct FieldCard<Content: View>: View {
+/// padding, `minTapArea` minimum height, `hairline` stroke. Matches the
+/// former NamePicker field card and the Track name row / locked label
+/// pixel-for-pixel. The outline is a shape parameter (day-planner 26.1):
+/// the shared `cornerRadius` rounded rectangle by default, `Capsule()`
+/// for the Today composer (iMessage metrics) — every other token stays
+/// identical, so non-composer call sites render exactly as before.
+struct FieldCard<Content: View, S: Shape>: View {
     @ViewBuilder let content: Content
+    /// The chrome outline.
+    let shape: S
 
-    init(@ViewBuilder content: () -> Content) {
+    init(shape: S, @ViewBuilder content: () -> Content) {
+        self.shape = shape
         self.content = content()
     }
 
@@ -26,11 +32,18 @@ struct FieldCard<Content: View>: View {
             .padding(.horizontal, Theme.spacingMedium)
             .frame(maxWidth: .infinity, minHeight: Theme.minTapArea)
             .background(Theme.backgroundSecondary)
-            .clipShape(RoundedRectangle(cornerRadius: Theme.cornerRadius))
+            .clipShape(shape)
             .overlay {
-                RoundedRectangle(cornerRadius: Theme.cornerRadius)
+                shape
                     .stroke(Theme.hairline, lineWidth: 0.7)
             }
+    }
+}
+
+extension FieldCard where S == RoundedRectangle {
+    /// The default shared chrome: `cornerRadius` rounded rectangle.
+    init(@ViewBuilder content: () -> Content) {
+        self.init(shape: RoundedRectangle(cornerRadius: Theme.cornerRadius), content: content)
     }
 }
 

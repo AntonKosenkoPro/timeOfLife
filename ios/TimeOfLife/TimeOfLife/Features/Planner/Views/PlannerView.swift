@@ -274,6 +274,18 @@ struct PlannerView: View {
                 // (day-planner 25.2): `ScrollViewReader.scrollTo` targets
                 // this id when a submit or focus asks for the bottom.
                 .id(task.id)
+                // Screen-consistent horizontal insets (day-planner
+                // 26.1): the rows and the composer cluster share
+                // `outerInset`, so the card edges align with the row
+                // content edges by construction (the system list default
+                // differs by OS, so neither side relies on it). Vertical
+                // insets preserve the previous default.
+                .listRowInsets(EdgeInsets(
+                    top: Theme.spacingSmall,
+                    leading: PlannerComposerMetrics.outerInset,
+                    bottom: Theme.spacingSmall,
+                    trailing: PlannerComposerMetrics.outerInset
+                ))
                 .swipeActions(edge: .trailing) {
                     if vm.linkedTaskID != task.id {
                         Button(role: .destructive) {
@@ -390,7 +402,7 @@ struct PlannerView: View {
                         }
                     }
                 }
-                .padding(.horizontal, Theme.screenHorizontalPadding)
+                .padding(.horizontal, PlannerComposerMetrics.outerInset)
                 .frame(minHeight: Theme.minTapArea)
             }
             .frame(minHeight: Theme.minTapArea)

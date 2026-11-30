@@ -22,20 +22,19 @@ struct PlannerGlass<S: Shape>: ViewModifier {
     }
 }
 
-/// The create button's chrome (day-planner 25.4/25.5): the native glass
-/// button on iOS 26+, the accent circle (Track selected-chip grammar:
-/// accent fill, on-accent content) below. Minimum tap target lives on
-/// the label so both paths stay tappable.
+/// The create button's chrome (day-planner 25.4/26.1): the accent disc
+/// (Track selected-chip grammar: accent fill, on-accent content) with
+/// Liquid Glass layered in the same circle on iOS 26+, the plain disc
+/// below. The disc is the compact visual only — the 44pt target lives on
+/// the button frame outside this chrome, so the button reads
+/// iMessage-size while staying tappable.
 struct PlannerCreateButtonChrome: ViewModifier {
     @ViewBuilder
     func body(content: Content) -> some View {
         if #available(iOS 26, *) {
-            content.buttonStyle(.glass)
+            content.glassEffect(.regular, in: Circle())
         } else {
             content
-                .buttonStyle(.plain)
-                .foregroundStyle(Theme.textOnAccent)
-                .background(Theme.accentPrimary, in: Circle())
         }
     }
 }
