@@ -12,6 +12,7 @@ test: ## Run all tests (no Docker required)
 	go test ./... -cover
 
 test:one: ## Filtered agent loop: PKG=./internal/handlers RUN=TestFoo (no -race; CI owns race)
+	@test -n "$(PKG)" -a -n "$(RUN)" || { echo "usage: make test:one PKG=./internal/<pkg> RUN=Test<Name>"; exit 1; }
 	go test $(PKG) -run '$(RUN)' -count=1
 
 test:race: ## Run all tests with the race detector

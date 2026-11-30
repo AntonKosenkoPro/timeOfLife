@@ -22,7 +22,7 @@ STALL_SILENCE=120
 HARD_TIMEOUT=1200
 
 usage() {
-  sed -n '2,/^$/p' "$0" | sed 's/^# //; s/^#//'
+  awk 'NR>1 && /^#/ {sub(/^# ?/,""); print; next} NR>1 {exit}' "$0"
 }
 
 # Map a repo-relative product path to test suites (space-separated).
@@ -30,7 +30,10 @@ map_suites() {
   case "$1" in
     ios/TimeOfLife/TimeOfLifeTests/*Tests.swift)
       basename "$1" .swift ;;
+    ios/TimeOfLife/TimeOfLifeTests/Helpers/*|ios/TimeOfLife/TimeOfLifeTests/TestDoubles/*) echo "FULL" ;;
     ios/TimeOfLife/TimeOfLifeTests/*) echo "" ;;
+    *Features/*History*|*HistoryViewModel*|*EntryRow*|*HistorySearch*)
+      echo "HistoryViewModelTests HistorySearchEvaluationTests HistorySearchParserTests HistorySearchGroupsTests HistorySearchSummaryTests HistorySearchViewModelTests HistorySearchChromeTests HistorySearchClockTests HistorySearchDateTests HistorySearchDurationTests HistoryPullModelTests EntryRefreshWiringTests EntryRowAccessibilityTests" ;;
     *Features/TimeTracking/*)
       echo "TrackViewModelTests TrackSnapshotTests TrackSyncReloadTests TrackAccessibilityTests TimerServiceTests TimerClockTests RecentsFitPolicyTests RecentActivitiesChipsTests RunningNotesReviewTests LocalStoreStopTests RunningStartTimeResolverTests TagSelectorTests" ;;
     *Features/Catalog/*)
@@ -39,8 +42,6 @@ map_suites() {
       echo "SyncControllerTests SyncFlushTests SyncDeletionFenceTests SyncSessionSpanTests SyncSpanBufferTests SyncTelemetryTests SyncRelativeTimeTests SyncControllerSuspensionTests" ;;
     *Features/AppShell/*)
       echo "AppShellViewModelTests AppNavigationStackTests HistoryPullModelTests" ;;
-    *Features/*History*|*Features/TimeTracking/History*|*HistoryViewModel*|*EntryRow*|*HistorySearch*)
-      echo "HistoryViewModelTests HistorySearchEvaluationTests HistorySearchParserTests HistorySearchGroupsTests HistorySearchSummaryTests HistorySearchViewModelTests HistorySearchChromeTests HistorySearchClockTests HistorySearchDateTests HistorySearchDurationTests HistoryPullModelTests EntryRefreshWiringTests EntryRowAccessibilityTests" ;;
     *Features/Insights/*)
       echo "InsightsViewModelTests InsightsBreakdownTests" ;;
     *Features/Auth/*|*Features/AppleSignIn/*|*AuthValidator*|*APIClient*|*RemoteAuth*)
@@ -72,7 +73,7 @@ while [ $# -gt 0 ]; do
     --suite) MODE="suite"; shift ;;
     --full) MODE="full"; shift ;;
     --report) REPORT=1; shift ;;
-    --rev) REV="$2"; REV_EXPLICIT=1; shift 2 ;;
+    --rev) [ $# -ge 2 ] || { echo "agent-test: --rev needs a git range (e.g. origin/main...HEAD)"; exit 1; }; REV="$2"; REV_EXPLICIT=1; shift 2 ;;
     --) shift; EXTRA="$*"; break ;;
     -h|--help) usage; exit 0 ;;
     *) break ;;
@@ -99,19 +100,19 @@ elif [ "$MODE" = "affected" ]; then
   fi
   FILES="$FILES $(git ls-files --others --exclude-standard 2>/dev/null || true) $EXTRA"
   SEEN=""
+  WANT_FULL=0
   for f in $FILES; do
     for s in $(map_suites "$f"); do
       case "$s" in
         "") continue ;;
-        FULL) SUITES="FULL"; break 2 ;;
-        SCREENSHOT-CONFIG-NOTE) echo "note: capture/LiveActivity suites only execute under the Screenshot scheme (CI screenshot lane); Debug run would execute 0 tests — skipping, rest still runs." ;;
+        FULL) WANT_FULL=1; break 2 ;;
+        SCREENSHOT-CONFIG-NOTE) echo "note: capture-only change — no Debug-executable suites (covered by the CI screenshot lane) — skipping, rest still runs." ;;
         *) case " $SEEN " in *" $s "*) ;; *) SEEN="$SEEN $s";; esac ;;
       esac
     done
   done
-  SUITES="$(echo $SEEN)"
-  if [ "$SUITES" = "FULL" ]; then MODE="full"; fi
-  if [ -z "$SUITES" ]; then
+  if [ "$WANT_FULL" = 1 ]; then MODE="full"; else SUITES="$(echo $SEEN)"; fi
+  if [ -z "$SUITES" ] && [ "$MODE" != "full" ]; then
     echo "agent-test: no mappable product changes in the working tree — nothing to run (use --full at milestones)."
     exit 0
   fi
@@ -161,6 +162,32 @@ if [ "project.yml" -nt "TimeOfLife.xcodeproj/project.pbxproj" ]; then
   xcodegen generate
 fi
 
+# Wait on pid $1 (logging to $2): poll every $POLL s, kill on $STALL_SILENCE s
+# of log silence or $HARD_TIMEOUT s elapsed. Returns the process exit code
+# (2 when the watchdog itself killed it).
+watch_pid() {
+  _WPID="$1"; _WLOG="$2"; _WELAPSED=0; _WSILENCE=0
+  _WLASTMT=$(stat -f %m "$_WLOG" 2>/dev/null || echo 0)
+  while kill -0 "$_WPID" 2>/dev/null; do
+    sleep 10 # literal: opencode.json denies shell `sleep` >= 60s; keep short
+    _WELAPSED=$((_WELAPSED + POLL))
+    _WMT=$(stat -f %m "$_WLOG" 2>/dev/null || echo 0)
+    if [ "$_WMT" != "$_WLASTMT" ]; then _WLASTMT=$_WMT; _WSILENCE=0; else _WSILENCE=$((_WSILENCE + POLL)); fi
+    if [ "${_WSILENCE:-0}" -ge "$STALL_SILENCE" ]; then
+      kill -9 "$_WPID" 2>/dev/null || true
+      echo "agent-test: STALLED (>120s silence after ${_WELAPSED}s) — kill sent. Bisect with --suite per file; see docs/ios-test-loop.md."
+      tail -20 "$_WLOG"
+      return 2
+    fi
+    if [ "$_WELAPSED" -ge "$HARD_TIMEOUT" ]; then
+      kill -9 "$_WPID" 2>/dev/null || true
+      echo "agent-test: HARD TIMEOUT (20m) — kill sent."
+      return 2
+    fi
+  done
+  if wait "$_WPID"; then return 0; else return $?; fi
+}
+
 # --- build once ---
 BLOG="$(mktemp -t agent-test-build.XXXXXX.log)"
 T0=$(date +%s)
@@ -168,7 +195,8 @@ T0=$(date +%s)
 xcodebuild build-for-testing -scheme TimeOfLife \
   -destination "platform=iOS Simulator,id=$UDID" >"$BLOG" 2>&1 &
 BPID=$!
-if ! wait $BPID; then
+if watch_pid "$BPID" "$BLOG"; then BRC=0; else BRC=$?; fi
+if [ "$BRC" -ne 0 ]; then
   echo "agent-test: BUILD FAILED — tail:"
   tail -30 "$BLOG"
   exit 1
@@ -193,27 +221,7 @@ T2=$(date +%s)
 xcodebuild test-without-building -scheme TimeOfLife \
   -destination "platform=iOS Simulator,id=$UDID" $ARGS >"$TLOG" 2>&1 &
 TPID=$!
-ELAPSED=0
-SILENCE=0
-LASTMT=$(stat -f %m "$TLOG" 2>/dev/null || echo 0)
-while kill -0 $TPID 2>/dev/null; do
-  sleep 10 # literal: opencode.json denies shell `sleep` >= 60s; keep short
-  ELAPSED=$((ELAPSED + POLL))
-  MT=$(stat -f %m "$TLOG" 2>/dev/null || echo 0)
-  if [ "$MT" != "$LASTMT" ]; then LASTMT=$MT; SILENCE=0; else SILENCE=$((SILENCE + POLL)); fi
-  if [ "${SILENCE:-0}" -ge "$STALL_SILENCE" ]; then
-    kill -9 $TPID 2>/dev/null || true
-    echo "agent-test: STALLED (>120s silence after ${ELAPSED}s) — kill sent. Bisect with --suite per file; see docs/ios-test-loop.md."
-    tail -20 "$TLOG"
-    exit 2
-  fi
-  if [ "$ELAPSED" -ge "$HARD_TIMEOUT" ]; then
-    kill -9 $TPID 2>/dev/null || true
-    echo "agent-test: HARD TIMEOUT (20m) — kill sent."
-    exit 2
-  fi
-done
-if wait $TPID; then RC=0; else RC=$?; fi
+if watch_pid "$TPID" "$TLOG"; then RC=0; else RC=$?; fi
 T3=$(date +%s)
 TEST_S=$((T3 - T2))
 
