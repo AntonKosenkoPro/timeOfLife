@@ -20,8 +20,8 @@ Planner rows never feed History, Insights, or Recents.
    the draft clears, and the field keeps focus with the keyboard open for
    the next task. Focusing the composer scrolls the list to its bottom.
    The insertion scroll fires in the same pass as the new row's expanding insertion.
-   A create button left of the composer opens the editor sheet in create
-   mode (blank form, `New task` title, no delete affordance); saving
+   A neutral circular compose control (`square.and.pencil`, matching the capsule height, min 44pt) left of the composer opens the editor sheet in create
+   mode (blank form, `New task` title, no delete affordance — its VoiceOver label carries new-task meaning distinct from Add/submit, and it never submits the typed draft); saving
    creates the task at the end with the same validity gate. A downward
    swipe starting on the composer dismisses the keyboard discretely (no
    finger-tracking — VoiceOver stands the gesture down); Return on an
@@ -105,11 +105,10 @@ Top-to-bottom order:
    mounted (hidden prototype for a blank filter), so filter changes never
    move the list. VoiceOver order is document order (list, then chips,
    then composer), matching the visual layout. Glass surface on iOS 26+.
-4. Bottom-fixed composer row: a create button left of the composer card
-   (circular `plus`, `PlannerCreateButton`, `L10n.plannerAdd` label —
-   neutral glass/surface with adaptive foreground (no accent fill), native
-   glass button on iOS 26+, neutral surface below; 44pt target, compact
-   visual) opening the editor
+4. Bottom-fixed composer row: a neutral circular compose control left of the composer card
+   (`square.and.pencil`, `PlannerCreateButton`, new-task VoiceOver label distinct from `L10n.plannerAdd` —
+   visual matching the actual capsule height, min 44pt target, neutral glass/surface with adaptive foreground, native
+   glass on iOS 26+, neutral surface below) opening the editor
    sheet in create mode (`L10n.plannerCreateTitle`, no delete affordance),
    then the composer card itself: the UIKit-backed inline field
    (`PlannerComposerField`, `L10n.plannerComposerPlaceholder`) wrapped in
@@ -331,8 +330,8 @@ construction). `accessibilityIdentifier`: `PlannerProgressControl`.
   `rejectDisabledStart(for:)`).
 - [ ] §27: equal visible gaps keyboard↔capsule↔chips-or-no-match↔last row
   (one shared value, both chips and placeholder states; composer fixed).
-- [ ] §27: neutral glass/surface create plus (no accent fill, adaptive
-  foreground legible in both appearances + Increase Contrast, 44pt target).
+- [ ] §27: neutral glass/surface create plus — SUPERSEDED by §28 (owner-rejected: disc smaller than the entry, `plus` reads as draft-submit).
+- [ ] §28: neutral circular compose control matching the actual capsule height (min 44pt, `square.and.pencil`, adaptive foreground both appearances + Increase Contrast, new-task VoiceOver label distinct from Add/submit, never submits the draft).
 - [ ] §27: Mail-style high-contrast adaptive clear glyph near the capsule
   trailing cap (accessible hit target; clears without dismissing or
   defocusing; VoiceOver order unchanged).
