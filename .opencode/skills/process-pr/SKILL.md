@@ -118,6 +118,17 @@ Proceed only when all mandatory checks are green.
 
 - Trigger: `gh pr comment <PR#> --body "/review"` (nothing runs on push by
   design). One trigger per round — re-commenting cancels + restarts.
+- **Size the budget before triggering.** Estimate the diff first
+  (`gh pr view <PR#> --json additions,deletions` or `gh pr diff --stat`):
+  the workflow's default budget auto-scales as
+  `clamp(ceil(changedLines × 2500 / 5M) × 5M, 1M–100M)` where
+  `changedLines = additions + deletions`. If the estimate lands far above the
+  current default (huge diff, or `effort=high` on a big diff), pass an explicit
+  override on the trigger line instead of hoping — e.g.
+  `/review budget=45m` (same 1M–100M clamp; explicit always wins). Past ~40k
+  changed lines even the 100M cap cannot cover a full review: split the PR
+  per the size discipline instead of raising the budget, and expect a partial
+  run (its computed findings still publish — see below).
 - Wait for the sticky summary + inline comments:
   poll `gh pr view <PR#> --comments` / `gh api repos/{owner}/{repo}/pulls/<PR#>/comments`
   until the run concludes (check `gh run list --workflow ai-review.yml`).
@@ -125,11 +136,17 @@ Proceed only when all mandatory checks are green.
 - Collect every inline finding (file:line + message) plus the summary.
 - **Attribute by run ID, never by timestamp.** Record the concluded run's
   ID from `gh run list`; a comment belongs to this round iff its body
-  contains `ocr-review-run:<runId>-`. Guessing a `created_at` cutoff is
+  contains `ocr-review-run:<runId>-`. A budget-hit run publishes its computed
+  findings via the workflow's fallback, whose marker carries a `-partial`
+  suffix (`ocr-review-run:<runId>-<attempt>-partial`) — attribute those to the
+  round the same way. Guessing a `created_at` cutoff is
   forbidden — a wrong cutoff silently drops findings (precedent: PR #130
   round 3, a bug-high missed by a `> 19:30` filter when it posted at 19:23).
 - **Reconcile before triaging.** The sticky summary states how many issues
-  were found/posted inline — the collected count MUST match. On mismatch,
+  were found/posted inline — the collected count MUST match. For a partial
+  round, reconcile against the fallback instead: `inline posted + listed ==
+  fallback computed count` (job summary + `ai-review` check output state all
+  three honestly), and note the coverage is incomplete. On mismatch,
   paginate (`--paginate`, default page is 30) and recount. An empty result
   is never proof of a clean round; it is proof of a broken query until
   the summary count agrees. Also list unresolved review threads and match
