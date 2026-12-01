@@ -223,8 +223,10 @@ jobs:
           llm_extra_body: ${{ env.EXTRA_BODY }}
           llm_timeout: '600'
           review_task_timeout: '15'
-          # Don't hammer Ollama Cloud rate limits.
-          review_concurrency: '4'
+          # Tuned against Ollama Cloud headroom (was 4 as rate-limit caution);
+          # still bounded by the token budget, so a higher fan-out shortens
+          # wall-clock without raising worst-case spend.
+          review_concurrency: '9'
           # Default review effort low (one per-file round).
           # Overridable per-run via `/review effort=medium` or `effort=high`.
           effort: ${{ env.EFFORT }}
