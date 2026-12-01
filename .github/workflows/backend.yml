@@ -164,9 +164,14 @@ jobs:
           # Fail loudly when the pattern matches nothing: `go test` exits 0
           # on a no-match run, which would turn a renamed suite (or a suite
           # that skips itself) into a green gate that asserts nothing.
+          # -p 1: the two package binaries share this one database and both
+          # migrate it on boot; `go test` runs packages in parallel by
+          # default, and the unlocked `CREATE TABLE IF NOT EXISTS
+          # schema_migrations` races (duplicate pg_type key — the advisory
+          # lock is only acquired after it). Serialize the package runs.
           set -o pipefail
           TEST_PG_DSN="postgres://postgres:postgres@127.0.0.1:${PG_PORT}/timeoflife?sslmode=disable" \
-            go test ./internal/db ./internal/migrations -race -count=1 -v -run 'Postgres' 2>&1 | tee pg-parity.log
+            go test -p 1 ./internal/db ./internal/migrations -race -count=1 -v -run 'Postgres' 2>&1 | tee pg-parity.log
           if grep -q 'no tests to run' pg-parity.log; then
             echo "::error::PostgreSQL parity matched zero tests — a rename or skip left the gate green without asserting anything"
             exit 1
