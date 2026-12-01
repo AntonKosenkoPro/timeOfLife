@@ -137,12 +137,37 @@ jobs:
             let effort = (params.effort || 'low').toLowerCase();
             if (!['low', 'medium', 'high'].includes(effort)) return fail(`Invalid effort '${params.effort}'.`);
             let budget;
-            {
-              const raw = params.budget || '20000000';
+            let budgetSource;
+            // Budget default auto-scales with the review range (incident
+            // 2026-12-01, PR #260 run 46636414675: a ~17k-line full-range diff
+            // exhausted the old fixed 20M default — 20.65M tokens spent with
+            // status partial, 27 findings computed, 66/90 items failed, and the
+            // action's Post step was skipped so zero findings reached the PR).
+            // default = clamp(ceil(changedLines * 2500 / 5M) * 5M, 1M, 100M).
+            // 2500 tokens/line is ~2x the observed ~1200 t/line; the 5M
+            // quantization keeps the value stable across small pushes so the
+            // checkpoint fingerprint (which hashes the budget) survives and
+            // incremental ranges keep working. changedLines = PR
+            // additions + deletions (merge-base..head): the exact range of a
+            // full review, and a safe upper bound for a checkpoint run
+            // (incremental ranges are smaller, so this never under-budgets
+            // one). An explicit budget= still wins.
+            if (params.budget !== undefined) {
+              const raw = params.budget;
               const m = raw.match(/^(\d+)([kKmM])?$/);
               if (!m) return fail(`Invalid budget '${params.budget}'.`);
               budget = parseInt(m[1], 10) * (m[2] ? (m[2].toLowerCase() === 'k' ? 1e3 : 1e6) : 1);
               if (budget < 1e6 || budget > 1e8) return fail(`Budget ${budget} out of range [1000000, 100000000].`);
+              budgetSource = 'explicit';
+            } else {
+              const { data: pr } = await github.rest.pulls.get({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                pull_number: context.issue.number
+              });
+              const changedLines = (pr.additions || 0) + (pr.deletions || 0);
+              budget = Math.min(1e8, Math.max(1e6, Math.ceil(changedLines * 2500 / 5e6) * 5e6));
+              budgetSource = `auto (${changedLines} lines)`;
             }
             let model = (params.model || 'deepseek-v4.1-flash:1017').toLowerCase();
             if (!/^[a-z0-9._:/-]+$/.test(model)) return fail(`Invalid model '${params.model}'. Use an Ollama Cloud model ID (e.g. deepseek-v4.1-flash:1017, glm-5.3-flash).`);
@@ -160,6 +185,7 @@ jobs:
             }
             core.exportVariable('EFFORT', effort);
             core.exportVariable('MAX_TOKENS_BUDGET', String(budget));
+            core.exportVariable('BUDGET_SOURCE', budgetSource);
             core.exportVariable('REVIEW_MODEL', model);
             core.exportVariable('THINK', think);
             // Byte-identical to the pre-params literal '{"think": "max"}' when
@@ -167,11 +193,17 @@ jobs:
             // /review keeps the checkpoint fingerprint unchanged.
             core.exportVariable('EXTRA_BODY', '{"think": "' + think + '"}');
             core.exportVariable('FULL_REVIEW', full);
-            core.info(`review params: effort=${effort} budget=${budget} model=${model} think=${think} full=${full}`);
+            core.info(`review params: effort=${effort} budget=${budget} (${budgetSource}) model=${model} think=${think} full=${full}`);
 
       - name: Run OpenCodeReview
         id: review
         # The action performs its own full checkout (fetch-depth: 0).
+        # continue-on-error: a budget-hit run exits 1 with status `partial`
+        # (computed findings, Post step skipped — PR #260 run 46636414675), and
+        # the Publish-partial step below rescues exactly that case into an
+        # advisory-green conclusion with the partial status recorded honestly.
+        # Genuine errors (no publishable findings) still fail loudly there.
+        continue-on-error: true
         uses: alibaba/open-code-review@v1.12.9
         with:
           # Ollama Cloud — OpenAI-compatible endpoint (models.dev: ollama-cloud base URL).
@@ -196,10 +228,15 @@ jobs:
           # Default review effort low (one per-file round).
           # Overridable per-run via `/review effort=medium` or `effort=high`.
           effort: ${{ env.EFFORT }}
-          # Bound paid-provider spend: generous runaway guard (fail-open —
-          # over-budget files report failed(budget) but partial results still
-          # publish). 10x headroom so large diffs review in one run.
-          # Overridable per-run via `/review budget=5m` (clamped to 1M–100M).
+          # Bound paid-provider spend. The default is auto-scaled by the parse
+          # step from the PR size (changed lines x 2500 tokens, 5M buckets,
+          # clamped to 1M-100M), so large diffs review in one run; an explicit
+          # `/review budget=5m` still wins. Over-budget files report
+          # failed(budget). NOTE: on a budget hit the action exits 1 with
+          # status `partial` and its Post step is SKIPPED (exit-0-only), so
+          # without the Publish-partial step below zero findings would reach
+          # the PR — the "partial results are still published" line in the
+          # action's input docs does not hold for the pinned version.
           max_tokens_budget: ${{ env.MAX_TOKENS_BUDGET }}
           # Stream live [ocr] progress into the log (visible in Checks).
           stream_progress: 'true'
@@ -220,6 +257,131 @@ jobs:
           base_ref: ${{ steps.refs.outputs.base_ref }}
           head_sha: ${{ steps.refs.outputs.head_sha }}
 
+      - name: Download partial review artifact
+        id: dl
+        # Only needed when the review step failed: the action uploads
+        # ocr-result.json + stderr on every outcome (always()), so a `partial`
+        # result stays recoverable here even though its Post step was skipped.
+        if: steps.review.outcome == 'failure'
+        uses: actions/download-artifact@v4
+        with:
+          name: ocr-review-result-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ./ocr-partial
+
+      - name: Publish partial findings
+        # Budget-hit backstop (PR #260 run 46636414675): the action exits 1
+        # with status `partial` and skips its Post step, so computed findings
+        # would never reach the PR. Re-publish them here as a COMMENT review
+        # (advisory — never approves/changes-requests, never gates). Third-party
+        # action outputs reach the script only via env: (script-injection
+        # policy — GH expressions expand before the JS parses). Fails loudly
+        # when there is nothing publishable (genuine errors stay red); success
+        # keeps the advisory-green job conclusion with the partial status
+        # recorded honestly in the summary + check output below. The checkpoint
+        # does NOT advance on a partial run (the action's post step owns that),
+        # so a follow-up /review re-covers the range instead of skipping it.
+        id: partial
+        if: steps.review.outcome == 'failure'
+        uses: actions/github-script@v7
+        env:
+          HEAD_SHA: ${{ steps.refs.outputs.head_sha }}
+          PR_NUMBER: ${{ github.event.issue.number }}
+          RUN_TAG: ${{ github.run_id }}-${{ github.run_attempt }}
+          BUDGET_SOURCE: ${{ env.BUDGET_SOURCE }}
+        with:
+          script: |
+            const fs = require('fs');
+            const resultPath = 'ocr-partial/ocr-result.json';
+            let result;
+            try {
+              result = JSON.parse(fs.readFileSync(resultPath, 'utf8'));
+            } catch (err) {
+              core.setFailed(`Partial fallback: cannot read ${resultPath} (${err.message}); see the uploaded ocr-review-result artifact.`);
+              return;
+            }
+            const status = result.status || 'unknown';
+            const findings = Array.isArray(result.comments) ? result.comments : [];
+            core.info(`Partial fallback: status=${status} computed=${findings.length}`);
+            core.setOutput('result_status', status);
+            core.setOutput('computed_count', String(findings.length));
+            if (status === 'complete') {
+              core.setFailed('Partial fallback: result reports complete but the review step failed (its Post step likely failed after computing) — not re-posting to avoid duplicates; see the run log.');
+              return;
+            }
+            if (findings.length === 0) {
+              core.setFailed(`Partial fallback: status=${status} with zero computed findings — nothing to publish; see the uploaded ocr-review-result artifact.`);
+              return;
+            }
+            // Same round-attribution shape the action uses (process-pr matches
+            // `ocr-review-run:<runId>-`), suffixed so the fallback origin is
+            // visible: ...-<attempt>-partial.
+            const marker = `<!-- ocr-review-run:${process.env.RUN_TAG}-partial -->`;
+            const pr = { owner: context.repo.owner, repo: context.repo.repo, pull_number: Number(process.env.PR_NUMBER) };
+            const inline = findings.map((f, i) => {
+              const start = Number(f.start_line) || 1;
+              const end = Number(f.end_line) || start;
+              const content = String(f.content || '(no content)').slice(0, 55000);
+              const body = `${content}\n\n---\n*Partial AI review fallback — the budgeted run hit its token budget before covering the whole diff. Unreviewed files are NOT clean. (${f.category || '?'}/${f.severity || '?'}, finding ${i + 1}/${findings.length})*\n${marker}`.slice(0, 60000);
+              const c = { path: f.path, side: 'RIGHT', body };
+              if (end > start) { c.start_line = start; c.line = end; } else { c.line = start; }
+              return c;
+            });
+            const summaryBody = [
+              `## Partial AI review (budget hit)`,
+              ``,
+              `The review run exhausted its token budget (\`${process.env.MAX_TOKENS_BUDGET}\`, ${process.env.BUDGET_SOURCE || 'unknown source'}) and stopped with status \`${status}\`: it computed **${findings.length} findings** but the action's Post step was skipped, so this fallback publishes them. Coverage is incomplete — re-comment \`/review\` (the checkpoint was not advanced, so the next run re-covers the range) or split the PR.`,
+              ``,
+              marker,
+            ].join('\n');
+            const BATCH = 25;
+            let posted = 0;
+            let reviewUrl = '';
+            const unposted = [];
+            for (let i = 0; i < inline.length; i += BATCH) {
+              const batch = inline.slice(i, i + BATCH);
+              try {
+                const { data: review } = await github.rest.pulls.createReview({
+                  ...pr,
+                  commit_id: process.env.HEAD_SHA,
+                  event: 'COMMENT',
+                  body: i === 0 ? summaryBody : `Partial AI review fallback (continued, findings ${i + 1}-${i + batch.length}/${findings.length}).\n${marker}`,
+                  comments: batch,
+                });
+                if (!reviewUrl) reviewUrl = review.html_url;
+                posted += batch.length;
+              } catch (err) {
+                core.warning(`Partial fallback: inline batch ${i / BATCH + 1} failed (${err.message}); those findings move to the listing comment.`);
+                unposted.push(...batch);
+              }
+            }
+            let listedUrl = '';
+            if (unposted.length > 0) {
+              const lines = [
+                `## Partial AI review — findings not posted inline (${unposted.length}/${findings.length})`,
+                ``,
+                `These computed findings could not be posted as inline comments (their lines may sit outside the current diff).`,
+                ``,
+              ];
+              for (const c of unposted) {
+                const pos = c.start_line ? `${c.path}:${c.start_line}-${c.line}` : `${c.path}:${c.line}`;
+                lines.push(`### ${pos}`, '', c.body.split('\n\n---\n')[0].slice(0, 1500), '');
+                if (lines.join('\n').length > 60000) { lines.push('_…truncated (see the uploaded ocr-review-result artifact)_'); break; }
+              }
+              lines.push(marker);
+              try {
+                const { data: comment } = await github.rest.issues.createComment({ ...pr, issue_number: pr.pull_number, body: lines.join('\n').slice(0, 64000) });
+                listedUrl = comment.html_url;
+              } catch (err) {
+                core.warning(`Partial fallback: listing comment failed (${err.message}).`);
+              }
+            }
+            core.setOutput('published', 'true');
+            core.setOutput('published_inline', String(posted));
+            core.setOutput('listed_count', String(unposted.length));
+            core.setOutput('listing_posted', listedUrl ? 'true' : 'false');
+            core.setOutput('fallback_url', reviewUrl || listedUrl);
+            core.info(`Partial fallback: published ${posted} inline, ${unposted.length} via listing comment (${listedUrl || 'none'}).`);
+
       - name: Publish review summary
         # Always report, even when the review failed: the run page shows
         # params + outcome without opening comments or logs. Never changes
@@ -232,6 +394,14 @@ jobs:
         env:
           PARAMS_OUTCOME: ${{ steps.params.outcome }}
           REVIEW_OUTCOME: ${{ steps.review.outcome }}
+          BUDGET_SOURCE: ${{ env.BUDGET_SOURCE }}
+          PARTIAL_OUTCOME: ${{ steps.partial.outcome }}
+          PARTIAL_STATUS: ${{ steps.partial.outputs.result_status }}
+          PARTIAL_COMPUTED: ${{ steps.partial.outputs.computed_count }}
+          PARTIAL_INLINE: ${{ steps.partial.outputs.published_inline }}
+          PARTIAL_LISTED: ${{ steps.partial.outputs.listed_count }}
+          PARTIAL_LISTING: ${{ steps.partial.outputs.listing_posted }}
+          PARTIAL_URL: ${{ steps.partial.outputs.fallback_url }}
           SUMMARY_RANGE: ${{ steps.review.outputs.range_summary || 'n/a' }}
           SUMMARY_TOTAL: ${{ steps.review.outputs.comments_total || '0' }}
           SUMMARY_INLINE: ${{ steps.review.outputs.comments_inline || '0' }}
@@ -246,9 +416,12 @@ jobs:
             if [ "$PARAMS_OUTCOME" != "success" ]; then
               echo "- Params: not captured (parse step outcome: $PARAMS_OUTCOME; see job log for the failing value)"
             else
-              echo "- Params: effort=\`$EFFORT\` budget=\`$MAX_TOKENS_BUDGET\` model=\`$REVIEW_MODEL\` think=\`$THINK\` full=\`$FULL_REVIEW\`"
+              echo "- Params: effort=\`$EFFORT\` budget=\`$MAX_TOKENS_BUDGET\` ($BUDGET_SOURCE) model=\`$REVIEW_MODEL\` think=\`$THINK\` full=\`$FULL_REVIEW\`"
             fi
-            echo "- Review step: \`$REVIEW_OUTCOME\` (only \`success\` means the counts below are a clean review)"
+            echo "- Review step: \`$REVIEW_OUTCOME\` (only \`success\` is a clean review; \`failure\` with a partial fallback below means findings were published from an incomplete run)"
+            if [ "$REVIEW_OUTCOME" = "failure" ] && [ -n "$PARTIAL_STATUS" ]; then
+              echo "- Partial fallback: \`$PARTIAL_OUTCOME\` — run status \`$PARTIAL_STATUS\`, computed \`$PARTIAL_COMPUTED\`, published \`$PARTIAL_INLINE\` inline + \`$PARTIAL_LISTED\` listed (listing posted: $PARTIAL_LISTING): $PARTIAL_URL (checkpoint NOT advanced; re-comment /review to cover the rest)"
+            fi
             echo "- Range: \`$SUMMARY_RANGE\`"
             echo "- Findings: \`$SUMMARY_TOTAL\` total, \`$SUMMARY_INLINE\` inline, \`$SUMMARY_FAILED\` failed, \`$SUMMARY_ROUTED\` routed"
             echo "- Summary: $SUMMARY_URL"
@@ -280,6 +453,14 @@ jobs:
           JOB_CANCELLED: ${{ steps.superseded.outputs.cancelled == 'true' }}
           PARAMS_OUTCOME: ${{ steps.params.outcome }}
           REVIEW_OUTCOME: ${{ steps.review.outcome }}
+          BUDGET_SOURCE: ${{ env.BUDGET_SOURCE }}
+          PARTIAL_OUTCOME: ${{ steps.partial.outcome }}
+          PARTIAL_STATUS: ${{ steps.partial.outputs.result_status }}
+          PARTIAL_COMPUTED: ${{ steps.partial.outputs.computed_count }}
+          PARTIAL_INLINE: ${{ steps.partial.outputs.published_inline }}
+          PARTIAL_LISTED: ${{ steps.partial.outputs.listed_count }}
+          PARTIAL_LISTING: ${{ steps.partial.outputs.listing_posted }}
+          PARTIAL_URL: ${{ steps.partial.outputs.fallback_url }}
           SUMMARY_RANGE: ${{ steps.review.outputs.range_summary || 'n/a' }}
           SUMMARY_TOTAL: ${{ steps.review.outputs.comments_total || '0' }}
           SUMMARY_INLINE: ${{ steps.review.outputs.comments_inline || '0' }}
@@ -301,9 +482,12 @@ jobs:
             if (process.env.PARAMS_OUTCOME !== 'success') {
               lines.push(`- Params: not captured (parse step outcome: ${process.env.PARAMS_OUTCOME}; see job log for the failing value)`);
             } else {
-              lines.push(`- Params: effort=\`${process.env.EFFORT}\` budget=\`${process.env.MAX_TOKENS_BUDGET}\` model=\`${process.env.REVIEW_MODEL}\` think=\`${process.env.THINK}\` full=\`${process.env.FULL_REVIEW}\``);
+              lines.push(`- Params: effort=\`${process.env.EFFORT}\` budget=\`${process.env.MAX_TOKENS_BUDGET}\` (${process.env.BUDGET_SOURCE || 'n/a'}) model=\`${process.env.REVIEW_MODEL}\` think=\`${process.env.THINK}\` full=\`${process.env.FULL_REVIEW}\``);
             }
-            lines.push(`- Review step: \`${process.env.REVIEW_OUTCOME}\` (only \`success\` means the counts below are a clean review)`);
+            lines.push(`- Review step: \`${process.env.REVIEW_OUTCOME}\` (only \`success\` is a clean review; \`failure\` with a partial fallback below means findings were published from an incomplete run)`);
+            if (process.env.REVIEW_OUTCOME === 'failure' && process.env.PARTIAL_STATUS) {
+              lines.push(`- Partial fallback: \`${process.env.PARTIAL_OUTCOME}\` — run status \`${process.env.PARTIAL_STATUS}\`, computed \`${process.env.PARTIAL_COMPUTED}\`, published \`${process.env.PARTIAL_INLINE}\` inline + \`${process.env.PARTIAL_LISTED}\` listed (listing posted: ${process.env.PARTIAL_LISTING}): ${process.env.PARTIAL_URL} (checkpoint NOT advanced)`);
+            }
             lines.push(`- Range: \`${process.env.SUMMARY_RANGE}\``);
             lines.push(`- Findings: \`${process.env.SUMMARY_TOTAL}\` total, \`${process.env.SUMMARY_INLINE}\` inline, \`${process.env.SUMMARY_FAILED}\` failed, \`${process.env.SUMMARY_ROUTED}\` routed`);
             lines.push(`- Summary: ${process.env.SUMMARY_URL}`);
