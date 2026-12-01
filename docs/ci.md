@@ -51,7 +51,7 @@ Toolchain pins (bump together with the local toolchain; version-skew failures ar
 
 Cloud usage is metered in App Store Connect (Users and Access → Xcode Cloud tab; per-app tab; CSV export). The account holds 25 compute-hours/mo free — archive-only (a few tag builds/month) fits comfortably; the Oct 2026 PR-frequency setup (137 builds / 33h 31m) burned 97% of quota and motivated this move back to GitHub runners. GitHub `macos-15` runners bill at 10× minutes — the `ios/**` path filters (backend-only PRs run nothing iOS-side) are the cost control.
 
-Plus the **advisory, on-demand** stage-1 AI review (`ai-review.yml`, OpenCodeReview on Ollama Cloud's `deepseek-v4.1-flash`; trigger: comment `/review` on a PR) — see `docs/review-process.md`; it posts review comments but never blocks.
+Plus the **advisory, on-demand** stage-1 AI review (`ai-review.yml`, OpenCodeReview on OpenCode Go's `deepseek-v4.1-flash`; trigger: comment `/review` on a PR) — see `docs/review-process.md`; it posts review comments but never blocks.
 
 ## Releases — manual signed tags
 
@@ -142,7 +142,7 @@ Required secrets — GitHub Actions secrets (repo Settings → Secrets and varia
 
 | Secret | Used by | Required |
 |---|---|---|
-| `OLLAMA_API_KEY` | ai-review (stage-1 review, Ollama Cloud) | ✅ |
+| `OPENCODE_GO_API_KEY` | ai-review (stage-1 review, OpenCode Go) | ✅ |
 | `VM_HOST` | deploy | ✅ |
 | `VM_USER` | deploy | ✅ |
 | `VM_SSH_KEY` | deploy | ✅ |
@@ -172,7 +172,7 @@ Non-secret variables: `EMAIL_BACKEND`, `AWS_REGION`, `SES_FROM` (set as reposito
 - **PR stuck on Pending checks** — a required check that never reports means its workflow was path-skipped: the fix is the gate model above (require `ios-gate`/`backend-gate`, never the lanes). If gates are required and still pend, the gate job itself failed to run — check the workflow run list, not the paths.
 - **GitHub `ios` check missing on a PR** — the lane runs only when the PR diff touches `ios/**` (in-workflow filter); the `ios-gate` check must report on every PR regardless. Ruleset must require `ios-gate` (Settings → Rulesets → `main protection`), not `lint-build-test`.
 - **Pushed a tag but nothing builds** — the tag matches no workflow (fail-closed by design): check the spelling against the release grammar table above, then check the Cloud build list (iOS) or the Actions runs (backend).
-- **AI review missing after /review** — check the `OLLAMA_API_KEY` secret exists (Ollama Cloud key from ollama.com → Settings → Keys) and the job didn't skip (the comment must be on a PR, contain `/review`, and not come from a bot). A run that hit its token budget ends `partial` but still publishes its computed findings via the workflow's Publish-partial fallback (job summary + `ai-review` check say so honestly) — a *missing* review with no fallback line means a genuine error, not a budget hit. Rules/tuning per `docs/review-process.md` and `.opencodereview/rule.json`.
+- **AI review missing after /review** — check the `OPENCODE_GO_API_KEY` secret exists (OpenCode Go key → Settings → Secrets → Actions) and the job didn't skip (the comment must be on a PR, contain `/review`, and not come from a bot). A run that hit its token budget ends `partial` but still publishes its computed findings via the workflow's Publish-partial fallback (job summary + `ai-review` check say so honestly) — a *missing* review with no fallback line means a genuine error, not a budget hit. Rules/tuning per `docs/review-process.md` and `.opencodereview/rule.json`.
 
 ## Worktrees and rebase discipline
 

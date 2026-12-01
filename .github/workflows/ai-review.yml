@@ -3,7 +3,7 @@ name: ai-review
 # OpenCodeReview (alibaba/open-code-review): deterministic file bundling + review agent.
 # Manual trigger: comment "/review" on a PR. Advisory only — never blocks merge.
 # Optional per-run params: /review [effort=low|medium|high] [budget=<n>[k|m]]
-# [model=<ollama-cloud-id>] [think=max|medium|off] [full=true|false] (trusted roles only).
+# [model=<go-model-id>] [think=max|medium|off] [full=true|false] (trusted roles only).
 # Every run attaches a first-class `ai-review` entry to the PR Checks tab via
 # the Checks API (issue_comment runs anchor to main HEAD, so without this bridge
 # the review is invisible where reviewers look), plus a job summary (params,
@@ -94,7 +94,7 @@ jobs:
         uses: actions/github-script@v7
         with:
           script: |
-            // Grammar: /review [effort=low|medium|high] [budget=<n>[k|m]] [model=<ollama-cloud-id>] [think=max|medium|off] [full=true|false]
+            // Grammar: /review [effort=low|medium|high] [budget=<n>[k|m]] [model=<go-model-id>] [think=max|medium|off] [full=true|false]
             // Only the /review line carries params (first line whose first token
             // is /review); all other text is ignored (bare-/review compatible).
             // First occurrence of a key wins; duplicates never override.
@@ -109,7 +109,7 @@ jobs:
               const m = t.match(/^(effort|budget|model|think|full)=(\S+)$/i);
               if (m && params[m[1].toLowerCase()] === undefined) params[m[1].toLowerCase()] = m[2];
             }
-            const usage = 'Usage: /review [effort=low|medium|high] [budget=<n>[k|m]] [model=<ollama-cloud-id>] [think=max|medium|off] [full=true|false]';
+            const usage = 'Usage: /review [effort=low|medium|high] [budget=<n>[k|m]] [model=<go-model-id>] [think=max|medium|off] [full=true|false]';
             const fail = (msg) => { core.setFailed(`::error::${msg}\n${usage}`); };
             // Tokens that look like params but sit outside the /review line are
             // never honored — say so loudly instead of silently running defaults.
@@ -195,8 +195,8 @@ jobs:
                 budgetSource = `auto (${changedLines} lines)`;
               }
             }
-            let model = (params.model || 'deepseek-v4.1-flash:1017').toLowerCase();
-            if (!/^[a-z0-9._:/-]+$/.test(model)) return fail(`Invalid model '${params.model}'. Use an Ollama Cloud model ID (e.g. deepseek-v4.1-flash:1017, glm-5.3-flash).`);
+            let model = (params.model || 'deepseek-v4.1-flash').toLowerCase();
+            if (!/^[a-z0-9._:/-]+$/.test(model)) return fail(`Invalid model '${params.model}'. Use an OpenCode Go model ID (e.g. deepseek-v4.1-flash, glm-5.3-flash).`);
             let think = (params.think || 'max').toLowerCase();
             if (!['max', 'medium', 'off'].includes(think)) return fail(`Invalid think '${params.think}'.`);
             let full = (params.full || 'false').toLowerCase();
@@ -232,11 +232,11 @@ jobs:
         continue-on-error: true
         uses: alibaba/open-code-review@v1.12.9
         with:
-          # Ollama Cloud — OpenAI-compatible endpoint (models.dev: ollama-cloud base URL).
-          llm_url: https://ollama.com/v1
-          llm_auth_token: ${{ secrets.OLLAMA_API_KEY }}
-          # Any Ollama Cloud model ID (endpoint fixed; parse step validates
-          # charset, trusted roles only). CI default is deepseek-v4.1-flash:1017;
+          # OpenCode Go — OpenAI-compatible endpoint. Model IDs are Go catalog IDs (deepseek-v4.1-flash, glm-5.3-flash, ...).
+          llm_url: https://opencode.ai/inference/go/openai/v1
+          llm_auth_token: ${{ secrets.OPENCODE_GO_API_KEY }}
+          # Any OpenCode Go model ID (endpoint fixed; parse step validates
+          # charset, trusted roles only). CI default is deepseek-v4.1-flash;
           # e.g. `/review model=glm-5.3-flash` for the previous default.
           llm_model: ${{ env.REVIEW_MODEL }}
           # openai protocol (explicit; supersedes the required llm_use_anthropic boolean)
@@ -244,17 +244,14 @@ jobs:
           llm_use_anthropic: 'false'
           # Built by the parse step as {"think": <max|medium|off>}; default
           # reproduces today's exact value so bare-/review checkpoints survive.
-          # (think is the only thinking knob Ollama Cloud honors;
-          # reasoning_effort is ignored there.)
+          # (Go accepts the think knob (200 on probe); behavioral effect unverified — treat think=off|medium as accepted-but-unconfirmed.)
           llm_extra_body: ${{ env.EXTRA_BODY }}
           llm_timeout: '600'
           review_task_timeout: '15'
-          # Capped at 4 as rate-limit/contention caution: PR #260 run
-          # 46653865922 showed 9 LLM context-phase timeouts (23-42s header
-          # latencies) under 9-way fan-out vs 2 at 4 — the throughput
-          # hypothesis is disproved. Worst-case spend is still bounded by
-          # the token budget.
-          review_concurrency: '4'
+          # Sized for the Go concurrency cap (20 per model): at the cap for
+          # maximum review parallelism; peak-hour downward adjustments may
+          # 429 individual file tasks (fail-open: they report failed).
+          review_concurrency: '20'
           # Default review effort low (one per-file round).
           # Overridable per-run via `/review effort=medium` or `effort=high`.
           effort: ${{ env.EFFORT }}
