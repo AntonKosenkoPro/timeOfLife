@@ -8,7 +8,7 @@ The signed-out flow is now a linear `NavigationStack`:
 WelcomeView  --(Continue with Email)-->  EmailEntryView  --(email sent)-->  OtpEntryView
 ```
 
-`Sign in with Apple` is the primary action on `WelcomeView` and handles sign-up/sign-in in one step. The email/OTP path is a deliberate secondary option. Below both sits **Continue without an account** with the note that an account is only needed to sync across devices — the account is optional, sync-only. When any auth path succeeds, `SessionStore` flips to `.signedIn`; direct sign-ins activate `SyncController` on the account shell, while sign-ins from a guest run the adoption handoff before the account shell mounts. The auth flow renders full-screen at launch only when there is no signed-in session and no guest dataset. Enable sync reuses the same auth screens on a sheet-local stack inside Profile (never the app-level stack).
+`Sign in with Apple` and `Continue with Email` are equal-weight choices on `WelcomeView` — same button size and emphasis, Apple first in order then email, handling sign-up/sign-in in one step each. Below both sits **Continue without an account** with the note that an account is only needed to sync across devices — the account is optional, sync-only. When any auth path succeeds, `SessionStore` flips to `.signedIn`; direct sign-ins activate `SyncController` on the account shell, while sign-ins from a guest run the adoption handoff before the account shell mounts. The auth flow renders full-screen at launch only when there is no signed-in session and no guest dataset. Enable sync reuses the same auth screens on a sheet-local stack inside Profile (never the app-level stack).
 
 Protected API requests refresh an expired access token once. If the refresh token is
 invalid or reused, the client locks to this auth gate with all local account files
@@ -40,8 +40,7 @@ Background: `Theme.backgroundPrimary`.
 Pinned bottom action bar via `.safeAreaInset(edge: .bottom)` → `MeasuredBottomBar`:
 
 - `AppleSignInButton` — full width, height `54 pt`, dynamic style (`black` light / `white` dark). `accessibilityIdentifier("WelcomeSignInWithAppleButton")`
-- `Spacer().frame(height: Theme.spacingSmall)`
-- Plain `Button(L10n.welcomeContinueWithEmail)` — `.subheadline`, `Theme.accentPrimary`, `accessibilityIdentifier("WelcomeContinueWithEmailButton")`
+- `PrimaryButton(title: L10n.welcomeContinueWithEmail)` — same full-width 54 pt filled geometry and emphasis as the Apple button, Apple first then email, in the same `VStack(spacing: Theme.spacingSmall)` rhythm; `Theme.accentPrimary` fill, `Theme.textOnAccent` label, `WelcomeContinueWithEmailButton`
 - Sync-optional note: `Text(L10n.welcomeSyncOptionalNote)` — `.footnote`, `Theme.textSecondary`, centered
 - Plain `Button(L10n.welcomeGuestAction)` — `.subheadline`, `Theme.accentPrimary`, always enabled (works offline), `accessibilityIdentifier("WelcomeContinueAsGuestButton")`
 
@@ -58,7 +57,7 @@ Pinned bottom action bar via `.safeAreaInset(edge: .bottom)` → `MeasuredBottom
 - [ ] All colors use `Theme.*` tokens.
 - [ ] All strings use `L10n.*` keys.
 - [ ] Apple button uses the native control and dynamic light/dark style.
-- [ ] Continue-with-email button has `WelcomeContinueWithEmailButton`.
+- [ ] Continue-with-email button is the equal-weight `PrimaryButton` with `WelcomeContinueWithEmailButton`, ordered after Apple and before guest.
 - [ ] Guest button has `WelcomeContinueAsGuestButton`; sync-optional note uses `welcome.syncOptionalNote`.
 - [ ] Screen previews exist for light/dark and EN/RU.
 - [ ] SwiftLint passes with zero findings.
@@ -71,7 +70,7 @@ Pinned bottom action bar via `.safeAreaInset(edge: .bottom)` → `MeasuredBottom
 
 ### Layout
 
-`NavigationStack` (sheet-local) → scrollable `VStack`: enrollment message (`L10n.syncEnrollmentMessage`, body/secondary, centered), `AppleSignInButton`, plain email button (`L10n.welcomeContinueWithEmail`, `EnableSyncContinueWithEmailButton`), error banner (`EnableSyncErrorBanner`). Navigation title `L10n.syncEnrollmentTitle`, toolbar Cancel (`L10n.syncEnrollmentCancel`, `EnableSyncCancelButton`). Sign-in auto-dismisses via `SessionStore` change; the gate's adoption overlay takes over.
+`NavigationStack` (sheet-local) → scrollable `VStack`: enrollment message (`L10n.syncEnrollmentMessage`, body/secondary, centered), `AppleSignInButton`, equal-weight email `PrimaryButton` (`L10n.welcomeContinueWithEmail`, `EnableSyncContinueWithEmailButton`), error banner (`EnableSyncErrorBanner`). Navigation title `L10n.syncEnrollmentTitle`, toolbar Cancel (`L10n.syncEnrollmentCancel`, `EnableSyncCancelButton`). Sign-in auto-dismisses via `SessionStore` change; the gate's adoption overlay takes over.
 
 ### Behaviors
 

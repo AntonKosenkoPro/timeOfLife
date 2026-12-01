@@ -85,17 +85,17 @@ struct EnableSyncSheet: View {
                 .disabled(isOffline || welcomeVM.isLoading)
                 .opacity(isOffline || welcomeVM.isLoading ? 0.6 : 1)
 
-                Button {
+                // Same equal-weight pairing as Welcome: Apple first, email
+                // second, identical 54 pt filled geometry.
+                PrimaryButton(
+                    title: L10n.welcomeContinueWithEmail.text,
+                    icon: nil,
+                    isLoading: false,
+                    isDisabled: welcomeVM.isLoading,
+                    accessibilityId: "EnableSyncContinueWithEmailButton"
+                ) {
                     sheetNavigation.push(.emailEntry)
-                } label: {
-                    Text(L10n.welcomeContinueWithEmail.text)
-                        .font(.subheadline)
-                        .foregroundStyle(Theme.accentPrimary)
-                        .frame(maxWidth: .infinity)
-                        .frame(minHeight: Theme.minTapArea)
                 }
-                .disabled(welcomeVM.isLoading)
-                .accessibilityIdentifier("EnableSyncContinueWithEmailButton")
 
                 if let message = welcomeVM.errorMessage {
                     ErrorBanner(
