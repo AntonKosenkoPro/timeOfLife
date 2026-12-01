@@ -273,6 +273,26 @@ struct PlannerViewModelTests {
         #expect(try await store.outboxRowCount() == outboxBefore)
     }
 
+    @Test("bulk delete surfaces a persistence failure and still reconciles")
+    func bulkDeleteFailureReconciles() async throws {
+        let (vm, store) = await makeContext()
+        await vm.loadIfNeeded()
+        vm.draft = "A"
+        await vm.submit()
+        vm.draft = "B"
+        await vm.submit()
+        #expect(vm.snapshot.tasks.count == 2)
+        // Break the undo buffer so the delete transaction cannot persist.
+        try await store.queue.write { db in
+            try db.execute(sql: "DROP TABLE undo_buffer")
+        }
+        await vm.delete(ids: vm.snapshot.tasks.map(\.id))
+        #expect(vm.errorMessage == L10n.errorLocalPersistence.text)
+        // Nothing was removed and the snapshot reconciled (no ghost rows).
+        #expect(try await store.plannerTasks().count == 2)
+        #expect(vm.snapshot.tasks.count == 2)
+    }
+
     // MARK: - One-tap Start
 
     @Test("start uses the task categories when present, else Recents fallback")

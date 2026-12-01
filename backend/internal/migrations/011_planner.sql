@@ -17,7 +17,7 @@ CREATE TABLE IF NOT EXISTS planner_tasks (
     name TEXT NOT NULL DEFAULT '',
     position_key TEXT NOT NULL DEFAULT '500000',
     completed_on DATE,
-    revision BIGINT NOT NULL DEFAULT 0,
+    revision BIGINT NOT NULL CHECK (revision > 0),
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     deleted BOOLEAN NOT NULL DEFAULT false,
@@ -49,6 +49,7 @@ CREATE TABLE IF NOT EXISTS planner_receipts (
     accepted_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     PRIMARY KEY (user_id, operation_id)
 );
-
-CREATE INDEX IF NOT EXISTS idx_planner_receipts_user_task
-    ON planner_receipts(user_id, task_id);
+-- No secondary index: the only reads are the deduplication probe on the
+-- primary key (user_id, operation_id) and the account purge by user_id
+-- (covered by the primary-key prefix), so a (user_id, task_id) index would
+-- be pure write amplification on this insert-per-mutation table.

@@ -25,7 +25,7 @@ func scanPlannerTask(sc rowScanner, userID string) (PlannerTask, error) {
 		updatedAt   string
 		deleted     int64
 	)
-	if err := sc.Scan(&t.ID, &t.Name, &t.PositionKey, &completedOn, &categories, &t.Notes, &t.Revision, &createdAt, &updatedAt, &deleted); err != nil {
+	if err := sc.Scan(&t.ID, &t.Name, &t.PositionKey, &completedOn, &categories, &notes, &t.Revision, &createdAt, &updatedAt, &deleted); err != nil {
 		return PlannerTask{}, err
 	}
 	t.UserID = userID
@@ -183,7 +183,7 @@ func (s *SQLiteStore) ApplyPlannerOperation(ctx context.Context, userID string, 
 					return PlannerTask{}, false, rerr
 				}
 				if raced.Deleted {
-					return existing, false, fmt.Errorf("planner create: %w", ErrPlannerGone)
+					return raced, false, fmt.Errorf("planner create: %w", ErrPlannerGone)
 				}
 				return raced, false, fmt.Errorf("planner create: %w", ErrPlannerConflict)
 			}

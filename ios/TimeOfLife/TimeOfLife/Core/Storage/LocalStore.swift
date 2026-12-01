@@ -352,12 +352,16 @@ actor LocalStore {
     /// the shipped v3 definitions exactly. A present-but-incompatible
     /// table is rebuilt: no reachable writer could have stored rows the
     /// current code can read (every write references `position_key`), so
-    /// nothing readable is lost and the relay feed re-pulls planner state
-    /// on the next sync.
+    /// nothing readable is lost — and the planner feed cursor below is
+    /// reset, so the relay re-pulls planner state on the next sync.
+    /// Additive convergence keeps rows and resets the cursor too: existing
+    /// rows carry empty `category_ids`/`notes` defaults the cursor would
+    /// otherwise never replay past.
     private static func healPlannerSchema(in queue: DatabaseQueue) throws {
         let expectedColumns = ["id", "name", "position_key", "completed_on", "created_at", "updated_at"]
         try queue.write { db in
             let existing = try String.fetchAll(db, sql: "SELECT name FROM pragma_table_info('planner_tasks')")
+            var shapeChanged = false
             if !Set(expectedColumns).isSubset(of: Set(existing)) {
                 try db.execute(sql: "DROP TABLE IF EXISTS planner_tasks")
                 try db.execute(sql: "DROP INDEX IF EXISTS index_planner_tasks_on_position")
@@ -375,20 +379,41 @@ actor LocalStore {
                     CREATE INDEX index_planner_tasks_on_position
                     ON planner_tasks (position_key, id)
                     """)
+                shapeChanged = true
             } else {
                 // Additive columns converge in place (no rebuild, no data
-                // loss — the feed re-converges tagged/annotated rows on the
-                // next sync):
+                // loss — the cursor reset below replays the authoritative
+                // tagged/annotated rows on the next sync):
                 if !existing.contains("category_ids") {
                     // §14 additive column: existing rows keep their tasks and
                     // converge to the empty set.
                     try db.execute(sql: "ALTER TABLE planner_tasks ADD COLUMN category_ids TEXT NOT NULL DEFAULT ''")
+                    shapeChanged = true
                 }
                 if !existing.contains("notes") {
                     // §15 additive column: existing rows keep their tasks and
                     // converge to empty notes.
                     try db.execute(sql: "ALTER TABLE planner_tasks ADD COLUMN notes TEXT NOT NULL DEFAULT ''")
+                    shapeChanged = true
                 }
+                // The read path orders by (position_key, id): a field file
+                // that already carries every column but lost the index (same
+                // intermediate-build class this heal targets) converges it
+                // here. Index-only convergence never resets the cursor.
+                try db.execute(sql: """
+                    CREATE INDEX IF NOT EXISTS index_planner_tasks_on_position
+                    ON planner_tasks (position_key, id)
+                    """)
+            }
+            if shapeChanged {
+                // The planner shape (and therefore its local rows) changed:
+                // replay the whole feed instead of resuming past changes
+                // this file never applied. Without this, a rebuilt table
+                // stays permanently empty (the cursor sits past the relay's
+                // revisions) and additive defaults never converge.
+                // (`planner` is LocalStorePlannerSync.plannerCursorResource;
+                // inlined so this file-scope heal needs no extra visibility.)
+                try db.execute(sql: "DELETE FROM sync_state WHERE resource = 'planner'")
             }
             let syncColumns = try String.fetchAll(db, sql: "SELECT name FROM pragma_table_info('sync_state')")
             if !syncColumns.contains("cursor_revision") {
@@ -468,7 +493,12 @@ actor LocalStore {
     /// file is opened. This is the single guard point: an unbound store
     /// (signed out) can never touch a database file, and a suspended store
     /// fails fast with `suspended` instead of acquiring a lock that iOS
-    /// would kill the process for holding (0xdead10cc).
+    /// would kill the process for holding (0xdead10cc). Same-file access
+    /// is not required of same-type extensions: `LocalStorePlanner*.swift`
+    /// reach the queue through this accessor (Swift has no narrower
+    /// cross-file visibility), so they are part of the chokepoint — every
+    /// mutation still commits its outbox row in the same transaction — and
+    /// no other type may touch it.
     var queue: DatabaseQueue {
         get throws {
             guard let dbQueue else { throw LocalStoreError.notBound }

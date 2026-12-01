@@ -850,8 +850,18 @@ func TestSpec_PlannerContractDocumented(t *testing.T) {
 	if !ok {
 		t.Fatal("expected PlannerIntent schema")
 	}
-	if len(intent.Enum) != 8 {
-		t.Errorf("PlannerIntent must declare the 8 field-specific intents, got %v", intent.Enum)
+	wantIntents := map[string]bool{
+		"create": true, "rename": true, "move": true, "complete": true,
+		"reopen": true, "delete": true, "retag": true, "notes": true,
+	}
+	if len(intent.Enum) != len(wantIntents) {
+		t.Errorf("PlannerIntent must declare %d field-specific intents, got %v", len(wantIntents), intent.Enum)
+	}
+	for _, v := range intent.Enum {
+		name, ok := v.(string)
+		if !ok || !wantIntents[name] {
+			t.Errorf("unexpected PlannerIntent enum entry %v", v)
+		}
 	}
 
 	req, ok := s.Components.Schemas["PlannerOperationRequest"]
@@ -882,9 +892,19 @@ func TestSpec_PlannerContractDocumented(t *testing.T) {
 	if !ok {
 		t.Fatal("expected PlannerTask schema")
 	}
-	for _, field := range []string{"id", "name", "position_key", "category_ids", "notes", "revision", "updated_at", "deleted"} {
+	for _, field := range []string{"id", "name", "position_key", "completed_on", "category_ids", "notes", "revision", "created_at", "updated_at", "deleted"} {
 		if _, ok := task.Properties[field]; !ok {
 			t.Errorf("PlannerTask must document %q", field)
+		}
+		required := false
+		for _, r := range task.Required {
+			if name, ok := r.(string); ok && name == field {
+				required = true
+				break
+			}
+		}
+		if !required {
+			t.Errorf("PlannerTask must require %q (the relay always emits it)", field)
 		}
 	}
 	notesProp, ok := task.Properties["notes"]

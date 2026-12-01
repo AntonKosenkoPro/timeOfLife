@@ -183,7 +183,11 @@ func midpointPlannerKey(before, after string) (string, error) {
 		return formatPlannerKey(new(big.Int).Rsh(sum, 1), scale), nil
 	}
 	// Odd sum: one more decimal digit (5 * sum is always even).
-	return formatPlannerKey(new(big.Int).Mul(sum, big.NewInt(5)), scale+1), nil
+	mid := formatPlannerKey(new(big.Int).Mul(sum, big.NewInt(5)), scale+1)
+	if !ValidatePositionKey(mid) {
+		return "", fmt.Errorf("planner midpoint: no canonical key between %q and %q", before, after)
+	}
+	return mid, nil
 }
 
 // incrementPlannerKey returns intPart(before)+1 for an append after the last

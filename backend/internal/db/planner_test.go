@@ -55,6 +55,59 @@ func TestPlanner_ValidatePositionKey(t *testing.T) {
 	}
 }
 
+func TestPlanner_MidpointBeyondMaxFractionErrors(t *testing.T) {
+	// Two adjacent keys at the 32-digit fraction limit: their exact
+	// midpoint needs a 33-digit fraction (a 40-char key), which is not
+	// canonical. The allocator must fail loudly instead of returning a
+	// key ValidatePositionKey rejects.
+	before := "500000." + strings.Repeat("0", 31) + "1"
+	after := "500000." + strings.Repeat("0", 31) + "2"
+	if !ValidatePositionKey(before) || !ValidatePositionKey(after) {
+		t.Fatalf("fixture keys must be valid: %q %q", before, after)
+	}
+	if mid, err := midpointPlannerKey(before, after); err == nil {
+		t.Fatalf("expected error, got midpoint %q (valid=%v)", mid, ValidatePositionKey(mid))
+	}
+}
+
+func TestPlanner_ScanNullNotesDefaultsEmpty(t *testing.T) {
+	store := setupTestStore(t)
+	ctx := context.Background()
+	uid := plannerUser(t, store, "planner-nullnotes@example.com")
+	taskID := uuidV7()
+	// Recreate the table with a nullable notes column to reproduce a
+	// pre-013 row, then store NULLs through raw SQL.
+	if _, err := store.db.Exec(`ALTER TABLE planner_tasks RENAME TO planner_tasks_migrated`); err != nil {
+		t.Fatalf("rename: %v", err)
+	}
+	if _, err := store.db.Exec(`CREATE TABLE planner_tasks (
+		user_id TEXT NOT NULL, id TEXT NOT NULL, name TEXT NOT NULL,
+		position_key TEXT NOT NULL DEFAULT '500000', completed_on DATE,
+		category_ids TEXT, notes TEXT, revision BIGINT NOT NULL,
+		created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
+		deleted BOOLEAN NOT NULL DEFAULT false,
+		PRIMARY KEY (user_id, id)
+	)`); err != nil {
+		t.Fatalf("recreate: %v", err)
+	}
+	if _, err := store.db.Exec(`INSERT INTO planner_tasks
+		(user_id, id, name, position_key, completed_on, category_ids, notes, revision, created_at, updated_at, deleted)
+		VALUES (?, ?, 'Read', '500000', NULL, NULL, NULL, 1, '2026-11-25 10:00:00', '2026-11-25 10:00:00', 0)`,
+		uid, taskID); err != nil {
+		t.Fatalf("insert: %v", err)
+	}
+	task, err := sqliteGetPlannerTask(ctx, store.db, uid, taskID)
+	if err != nil {
+		t.Fatalf("scan NULL-notes row: %v", err)
+	}
+	if task.Notes != "" {
+		t.Fatalf("expected empty notes, got %q", task.Notes)
+	}
+	if len(task.CategoryIDs) != 0 {
+		t.Fatalf("expected empty categories, got %v", task.CategoryIDs)
+	}
+}
+
 func plannerUser(t *testing.T, store *SQLiteStore, email string) string {
 	t.Helper()
 	u, err := store.UpsertUser(context.Background(), email)

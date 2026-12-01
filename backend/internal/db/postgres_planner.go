@@ -169,13 +169,19 @@ func (s *PostgresStore) ApplyPlannerOperation(ctx context.Context, userID string
 			if pgIsUniqueViolation(err) {
 				// A concurrent create won the race after our receipt
 				// succeeded: the winner carries a different operation id
-				// (same id would have hit the receipt first).
-				raced, rerr := s.pgGetPlannerTask(ctx, tx, userID, op.TaskID)
+				// (same id would have hit the receipt first). The failed
+				// statement aborted this transaction, so the winner must be
+				// read through the pool after rolling back (the receipt-race
+				// branch above does the same).
+				if rbErr := tx.Rollback(ctx); rbErr != nil {
+					return PlannerTask{}, false, fmt.Errorf("planner race rollback: %w", rbErr)
+				}
+				raced, rerr := s.pgGetPlannerTask(ctx, s.pool, userID, op.TaskID)
 				if rerr != nil {
 					return PlannerTask{}, false, rerr
 				}
 				if raced.Deleted {
-					return existing, false, fmt.Errorf("planner create: %w", ErrPlannerGone)
+					return raced, false, fmt.Errorf("planner create: %w", ErrPlannerGone)
 				}
 				return raced, false, fmt.Errorf("planner create: %w", ErrPlannerConflict)
 			}

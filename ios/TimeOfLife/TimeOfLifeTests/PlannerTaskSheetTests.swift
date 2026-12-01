@@ -271,6 +271,24 @@ struct PlannerTaskSheetTests {
         #expect(vm.sheetNameRecents.map(\.text) == ["Gym"])
     }
 
+    @Test("sheet delete reports a persistence failure without closing")
+    func sheetDeleteFailureKeepsSheetOpen() async throws {
+        let (vm, store, _) = await makeContext()
+        await vm.loadIfNeeded()
+        vm.draft = "A"
+        await vm.submit()
+        let task = try #require(vm.snapshot.tasks.first)
+        // Break the undo buffer so the delete transaction cannot persist.
+        try await store.queue.write { db in
+            try db.execute(sql: "DROP TABLE undo_buffer")
+        }
+        vm.beginEdit(task)
+        #expect(await vm.attemptDeleteEditingTask() == false)
+        #expect(vm.editingTask != nil)
+        #expect(vm.errorMessage == L10n.errorLocalPersistence.text)
+        #expect(try await store.plannerTask(id: task.id) != nil)
+    }
+
     // MARK: - Helpers
 
     private func makeContext(

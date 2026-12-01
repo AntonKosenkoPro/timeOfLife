@@ -152,6 +152,12 @@ final class PlannerViewModel: ObservableObject {
     /// Sheet-create reentrancy guard (§30.2): a second Save while the
     /// first create is pending returns without writing.
     private var createInFlight = false
+    /// Sheet-edit reentrancy guard (§30.2, saveSheet precedent): like the
+    /// composer submit and the sheet create, a second Save while the first
+    /// save round-trip is pending returns without writing — otherwise two
+    /// racing saves would double the Live Activity refresh, the converged
+    /// draft post, and the invalidate/load pair.
+    private var saveInFlight = false
 
     init(store: LocalStore, undoBuffer: UndoBufferStore, timer: TimerService, notifications: NotificationCenter = .default, playHaptic: ((PlannerHaptic) -> Void)? = nil) {
         self.store = store
@@ -182,7 +188,11 @@ final class PlannerViewModel: ObservableObject {
         let task = Task<Void, Never> { await load() }
         inFlightLoad = task
         await task.value
-        inFlightLoad = nil
+        // Deliberately NOT cleared (TrackViewModel/HistoryViewModel
+        // precedent): resumption order after `value` is unspecified, and
+        // nulling here can discard a NEWER in-flight load installed by
+        // another waiter's mid-load resumption — breaking the single-load
+        // invariant. Awaiting a completed task's value is harmless.
     }
 
     /// Marks the snapshot stale (tab-return, foreground return, sync exit,
@@ -579,6 +589,10 @@ final class PlannerViewModel: ObservableObject {
     /// whether the sheet closed.
     func saveSheet() async -> Bool {
         if isCreatingTask { return await createSheetTask() }
+        // Single-flight (§30.2): set before the first await.
+        guard !saveInFlight else { return false }
+        saveInFlight = true
+        defer { saveInFlight = false }
         guard let task = editingTask else { return false }
         let trimmed = ActivityName.normalized(sheetName)
         guard case .valid = ActivityName.validate(trimmed) else { return false }
@@ -604,8 +618,12 @@ final class PlannerViewModel: ObservableObject {
             // chips from the new set (mid-run retag refreshes chips in
             // place) and tell Track to reload, converging its in-memory
             // snapshot (tags, notes editor baseline) with no navigation.
-            // The ticker and the locked name are untouched.
-            if let draft = try await store.timerDraft(),
+            // The ticker and the locked name are untouched. Post-commit
+            // convergence reads with `try?`: the save above already
+            // committed, so a read failure here must never report the
+            // save as failed (the pre-fix `try` kept the sheet open on a
+            // committed save with a stale snapshot and a no-op retry).
+            if let draft = try? await store.timerDraft(),
                draft.plannerTaskID == task.id {
                 if let startedAt = draft.startedAt {
                     await timer.refreshLiveActivity(
@@ -718,10 +736,18 @@ final class PlannerViewModel: ObservableObject {
             // The store refuses the running task in the same transaction
             // (a Start raced the sheet open after the guard above read
             // stale): the same red error + reject haptic, sheet stays open.
-            if try await store.deletePlannerTaskUndoable(id: editing.id, refuseActive: true) == .blocked {
+            // LogTimeViewModel.deleteConfirmed precedent: every outcome is
+            // handled — `.failure` is a persistence error, never success.
+            switch try await store.deletePlannerTaskUndoable(id: editing.id, refuseActive: true) {
+            case .blocked:
                 deleteBlockedMessage = L10n.plannerDeleteRunning.text
                 playHaptic(.reject)
                 return false
+            case .failure:
+                errorMessage = L10n.errorLocalPersistence.text
+                return false
+            case .deleted, .missing:
+                break
             }
             editingTask = nil
             errorMessage = nil
@@ -852,16 +878,21 @@ final class PlannerViewModel: ObservableObject {
 
     /// Deletes tasks by stable id (delete-all): input order is preserved
     /// (stable dedup, never a `Set` loop — undo recency follows the input).
-    /// A refusal or miss deletes nothing for that row; the snapshot
-    /// reloads once at the end.
+    /// A refusal or miss deletes nothing for that row; a persistence
+    /// failure stops the batch with the error set. The snapshot always
+    /// reloads once at the end, so rows deleted earlier in the batch never
+    /// linger visibly while the store already removed them.
     func delete(ids: [String]) async {
         var seen = Set<String>()
         for id in ids where seen.insert(id).inserted {
             do {
-                _ = try await store.deletePlannerTaskUndoable(id: id, refuseActive: true)
+                if try await store.deletePlannerTaskUndoable(id: id, refuseActive: true) == .failure {
+                    errorMessage = L10n.errorLocalPersistence.text
+                    break
+                }
             } catch {
                 errorMessage = L10n.text(in: .default, code: "error.unknown")
-                return
+                break
             }
         }
         invalidate()

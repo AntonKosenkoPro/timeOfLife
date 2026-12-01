@@ -16,7 +16,9 @@ import SwiftUI
 extension AppContainer {
     /// Seed diagnostics (Console): DEBUG-only fixture, never ships with the
     /// Release graph. Same `os.Logger` pattern as `SyncController`.
-    private static let seedLogger = Logger(subsystem: "com.antonkosenko.timeoflifeapp", category: "uitest")
+    /// `nonisolated` so the synchronous planner seeds (detached tasks)
+    /// can log without hopping back to the main actor.
+    nonisolated private static let seedLogger = Logger(subsystem: "com.antonkosenko.timeoflifeapp", category: "uitest")
 
     /// Builds the deterministic UI-testing graph and seeds it to `screen`.
     static func uiTesting(screen: String) -> AppContainer {
@@ -260,6 +262,29 @@ extension AppContainer {
         Task { await seedHistorySearchEntries(into: localStore) }
     }
 
+    /// Runs a planner seed body to completion before returning: the
+    /// §12/§15/§24 probes assert seeded counts from the first paint, so the
+    /// rows must commit before `RootView`'s launch preload reads them — a
+    /// fire-and-forget seed races that read and flakes nondeterministically
+    /// when it loses (the mounted view adopts the pre-seed snapshot and
+    /// nothing reloads it). A detached task (never main-actor-inherited —
+    /// this type is `@MainActor`) plus a bounded wait: a wedged store
+    /// degrades to empty after the timeout and the probe fails loudly on
+    /// the wrong counts instead of hanging launch.
+    private static func runPlannerSeedSync(
+        store: LocalStore,
+        _ body: @Sendable @escaping (LocalStore) async -> Void
+    ) {
+        let done = DispatchSemaphore(value: 0)
+        Task.detached {
+            await body(store)
+            done.signal()
+        }
+        if done.wait(timeout: .now() + 10) == .timedOut {
+            seedLogger.error("UITest seed: planner seed timed out; continuing unseeded")
+        }
+    }
+
     /// Two open tasks plus one completed today for the `"plannerWarm"`
     /// screen (day-planner §12 probe): the Today projection carries actual
     /// counts ("1 of 3") from the first paint. Same degrade-to-empty
@@ -267,14 +292,14 @@ extension AppContainer {
     /// the probe fails loudly on the wrong counts instead of guessing.
     private static func seedPlannerWarmIfNeeded(screen: String, localStore: LocalStore) {
         guard screen == "plannerWarm" else { return }
-        Task {
+        runPlannerSeedSync(store: localStore) { store in
             do {
                 for (id, name, key) in [
                     ("uitest-warm-alpha", "Warm Alpha", "500000"),
                     ("uitest-warm-beta", "Warm Beta", "500001"),
                     ("uitest-warm-gamma", "Warm Gamma", "500002"),
                 ] as [(String, String, String)] {
-                    let result = try await localStore.createPlannerTask(
+                    let result = try await store.createPlannerTask(
                         id: id, name: name, positionKey: key,
                         operationID: UUID().uuidString
                     )
@@ -283,7 +308,7 @@ extension AppContainer {
                         return
                     }
                 }
-                let completed = try await localStore.completePlannerTask(
+                let completed = try await store.completePlannerTask(
                     id: "uitest-warm-gamma", completedOn: PlannerCivilDate.today(),
                     operationID: UUID().uuidString
                 )
@@ -304,11 +329,13 @@ extension AppContainer {
     /// fails loudly on the wrong counts instead of guessing.
     private static func seedPlannerLongIfNeeded(screen: String, localStore: LocalStore) {
         guard screen == "plannerLong" else { return }
-        Task {
+        // Synchronous (runPlannerSeedSync rationale): the §24 probe
+        // counts rows from the first paint.
+        runPlannerSeedSync(store: localStore) { store in
             do {
                 for i in 1...15 {
                     let name = String(format: "Long %02d", i)
-                    let result = try await localStore.createPlannerTask(
+                    let result = try await store.createPlannerTask(
                         id: "uitest-long-\(i)", name: name,
                         positionKey: String(format: "61%04d", i),
                         operationID: UUID().uuidString
@@ -332,15 +359,18 @@ extension AppContainer {
     /// degrade-to-probe-failure policy as the other seeds.
     private static func seedPlannerNotesIfNeeded(screen: String, localStore: LocalStore) {
         guard screen == "plannerNotes" else { return }
-        Task {
+        // Synchronous (runPlannerSeedSync rationale): the §15 probe
+        // addresses the seeded chip by identifier from the first paint.
+        runPlannerSeedSync(store: localStore) { store in
             do {
-                let workID: String
-                if let existing = try await localStore.category(named: "Desk Work") {
-                    workID = existing.id
-                } else {
-                    workID = "uitest-note-work"
+                // The category id is fixed so the probe can address its
+                // Track chip by identifier: resolve (or create) the
+                // deterministic id instead of adopting whatever pre-existing
+                // "Desk Work" row a reused store carries.
+                let workID = "uitest-note-work"
+                if try await store.category(id: workID) == nil {
                     do {
-                        try await localStore.createCategory(Category(
+                        try await store.createCategory(Category(
                             id: workID, name: "Desk Work", icon: "briefcase"
                         ))
                     } catch {
@@ -352,7 +382,7 @@ extension AppContainer {
                     ("uitest-note-alpha", "Note Alpha", "500000"),
                     ("uitest-note-beta", "Note Beta", "500001"),
                 ] as [(String, String, String)] {
-                    let result = try await localStore.createPlannerTask(
+                    let result = try await store.createPlannerTask(
                         id: id, name: name, positionKey: key,
                         operationID: UUID().uuidString
                     )
@@ -361,14 +391,14 @@ extension AppContainer {
                         return
                     }
                 }
-                guard case .saved = try await localStore.retagPlannerTask(
+                guard case .saved = try await store.retagPlannerTask(
                     id: "uitest-note-alpha", categoryIDs: [workID],
                     operationID: UUID().uuidString
                 ) else {
                     seedLogger.error("UITest seed: plannerNotes retag failed")
                     return
                 }
-                guard case .saved = try await localStore.setPlannerTaskNotes(
+                guard case .saved = try await store.setPlannerTaskNotes(
                     id: "uitest-note-alpha", notes: "seeded note",
                     operationID: UUID().uuidString
                 ) else {

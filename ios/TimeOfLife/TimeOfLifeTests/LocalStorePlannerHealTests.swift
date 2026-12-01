@@ -98,6 +98,66 @@ struct LocalStorePlannerHealTests {
         }
     }
 
+    /// The rebuild heal resets the planner feed cursor: a stale-shape file
+    /// that already pulled past the relay's revisions would otherwise stay
+    /// permanently empty (the incremental feed only returns revisions past
+    /// the cursor, so it never resends them).
+    @Test("rebuild heal resets the planner feed cursor")
+    func rebuildHealResetsPlannerCursor() async throws {
+        let url = temporaryAccountURL(userID: "field-cursor-rebuild")
+        do {
+            let seed = try LocalStore(url: url, userID: "field-cursor-rebuild")
+            try await seed.applyPlannerPage(changes: [], cursor: 5)
+        }
+        try #require(try v3Recorded(at: url), "sim must keep the v3 record so migrate is a no-op")
+        // Simulate the field condition: the table predates the readable
+        // shape while the cursor already advanced past relay revisions.
+        try reshufflePlannerTableToIntermediateShape(at: url)
+        // Reopen through the production seam: the table rebuilds and the
+        // cursor replays from zero.
+        let reopened = try LocalStore(url: url, userID: "field-cursor-rebuild")
+        #expect(try await reopened.plannerRevisionCursor() == 0)
+        #expect(try await reopened.plannerTasks().isEmpty)
+    }
+
+    /// The additive heal resets the planner feed cursor too: existing rows
+    /// keep empty `category_ids`/`notes` defaults the cursor would otherwise
+    /// never replay past.
+    @Test("additive heal resets the planner feed cursor")
+    func additiveHealResetsPlannerCursor() async throws {
+        let url = temporaryAccountURL(userID: "field-cursor-additive")
+        do {
+            let seed = try LocalStore(url: url, userID: "field-cursor-additive")
+            let created = try await seed.createPlannerTask(
+                id: "t1", name: "Read", positionKey: "500000", operationID: "op1"
+            )
+            guard case .saved = created else {
+                Issue.record("seed create failed: \(created)")
+                return
+            }
+            try await seed.applyPlannerPage(changes: [], cursor: 5)
+        }
+        try dropPlannerCategoryColumn(at: url)
+        // Reopen: the column converges in place, the row survives, and the
+        // cursor replays from zero so the relay re-sends authoritative rows.
+        let reopened = try LocalStore(url: url, userID: "field-cursor-additive")
+        #expect(try await reopened.plannerRevisionCursor() == 0)
+        #expect((try await reopened.plannerTask(id: "t1")?.categoryIDs ?? ["x"]).isEmpty)
+    }
+
+    /// A healthy reopen never touches the cursor: without a shape change
+    /// every launch would force a full re-pull.
+    @Test("healthy reopen preserves the planner feed cursor")
+    func healthyReopenPreservesPlannerCursor() async throws {
+        let url = temporaryAccountURL(userID: "field-cursor-healthy")
+        do {
+            let seed = try LocalStore(url: url, userID: "field-cursor-healthy")
+            try await seed.applyPlannerPage(changes: [], cursor: 5)
+        }
+        let reopened = try LocalStore(url: url, userID: "field-cursor-healthy")
+        #expect(try await reopened.plannerRevisionCursor() == 5)
+    }
+
     /// Replaces `planner_tasks` with an intermediate-build shape (recorded
     /// v3, table present but missing the columns current code reads).
     private func reshufflePlannerTableToIntermediateShape(at url: URL) throws {

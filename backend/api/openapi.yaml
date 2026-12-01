@@ -1423,9 +1423,11 @@ paths:
         (Today day-planner). The relay serializes acceptance per account,
         assigns a commit-ordered `revision` to every accepted operation, and
         deduplicates on the immutable client `operation_id`: replaying an
-        accepted `operation_id` returns the stored result (HTTP 200 with the
-        same `revision`) without applying anything twice, so a lost response
-        is safe to retry verbatim.
+        accepted `operation_id` re-reads the task and returns its CURRENT
+        state and CURRENT `revision` (HTTP 200, no new revision) without
+        applying anything twice, so a lost response is safe to retry
+        verbatim — but never treat the replay body as the snapshot of the
+        original acceptance, it may already reflect later operations.
 
         Intents are field-specific: `create` sets the initial name,
         position, and optional categories and notes; `rename` sets only the
@@ -1486,7 +1488,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/PlannerTask"
         "200":
-          description: Idempotent replay — this operation_id was already accepted; the stored task state and its original revision are returned unchanged.
+          description: Idempotent replay — this operation_id was already accepted; the task's current state and current revision are returned without applying anything twice or assigning a new revision.
           content:
             application/json:
               schema:
@@ -1550,7 +1552,11 @@ paths:
       summary: List planner changes in revision order
       description: |
         Returns the authenticated user's planner changes — creations, field
-        updates, and deletion markers — ordered by `revision` ascending. The
+        updates, and deletion markers — ordered by `revision` ascending. Each
+        page carries ONE latest-state entry per task (the `PlannerTask`
+        shape): a task mutated several times inside the window appears once,
+        at its latest state and revision — never as a per-operation log, so
+        consumers must not reconstruct per-operation history from it. The
         response fixes a committed upper watermark (`watermark_revision`)
         at query time: only changes with `revision` strictly greater than
         `after_revision` and at most the watermark are returned, so a pull
@@ -2050,7 +2056,9 @@ components:
             Exact-decimal order key (zero-padded 6-digit integer, optional
             fraction of up to 32 digits with no trailing zeros, at most 39
             chars); required for `create`/`move`, ignored otherwise.
-            Surrounding whitespace is trimmed. Display order is
+            Surrounding whitespace is trimmed before validation (the pattern
+            below constrains the trimmed value, so a pattern-only client
+            validator must trim first). Display order is
             `(position_key, id)` byte-wise. Shared fixtures: empty → `500000`;
             append after `500000` → `500001`;
             between `500000` and `500001` → `500000.5`;
@@ -2106,8 +2114,11 @@ components:
         - id
         - name
         - position_key
+        - completed_on
         - category_ids
+        - notes
         - revision
+        - created_at
         - updated_at
         - deleted
       properties:
@@ -2139,6 +2150,10 @@ components:
           type: integer
           minimum: 1
           description: Commit-ordered per-account revision of the last accepted operation on this task.
+        created_at:
+          type: string
+          format: date-time
+          description: When the task row was created on the relay.
         updated_at:
           type: string
           format: date-time
@@ -2152,6 +2167,7 @@ components:
         completed_on: null
         category_ids: []
         revision: 7
+        created_at: "2026-11-25T10:00:00Z"
         updated_at: "2026-11-25T10:00:00Z"
         deleted: false
 

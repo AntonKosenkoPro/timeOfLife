@@ -202,6 +202,13 @@ struct AppShellView: View {
                 break
             }
         }
+        // First-load fallback (day-planner): hosts mounted without a
+        // gate-preloaded snapshot (previews, screenshot hosts, a failed
+        // `try?` preload in RootView) paint the toolbar progress control
+        // from an empty snapshot. Today converges on its own appear task,
+        // but the shell owns the toolbar — so it triggers the guarded load
+        // itself. A no-op after `adopt` (needsReload already cleared).
+        .task { await plannerVM.loadIfNeeded() }
     }
 
     /// Presents the post-stop notes decision while the retained session
@@ -263,7 +270,7 @@ struct AppShellView: View {
                 .toolbar {
                     ToolbarItem(placement: .navigationBarLeading) {
                         PlannerProgressControl(snapshot: plannerVM.snapshot) {
-                            vm.trackPath.append(.planner)
+                            if !vm.trackPath.contains(.planner) { vm.trackPath.append(.planner) }
                         }
                     }
                 }

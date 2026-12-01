@@ -256,11 +256,17 @@ struct RootView: View {
             // loads on appear with the recoverable error path. Either way
             // `boundUserID` is set in the same MainActor turn, so the mount
             // never observes a half-prepared gate.
-            launchSnapshot = try? await container.timerService.loadSnapshot(recentsLimit: TrackViewModel.recentsLimit)
+            // The two preloads overlap (`async let`): both are read-only
+            // store queries serialized by the queue, so the gate pays the
+            // max instead of the sum on every sign-in/restore. Each `try?`
+            // still applies independently — one failing never nils the other.
+            async let trackSnapshot = container.timerService.loadSnapshot(recentsLimit: TrackViewModel.recentsLimit)
+            async let plannerSnapshot = PlannerViewModel.preload(store: container.localStore)
+            launchSnapshot = try? await trackSnapshot
             // Same-step Today preload (timer-capture-experience 12.3):
             // the progress control reads the planner snapshot directly,
             // and nothing reloads it before first paint otherwise.
-            launchPlannerSnapshot = try? await PlannerViewModel.preload(store: container.localStore)
+            launchPlannerSnapshot = try? await plannerSnapshot
             if Task.isCancelled { return }
             guard case let .signedIn(current) = session.state, current.id == userID else { return }
             boundUserID = userID
