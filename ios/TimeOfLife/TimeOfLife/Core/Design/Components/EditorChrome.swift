@@ -77,7 +77,23 @@ struct DestructiveBottomButton: View {
         .background(Theme.backgroundSecondary)
         .clipShape(RoundedRectangle(cornerRadius: Theme.cornerRadius))
         .accessibilityIdentifier(accessibilityId)
-        .accessibilityHint(hint ?? Text(""))
+        .modifier(OptionalHint(hint: hint))
+    }
+}
+
+/// Applies an accessibility hint only when one is supplied: an explicit
+/// empty hint is not equivalent to omitting the modifier (it overrides
+/// whatever VoiceOver would otherwise derive), so nil stays absent.
+private struct OptionalHint: ViewModifier {
+    let hint: Text?
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if let hint {
+            content.accessibilityHint(hint)
+        } else {
+            content
+        }
     }
 }
 

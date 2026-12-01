@@ -138,9 +138,10 @@ final class PlannerKeyboardDismissTests: XCTestCase {
         // downward (event synthesis drops drags on a loaded host — an
         // undelivered pull is inconclusive, never a verdict). Every
         // delivered pull is a dismiss attempt: the first absence ends the
-        // loop green.
-        let dismissed = try performMeasuredPull(in: app)
-        XCTAssertTrue(dismissed, "downward pull reaching the keyboard did not dismiss it")
+        // loop green; delivered-but-ineffective pulls record the product
+        // red inside the helper; a fully undelivered series throws the
+        // inconclusive blocker.
+        try performMeasuredPull(in: app)
         // Stays dismissed: a full quiet window with zero presence.
         let poll = pollKeyboardAbsence(in: app)
         HoldHarnessFlow.attachNote(
@@ -185,23 +186,45 @@ final class PlannerKeyboardDismissTests: XCTestCase {
 
     /// The measured downward pulls: screen-space drags from the upper list
     /// into the keyboard region (the only gesture that may dismiss), each
-    /// followed by an immediate keyboard check — the first absence ends
-    /// the loop green. Returns whether any pull dismissed; throws a
-    /// blocker when no pull delivered (undelivered gestures are
-    /// inconclusive, never a red).
-    private func performMeasuredPull(in app: XCUIApplication) throws -> Bool {
-        var dismissed = false
+    /// followed by an immediate keyboard check — the first absence returns
+    /// green. Delivery-aware: a pull that provably scrolled content counts
+    /// as a dismiss attempt (event synthesis drops drags on a loaded host
+    /// — a pull that moves nothing is inconclusive, never a verdict).
+    /// Throws a blocker when no pull delivered; records a failure when
+    /// delivered pulls never dismissed (the product verdict, not a harness
+    /// problem).
+    private func performMeasuredPull(in app: XCUIApplication) throws {
+        var delivered = false
         for _ in 1...3 {
+            let before = visibleRowSignature(in: app)
             let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35))
             let to = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.95))
             from.press(forDuration: 0.1, thenDragTo: to)
             Thread.sleep(forTimeInterval: 0.5)
-            if keyboardDismissed(in: app) {
-                dismissed = true
-                break
-            }
+            if keyboardDismissed(in: app) { return }
+            if visibleRowSignature(in: app) != before { delivered = true }
         }
-        return dismissed
+        if !delivered {
+            throw HoldHarnessError.blocker(
+                "no measured pull reached the list (event synthesis dropped the drags) — inconclusive, not a verdict"
+            )
+        }
+        XCTFail("downward pulls scrolled the list but never dismissed the keyboard (direction gate broken)")
+    }
+
+    /// The visible row set as one string: a pull that scrolls content
+    /// changes it; a dropped drag leaves it identical (the delivery
+    /// signal for `performMeasuredPull`).
+    private func visibleRowSignature(in app: XCUIApplication) -> String {
+        let rows = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "PlannerName-"))
+        var ids: [String] = []
+        let count = rows.count
+        for index in 0..<count {
+            let element = rows.element(boundBy: index)
+            guard element.exists else { break }
+            ids.append(element.identifier)
+        }
+        return ids.joined(separator: ",")
     }
 
     /// Tight-polls software keyboard PRESENCE until the window elapses

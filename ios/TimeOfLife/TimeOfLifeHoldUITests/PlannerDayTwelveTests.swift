@@ -117,8 +117,13 @@ final class PlannerDayTwelveTests: XCTestCase {
         let toggleID = "PlannerToggle-\(id)"
         let before = app.buttons[toggleID].label
         try swipeRow(rowID: id, leading: true, in: app)
-        // The revealed action shares the row toggle's label — exclude the
-        // row's own button by identifier and tap the action.
+        // The revealed action shares the row toggle's label — and every
+        // other open row's toggle carries it too — so exclude the whole
+        // toggle class, not just this row's toggle: an app-wide query
+        // otherwise taps another row's toggle and silently completes the
+        // wrong task. (The row's own toggle is covered by the same
+        // prefix.) The revealed action carries the Label's image-derived
+        // identifier, never the toggle prefix.
         let deadline = Date().addingTimeInterval(HoldHarnessFlow.elementTimeout)
         var acted = false
         while Date() < deadline {
@@ -127,7 +132,7 @@ final class PlannerDayTwelveTests: XCTestCase {
             for index in 0..<candidates.count {
                 let element = candidates.element(boundBy: index)
                 guard element.exists else { break }
-                if element.identifier != toggleID {
+                if !element.identifier.hasPrefix("PlannerToggle-") {
                     element.tap()
                     tapped = true
                     break

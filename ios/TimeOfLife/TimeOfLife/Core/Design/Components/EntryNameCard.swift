@@ -74,7 +74,7 @@ struct EntryNameCard: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(L10n.entryNameLabel.text)
-        .accessibilityValue(value)
+        .accessibilityValue(value.isEmpty ? placeholder : value)
         .accessibilityIdentifier(accessibilityID)
     }
 }

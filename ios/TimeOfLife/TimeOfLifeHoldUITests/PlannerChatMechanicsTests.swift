@@ -16,27 +16,41 @@ final class PlannerChatMechanicsTests: XCTestCase {
     private let settleSeconds: TimeInterval = 1.0
 
     /// Focusing the composer scrolls the list to its bottom (§25.2):
-    /// open Today, dismiss, wait for seeds to settle, then refocus — the
-    /// far end materializes with no manual scroll, proving a scroll ran
-    /// behind the focus (off-screen rows have no AX element until
-    /// rendered). The dismiss-then-refocus round trip also exercises the
-    /// re-focus path (first entry may race the seeds, so the settle +
-    /// explicit refocus makes the verdict deterministic).
+    /// scroll back to the top after the mount settles, drop the keyboard,
+    /// then refocus — only a focus-driven (keyboard-DidShow) scroll can
+    /// materialize the far end again. The mount scroll and the first
+    /// DidShow scroll would render it either way, so asserting the far end
+    /// right after opening proves nothing (off-screen rows have no AX
+    /// element until rendered). Seeds commit synchronously before launch
+    /// returns (runPlannerSeedSync), so no head start is needed.
     func testFocusScrollsToBottom() throws {
         continueAfterFailure = false
-        // Seed first, open after: the fire-and-forget seeds need a head
-        // start or the first load snapshots a partial list (and nothing
-        // reloads afterwards). Opening Today focuses the empty-draft
-        // composer; the list mounts with the full set and scrolls to the
-        // bottom — the far end then materializes with no manual scroll,
-        // proving a scroll ran behind the focus (off-screen rows have no
-        // AX element until rendered).
         let app = HoldHarnessFlow.launchApp(screen: "plannerLong")
-        Thread.sleep(forTimeInterval: 8)
-        _ = try openTodayComposer(in: app)
-        let farEnd = app.buttons.containing(NSPredicate(format: "label == %@", "Long 15")).firstMatch
-        guard farEnd.waitForExistence(timeout: HoldHarnessFlow.elementTimeout) else {
-            throw HoldHarnessError.blocker("far seeded row never rendered after composer focus (no scroll to bottom)")
+        let composer = try openTodayComposer(in: app)
+        let list = try taskList(in: app)
+        // Mount settled: the far end renders (seed present, mount/DidShow
+        // scrolls ran). Wait it out rather than sleeping blind.
+        guard farEnd(in: app).waitForExistence(timeout: HoldHarnessFlow.elementTimeout) else {
+            throw HoldHarnessError.blocker("far seeded row never rendered after mount (seed or mount scroll broken)")
+        }
+        Thread.sleep(forTimeInterval: settleSeconds)
+        // Dismiss first (empty-draft Return — the established §24 path),
+        // then scroll back to the top with the keyboard down: scrolling
+        // with the keyboard up risks mid-gesture dismiss states the
+        // return-key tap cannot settle on. The far end must leave the
+        // rendered window (AX virtualizes off-screen rows).
+        try dismissKeyboard(in: app)
+        try scrollToTop(list: list, in: app)
+        guard !farEnd(in: app).exists else {
+            throw HoldHarnessError.blocker("far end still rendered after scrolling to top (cannot isolate the refocus scroll)")
+        }
+        // Refocus: only the focus-driven scroll can bring the far end back.
+        composer.tap()
+        guard app.keyboards.element.waitForExistence(timeout: HoldHarnessFlow.elementTimeout) else {
+            throw HoldHarnessError.blocker("software keyboard never re-appeared on refocus")
+        }
+        guard farEnd(in: app).waitForExistence(timeout: HoldHarnessFlow.elementTimeout) else {
+            throw HoldHarnessError.blocker("far seeded row never rendered after composer refocus (no scroll to bottom)")
         }
     }
 
@@ -141,6 +155,72 @@ final class PlannerChatMechanicsTests: XCTestCase {
             }
         }
         return (samples, present)
+    }
+
+    /// The task list surface, failing loudly when absent.
+    private func taskList(in app: XCUIApplication) throws -> XCUIElement {
+        guard let list = app.descendants(matching: .any)["PlannerTaskList"].firstMatch as XCUIElement?,
+              list.waitForExistence(timeout: HoldHarnessFlow.elementTimeout) else {
+            throw HoldHarnessError.blocker("PlannerTaskList missing on Today; nothing to scroll")
+        }
+        return list
+    }
+
+    /// The far-end seeded row query (fresh each call: predicates do not
+    /// cross isolation regions).
+    private func farEnd(in app: XCUIApplication) -> XCUIElement {
+        app.buttons.containing(NSPredicate(format: "label == %@", "Long 15")).firstMatch
+    }
+
+    /// Scrolls back to the first row: the far end leaves the rendered
+    /// window (AX virtualizes off-screen rows), isolating the refocus
+    /// scroll from the mount scroll.
+    private func scrollToTop(list: XCUIElement, in app: XCUIApplication) throws {
+        for _ in 1...6 {
+            list.swipeDown()
+            Thread.sleep(forTimeInterval: 0.5)
+            if app.buttons.containing(NSPredicate(format: "label == %@", "Long 01")).firstMatch.exists {
+                return
+            }
+        }
+        throw HoldHarnessError.blocker("never scrolled back to the top (Long 01 never rendered)")
+    }
+
+    /// Drops the keyboard via empty-draft Return (day-planner 24: Return
+    /// on an empty draft dismisses) so the refocus starts keyboard-down.
+    private func dismissKeyboard(in app: XCUIApplication) throws {
+        if app.keyboards.element.exists {
+            try tapReturnKey(in: app)
+            Thread.sleep(forTimeInterval: settleSeconds)
+        }
+        if app.keyboards.element.exists {
+            throw HoldHarnessError.blocker("keyboard would not dismiss before refocus")
+        }
+    }
+
+    /// Taps the REAL keyboard return key (never typeText("\n"), whose AX
+    /// round-trip would blind the dismiss itself). Throws a blocker when
+    /// the key never settles hittable.
+    private func tapReturnKey(in app: XCUIApplication) throws {
+        var key: XCUIElement?
+        for keyID in ["Done", "done", "Return", "return", "Send", "send"] {
+            let candidate = app.keyboards.element.buttons[keyID]
+            if candidate.exists {
+                key = candidate
+                break
+            }
+        }
+        guard let key else {
+            throw HoldHarnessError.blocker("keyboard return key absent")
+        }
+        let hittable = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "hittable == true"),
+            object: key
+        )
+        guard XCTWaiter.wait(for: [hittable], timeout: HoldHarnessFlow.elementTimeout) == .completed else {
+            throw HoldHarnessError.blocker("keyboard return key never became hittable (frame=\(key.frame))")
+        }
+        key.tap()
     }
 
     /// The visible task-row COUNT (the `PlannerName-` buttons). Count-only:
