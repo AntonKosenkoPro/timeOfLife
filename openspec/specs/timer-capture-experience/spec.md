@@ -288,7 +288,7 @@ Track SHALL capture the entry name as plain trimmed text with no catalog, no sea
 - **THEN** the two are treated as different names with separate recents and separate inherited categories
 
 ### Requirement: Running timer hosts the category TagSelector
-While a timer is running, Track SHALL show the shared ordered `TagSelector` (zero allowed, order preserved) below the readout, ending with the inline-creation chip defined by the category-management capability. Category options remain the existing catalog (select from existing); only the trailing creation chip is new. The chip region SHALL hug content and clamp at up to 4 visible rows bounded by the finite available height, scrolling internally beyond the visible rows; the timer/name/Stop frames SHALL be preserved with no tab-bar overlap, and entire-page scroll SHALL engage only as an accessibility fallback. The name SHALL be locked after Start; tags SHALL stay live until Stop. The locked name card SHALL align its text to the leading edge, matching the idle/ready name-row grammar (icon + text pushed leading, never centered). Toggles SHALL rewrite only the running draft (persisted `timer_state` snapshot) and SHALL never touch history. Notes edits SHALL rewrite only the running draft notes snapshot the same way. Start-time edits SHALL rewrite only the running draft `started_at` field the same way (text, categories, and notes untouched). Stop SHALL save the entry with the final ordered categories, the final draft notes, the final draft start, and derived duration, plus a single outbox row. The running selector SHALL render selection ordinals exactly as defined by the category-management capability (single selection shows a checkmark, multiple selections show 1-based ordinals with fade-animated renumbering) without moving the main action above it.
+While a timer is running, Track SHALL show the shared ordered `TagSelector` (zero allowed, order preserved) below the readout, ending with the inline-creation chip defined by the category-management capability. Category options remain the existing catalog (select from existing); only the trailing creation chip is new. The chip region SHALL hug content and clamp at up to 4 visible rows bounded by the finite available height, scrolling internally beyond the visible rows; the timer/name/Stop frames SHALL be preserved with no tab-bar overlap, and entire-page scroll SHALL engage only as an accessibility fallback. The name SHALL be locked while running; tags SHALL stay live until Stop. The locked name card SHALL align its text to the leading edge, matching the idle/ready name-row grammar (icon + text pushed leading, never centered). Toggles SHALL rewrite only the running draft (persisted `timer_state` snapshot) and SHALL never touch history. Notes edits SHALL rewrite only the running draft notes snapshot the same way. Start-time edits SHALL rewrite only the running draft `started_at` field the same way (text, categories, and notes untouched). Stop SHALL save the entry with the final ordered categories, the final draft notes, the final draft start, and derived duration, plus a single entry-create outbox row; completion of a linked planner task has its own outbox row when it changes the task. The running selector SHALL render selection ordinals exactly as defined by the category-management capability (single selection shows a checkmark, multiple selections show 1-based ordinals with fade-animated renumbering) without moving the main action above it.
 
 #### Scenario: Toggle tags mid-run
 - **WHEN** the user toggles a category while the timer runs
@@ -303,7 +303,7 @@ While a timer is running, Track SHALL show the shared ordered `TagSelector` (zer
 - **THEN** the name field is non-editable until Stop
 
 #### Scenario: Locked name aligns leading
-- **WHEN** the timer is running and the locked name card shows the draft text
+- **WHEN** the timer is running and the locked name card is shown
 - **THEN** the text renders leading-aligned inside the card, matching the idle/ready name row, regardless of live elapsed-time ticks
 
 #### Scenario: Category-less run allowed
@@ -312,19 +312,19 @@ While a timer is running, Track SHALL show the shared ordered `TagSelector` (zer
 
 #### Scenario: Stop saves final tags
 - **WHEN** the user activates Stop
-- **THEN** the entry is created with the trimmed locked text, the final ordered categories, the final draft notes, and derived duration, plus a single outbox row
+- **THEN** the entry is created with the trimmed locked text, the final ordered categories, the final draft notes, and derived duration, plus a single entry-create outbox row
 
 #### Scenario: Create a category mid-run
 - **WHEN** the user activates the creation chip while the timer runs, saves a unique valid name with an icon
 - **THEN** the editor pops back to Track and the running draft gains the new category in tap order with the draft snapshot updated
 
 #### Scenario: Duplicate name mid-run keeps the editor open
-- **WHEN** the user attempts to save a duplicate category name from the running-tag row
-- **THEN** no category is created, the editor stays open with the draft intact and a localized duplicate-name error, and the running timer and its draft are unaffected
+- **WHEN** the user attempts to save a duplicate category name while running
+- **THEN** the editor stays open with the draft intact and a localized duplicate-name error, and the running timer and its draft are unaffected
 
 #### Scenario: Backdate rewrites only the start field
 - **WHEN** the user confirms a new start time while running
-- **THEN** only the draft `started_at` field updates in the same chokepoint transaction; text, categories, and notes are untouched, and the ticker restarts from the new anchor
+- **THEN** only the draft `started_at` field updates in the same chokepoint transaction (text, categories, notes, and any planner link are untouched), and the ticker restarts from the new anchor
 
 ### Requirement: Recents chips show the first inherited Category icon
 A Recents chip SHALL display the icon of the first category of that exact text's newest committed entry (first by stored position). A text whose newest entry has no categories SHALL render its chip without an icon. Recents chips SHALL NOT display category names.
@@ -450,7 +450,7 @@ While a timer is running, Track SHALL show a tappable `Started HH:MM` caption un
 
 #### Scenario: Backdate via preset
 - **WHEN** the user picks a `-15` preset for a run started 2 minutes ago and confirms
-- **THEN** the draft `started_at` moves 15 minutes earlier, elapsed jumps by 15 minutes, and Stop saves the entry with the earlier start plus a single outbox row
+- **THEN** the draft `started_at` moves 15 minutes earlier, elapsed jumps by 15 minutes, and Stop saves the entry with the earlier start plus a single entry-create outbox row; if Stop also completes a linked task, that task's completion date does not follow the backdated start
 
 #### Scenario: Future start rejected
 - **WHEN** the user wheels to a time later than now
@@ -490,4 +490,28 @@ Stopping a running timer SHALL save the completed entry locally, communicate suc
 #### Scenario: Edit during the saved confirmation returns to ready
 - **WHEN** the user edits the name while the saved confirmation is showing
 - **THEN** the screen returns to ready for the new text at once, ending the confirmation early instead of waiting out the window
+
+### Requirement: Track opens Today and shows its task count
+
+Track SHALL offer a compact, accessible progress control that opens the Today planner in the Track navigation stack without adding a tab. The control SHALL report done and total counts from the same Today projection, with an entry point even when the list is empty. Counts SHALL present actual values on first paint whenever the local account file already holds planner data — no 0/0 flash. The control SHALL render `checklist.unchecked` when nothing is done (including an empty list), `checklist` while partially done, and `checklist.checked` when every Today task is done (N/N with N > 0). It SHALL remain usable while timing and SHALL NOT shift the numeric readout or Start/Stop when counts or timer state change. Stop's label, visual role, and position SHALL remain unchanged for planner-linked timers; there SHALL be no separate Track completion control. The control SHALL render the `checklist` system symbol beside the done/total count.
+
+#### Scenario: Progress changes on the existing Track screen
+- **WHEN** a task is completed, reopened, or updated by sync
+- **THEN** Track shows the updated Today count without moving the numeric readout or Start/Stop, and activating the count opens the same checklist
+
+#### Scenario: Counts are instant on warm data
+- **WHEN** Track appears with a bound account file that already holds planner data
+- **THEN** the control shows the actual done/total counts on first presentation with no 0/0 flash
+
+#### Scenario: Linked Stop refreshes the count
+- **WHEN** a linked Stop completes a task
+- **THEN** the control updates to the new done/total counts without further navigation
+
+#### Scenario: Icon follows completion
+- **WHEN** Today holds no done tasks, some done tasks, or all tasks done (non-empty)
+- **THEN** the control renders `checklist.unchecked`, `checklist`, or `checklist.checked` respectively
+
+#### Scenario: Stop a planner-linked timer
+- **WHEN** the user stops a linked timer from Track
+- **THEN** the existing Stop control saves the entry and completes the linked task through the same local save, with ordinary Stop feedback
 
