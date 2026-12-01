@@ -244,7 +244,7 @@ jobs:
           llm_use_anthropic: 'false'
           # Built by the parse step as {"think": <max|medium|off>}; default
           # reproduces today's exact value so bare-/review checkpoints survive.
-          # (Go passes the think knob through to DeepSeek; verified 200.)
+          # (Go accepts the think knob (200 on probe); behavioral effect unverified — treat think=off|medium as accepted-but-unconfirmed.)
           llm_extra_body: ${{ env.EXTRA_BODY }}
           llm_timeout: '600'
           review_task_timeout: '15'

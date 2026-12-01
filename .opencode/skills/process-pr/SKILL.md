@@ -109,7 +109,7 @@ For each failing check:
 3. Fix on the PR branch (minimal, existing utilities first, no dead code;
    keep `backend/api/openapi.yaml` + handlers + iOS client in sync when
    the contract moves). Commit, push, return to step 2.
-4. If a failure is infra (runner outage, secret missing, e.g. `OLLAMA_API_KEY`,
+4. If a failure is infra (runner outage, secret missing, e.g. `OPENCODE_GO_API_KEY`,
    signing Team), do NOT code around it — report + stop this step.
 
 Proceed only when all mandatory checks are green.
