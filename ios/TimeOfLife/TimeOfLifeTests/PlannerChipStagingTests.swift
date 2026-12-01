@@ -16,8 +16,8 @@ struct PlannerChipStagingTests {
         let (vm, _) = await makeContext()
         await vm.loadIfNeeded()
         vm.draft = "gym"
-        #expect(vm.chips.map(\.activityText) == ["Gymnastics", "Gym"])
-        let selected = try #require(vm.chips.last)
+        #expect(vm.chips.map(\.activityText) == ["Gym", "Gymnastics"])
+        let selected = try #require(vm.chips.first { $0.activityText == "Gym" })
         vm.fillFromChip(selected)
         #expect(vm.draft == "Gym")
         #expect(vm.stagedChip == StagedChip(text: "Gym", categoryIDs: ["c1", "c2"]))
@@ -89,7 +89,7 @@ struct PlannerChipStagingTests {
         // Typing resumes filtering (the staged set survives), and tapping
         // another chip replaces it.
         vm.draft = "gym"
-        #expect(vm.chips.map(\.activityText) == ["Gymnastics", "Gym"])
+        #expect(vm.chips.map(\.activityText) == ["Gym", "Gymnastics"])
         vm.fillFromChip(try #require(vm.chips.first { $0.activityText == "Gymnastics" }))
         #expect(vm.stagedChip == StagedChip(text: "Gymnastics", categoryIDs: []))
         await vm.submit()

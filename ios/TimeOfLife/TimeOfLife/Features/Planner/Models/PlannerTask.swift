@@ -300,7 +300,7 @@ enum PlannerToday {
         var today: String
         /// The full ordered backlog (feeds submit/move/delete coordinates).
         var tasks: [PlannerTask]
-        /// The capped newest-first Recents pool backing the chips line.
+        /// The full newest-first names pool backing the chips line.
         var recents: [RecentEntry]
         /// Whether a timer draft persisted (planner Start gating).
         var timerActive: Bool

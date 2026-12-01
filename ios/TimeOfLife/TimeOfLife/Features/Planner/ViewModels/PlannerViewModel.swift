@@ -238,7 +238,7 @@ final class PlannerViewModel: ObservableObject {
         do {
             todayString = PlannerCivilDate.today()
             let fetched = try await store.plannerTasks()
-            let fetchedRecents = try await store.recents(limit: Self.chipPoolLimit)
+            let fetchedRecents = try await store.allActivityNames()
             let fetchedCategories = try await store.categories()
             let draft = try await store.timerDraft()
             let projected = PlannerToday.project(tasks: fetched, on: todayString)
@@ -288,7 +288,7 @@ final class PlannerViewModel: ObservableObject {
         return PlannerToday.Preloaded(
             today: today,
             tasks: tasks,
-            recents: try await store.recents(limit: chipPoolLimit),
+            recents: try await store.allActivityNames(),
             timerActive: draft != nil,
             linkedTaskID: draft?.plannerTaskID,
             categories: try await store.categories(),
@@ -346,19 +346,20 @@ final class PlannerViewModel: ObservableObject {
 
     // MARK: - Composer (fast repeated input)
 
-    /// Chip pool size: the capped newest-first Recents drawn from
-    /// committed entries. Display is bounded separately (a single chips
-    /// line between the composer and the keyboard showing at most
-    /// `chipDisplayCap` chips).
-    private static let chipPoolLimit = 10
+    /// Suggestion pool: every distinct committed entry text, newest-first,
+    /// uncapped (`LocalStore.allActivityNames`, ordered categories kept).
+    /// Display is bounded separately (a single chips line between the
+    /// composer and the keyboard showing at most `chipDisplayCap` chips).
     /// Maximum chips rendered: one horizontally scrollable line between
     /// the composer and the keyboard, so keystrokes only swap chips inside
     /// that fixed-height line and the list above never moves.
     static let chipDisplayCap = 5
 
-    /// Matching chips for the current draft, newest-first: the full capped
-    /// strip for an empty draft, case-insensitive prefix matches over exact
-    /// entry texts while typing. Tapping a chip only fills the composer.
+    /// Matching chips for the current draft: the 5 newest names for an
+    /// empty draft; case-insensitive prefix matches while typing, with an
+    /// exact case-insensitive match ranked first and the remaining prefix
+    /// matches newest-first, capped at 5. No fuzzy or substring matching.
+    /// Tapping a chip only fills the composer.
     /// After a tap the line shows ONLY the selected chip while the draft
     /// still reads its exact text (day-planner 16.2); typing anything else
     /// filters again — the staged set survives, only the display narrows.
@@ -367,9 +368,10 @@ final class PlannerViewModel: ObservableObject {
         let trimmed = ActivityName.normalized(draft)
         guard !trimmed.isEmpty else { return Array(recents.prefix(Self.chipDisplayCap)) }
         let lowered = trimmed.lowercased()
-        return Array(recents
-            .filter { $0.activityText.lowercased().hasPrefix(lowered) }
-            .prefix(Self.chipDisplayCap))
+        let matches = recents.filter { $0.activityText.lowercased().hasPrefix(lowered) }
+        let exact = matches.filter { $0.activityText.lowercased() == lowered }
+        let rest = matches.filter { $0.activityText.lowercased() != lowered }
+        return Array((exact + rest).prefix(Self.chipDisplayCap))
     }
 
     /// The single selected chip (day-planner 17.1): the tapped Recent while
