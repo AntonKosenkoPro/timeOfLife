@@ -1,3 +1,4 @@
+// swiftlint:disable file_length
 import Foundation
 import UIKit
 
@@ -10,10 +11,27 @@ import LifioLiveActivityCore
 /// responsibility of the background `SyncController` (the outbox row is
 /// written in the same transaction as the state change), so there is no
 /// remote-push path here.
+/// A handoff gate the adoption coordinator implements
+/// (optional-account-sync): while a guest-to-account commit is in flight,
+/// tracker writes against the retired guest dataset throw
+/// `LocalStoreError.datasetRetired`. Stop is serialized through this gate —
+/// it waits for the handoff decision, then retries against the rebound
+/// store — so a Stop racing adoption lands exactly once in the intended
+/// dataset instead of failing or double-writing.
+protocol AdoptionHandoffGate: Sendable {
+    /// Waits until no handoff commit is in flight (returns immediately
+    /// when idle or when the handoff was cancelled).
+    func settleHandoff() async
+}
+
 @MainActor
 final class TimerService: ObservableObject {
     let store: LocalStore
     private let liveActivities: LiveActivityControlling
+    /// Set by the composition root while a guest-to-account adoption is
+    /// possible. Nil in ordinary account use (no handoff can fence the
+    /// store, so Stop never waits).
+    var handoffGate: (any AdoptionHandoffGate)?
     /// Notification surface for the linked-stop commit event (day-planner
     /// 14.2). Production uses `.default`; tests inject a private center so
     /// global posts from parallel suites cannot reload VMs under test.
@@ -212,6 +230,48 @@ final class TimerService: ObservableObject {
     /// are pruned with the remainder kept — a stop never fails on a dead tag.
     @discardableResult
     func stopTimerDraft(
+        text: String,
+        categoryIDs: [String],
+        startedAt: Date,
+        endedAt: Date = Date(),
+        notes: String = "",
+        entryID: String? = nil
+    ) async throws -> StopReceipt {
+        do {
+            return try await stopTimerDraftOnce(
+                text: text, categoryIDs: categoryIDs, startedAt: startedAt,
+                endedAt: endedAt, notes: notes, entryID: entryID
+            )
+        } catch let error as LocalStore.LocalStoreError where error == .datasetRetired {
+            // Stop raced the adoption commit: the guest dataset retired
+            // after this stop read it (or before it ran). Settle the
+            // handoff, then retry once against the rebound store — either
+            // the account (adoption committed: the completed entry syncs
+            // under the account) or the still-active guest (adoption was
+            // cancelled: the entry stays local and a later adoption
+            // imports it). The stable `entryID` makes the retry
+            // idempotent; stale guest category ids remap through the
+            // committed adoption map.
+            await handoffGate?.settleHandoff()
+            let remapped = await remappedForCurrentDataset(categoryIDs)
+            return try await stopTimerDraftOnce(
+                text: text, categoryIDs: remapped, startedAt: startedAt,
+                endedAt: endedAt, notes: notes, entryID: entryID
+            )
+        }
+    }
+
+    /// Category ids that survived adoption keep working unchanged; ids
+    /// retired by the category mapping resolve to their destination
+    /// counterparts. Unknown ids still prune (the existing stop rule).
+    private func remappedForCurrentDataset(_ categoryIDs: [String]) async -> [String] {
+        guard let map = try? await store.adoptedCategoryMapping(), !map.isEmpty else {
+            return categoryIDs
+        }
+        return categoryIDs.compactMap { map[$0] ?? $0 }
+    }
+
+    private func stopTimerDraftOnce(
         text: String,
         categoryIDs: [String],
         startedAt: Date,

@@ -1,3 +1,4 @@
+// swiftlint:disable file_length
 import Foundation
 import OSLog
 import SwiftUI
@@ -13,6 +14,17 @@ import LifioLiveActivityCore
 /// `LocalStore` actor instance, so every view/feature resolves the ACTIVE
 /// account's data through `container.localStore` — the accessor shape is
 /// stable across account changes (no service-graph rebuild needed).
+/// The tracker dataset the shell presents (optional-account-sync): either
+/// the local-only guest dataset or one authenticated account. At most one
+/// dataset is bound and mutable at a time; the other (dormant accounts, a
+/// retired guest) is inaccessible to tracker surfaces.
+enum ActiveDataset: Equatable {
+    /// Local-only use: the string is the guest dataset id.
+    case guest(String)
+    /// Authenticated use: the string is the account user id.
+    case account(String)
+}
+
 @MainActor
 final class AppContainer: ObservableObject {
     private let baseURL: URL
@@ -29,6 +41,25 @@ final class AppContainer: ObservableObject {
     /// Owns the account-deletion lifecycle (submit, status resolution,
     /// scoped cleanup). Wired with the same graph pieces as everything else.
     let deletionCoordinator: AccountDeletionCoordinator
+    /// The local-only dataset choice (optional-account-sync): the guest
+    /// dataset id chosen via Welcome, restored on relaunch, retired on
+    /// adoption. Published so `RootView` can gate the shell on it.
+    let guestDatasets: GuestDatasetStore
+    /// One-way guest → account adoption (optional-account-sync): stages
+    /// the destination and commits the handoff. Also the Stop
+    /// serialization gate (`TimerService.handoffGate`).
+    let adoption: GuestAdoptionCoordinator
+    /// The dataset the shell presents, or nil before launch resolution
+    /// (fresh install with no guest and no session → Welcome). Published:
+    /// `RootView` mounts the guest or account shell from this, and sync
+    /// triggers consult it so guest pulls never run.
+    @Published var activeDataset: ActiveDataset?
+    /// Set by explicit sign-out (Profile → Account, gate escape) so the
+    /// gate can distinguish it from a session lock (revocation/exhaustion):
+    /// explicit sign-out starts a fresh guest dataset directly, while a
+    /// lock returns to Welcome with guest use available. Consumed once by
+    /// `RootView.beginSignOut`.
+    var explicitSignOut = false
     /// The active account's local store. UNBOUND until `openLocalStore()`
     /// runs on sign-in/restored session; before that every tracker operation
     /// fails with `LocalStore.LocalStoreError.notBound`.
@@ -66,7 +97,9 @@ final class AppContainer: ObservableObject {
         undoBuffer: UndoBufferStore,
         syncController: SyncController,
         clientHolder: APIClientHolder? = nil,
-        deletionCoordinator: AccountDeletionCoordinator? = nil
+        deletionCoordinator: AccountDeletionCoordinator? = nil,
+        guestDatasets: GuestDatasetStore? = nil,
+        adoption: GuestAdoptionCoordinator? = nil
     ) {
         self.baseURL = baseURL
         self.apiClient = apiClient
@@ -83,6 +116,16 @@ final class AppContainer: ObservableObject {
         self.undoBuffer = undoBuffer
         self.syncController = syncController
         self.clientHolder = clientHolder
+        self.guestDatasets = guestDatasets ?? GuestDatasetStore()
+        let adoptionCoordinator = adoption ?? GuestAdoptionCoordinator { [connectivity] store, accountID in
+            SyncController(
+                store: store,
+                remote: OfflineCatalog(),
+                connectivity: connectivity
+            ) { accountID }
+        }
+        self.adoption = adoptionCoordinator
+        timerService.handoffGate = adoptionCoordinator
         self.deletionCoordinator = deletionCoordinator ?? AccountDeletionCoordinator(
             repository: repository,
             deletionStorage: authService.deletionStorage,
@@ -162,6 +205,65 @@ final class AppContainer: ObservableObject {
         let localStore = LocalStore()
         let timerService = TimerService(store: localStore)
 
+        let auth = Self.makeAuthGraph(
+            baseURL: baseURL,
+            keychain: keychain,
+            sessionCache: sessionCache,
+            sessionStore: sessionStore
+        )
+        let (catalog, undoBuffer, syncController) = Self.makeSyncGraph(
+            client: auth.client,
+            localStore: localStore,
+            connectivity: connectivity,
+            sessionStore: sessionStore
+        )
+
+        let container = AppContainer(
+            baseURL: baseURL,
+            apiClient: auth.client,
+            keychain: keychain,
+            sessionCache: sessionCache,
+            repository: auth.repository,
+            sessionStore: sessionStore,
+            navigation: navigation,
+            connectivity: connectivity,
+            authService: auth.authService,
+            appleService: auth.appleService,
+            timerService: timerService,
+            localStore: localStore,
+            undoBuffer: undoBuffer,
+            syncController: syncController,
+            clientHolder: auth.clientHolder,
+            guestDatasets: GuestDatasetStore(
+                defaults: UserDefaults(suiteName: LocalStore.appGroupID) ?? .standard
+            ),
+            adoption: Self.makeAdoptionCoordinator(catalog: catalog, connectivity: connectivity)
+        )
+        // The handoff commit needs the account lifecycle (rebind, retire,
+        // publish, activate) — assigned post-init to avoid a self-capture
+        // during initialization.
+        container.adoption.onCommit = { [weak container] adoption, accountID in
+            await container?.completeAdoption(adoption, accountID: accountID)
+        }
+        return container
+    }
+
+    /// The auth graph for the production account lifecycle. Extracted so
+    /// `production()` stays within the linter's function-body limit.
+    private struct AuthGraph {
+        var client: APIClient
+        var clientHolder: APIClientHolder
+        var repository: AuthRepository
+        var authService: AuthService
+        var appleService: AppleSignInService
+    }
+
+    private static func makeAuthGraph(
+        baseURL: URL,
+        keychain: KeychainStoring,
+        sessionCache: SessionCache,
+        sessionStore: SessionStore
+    ) -> AuthGraph {
         let (client, clientHolder) = makeAuthClient(baseURL: baseURL, keychain: keychain)
         let repository = RemoteAuthRepository(client: client)
         let authService = AuthService(
@@ -171,8 +273,25 @@ final class AppContainer: ObservableObject {
             sessionStore: sessionStore
         )
         clientHolder.service = authService
+        return AuthGraph(
+            client: client,
+            clientHolder: clientHolder,
+            repository: repository,
+            authService: authService,
+            appleService: AppleSignInService()
+        )
+    }
 
-        let appleService = AppleSignInService()
+    /// The sync graph for the production account lifecycle: the relay
+    /// client, the undo buffer, and the session-gated sync controller.
+    /// Extracted so `production()` stays within the linter's function-body
+    /// limit.
+    private static func makeSyncGraph(
+        client: APIClient,
+        localStore: LocalStore,
+        connectivity: Connectivity,
+        sessionStore: SessionStore
+    ) -> (RemoteCatalogRepository, UndoBufferStore, SyncController) {
         let catalog = RemoteCatalogRepository(client: client)
         let undoBuffer = UndoBufferStore(store: localStore)
         let syncController = SyncController(
@@ -187,24 +306,24 @@ final class AppContainer: ObservableObject {
             guard case let .signedIn(session) = sessionStore?.state else { return nil }
             return session.id
         }
+        return (catalog, undoBuffer, syncController)
+    }
 
-        return AppContainer(
-            baseURL: baseURL,
-            apiClient: client,
-            keychain: keychain,
-            sessionCache: sessionCache,
-            repository: repository,
-            sessionStore: sessionStore,
-            navigation: navigation,
-            connectivity: connectivity,
-            authService: authService,
-            appleService: appleService,
-            timerService: timerService,
-            localStore: localStore,
-            undoBuffer: undoBuffer,
-            syncController: syncController,
-            clientHolder: clientHolder
-        )
+    /// The guest → account adoption coordinator for the production graph:
+    /// staging syncs run against the shared relay client and connectivity,
+    /// settling under the destination account's own session guard.
+    private static func makeAdoptionCoordinator(
+        catalog: RemoteCatalogRepository,
+        connectivity: Connectivity
+    ) -> GuestAdoptionCoordinator {
+        GuestAdoptionCoordinator { staging, accountID in
+            SyncController(
+                store: staging,
+                remote: catalog,
+                connectivity: connectivity,
+                telemetry: SyncTelemetry()
+            ) { accountID }
+        }
     }
 
     // MARK: - Account-bound store lifecycle (account-bound-store spec)
@@ -280,6 +399,15 @@ final class AppContainer: ObservableObject {
         return true
     }
 
+    /// Explicit sign-out (optional-account-sync): flags the transition so
+    /// the gate starts a fresh guest dataset instead of showing Welcome
+    /// (locks from revocation/exhaustion keep showing Welcome with guest
+    /// use available). All user-initiated sign-outs route through here.
+    func signOut() async {
+        explicitSignOut = true
+        await authService.logout()
+    }
+
     /// Deletes ONLY the active account's database file (explicit per-account
     /// Erase in Profile; never a side effect of logout/switch/revoke). The
     /// store ends unbound; the caller clears the session artifacts. Throwing:
@@ -287,6 +415,109 @@ final class AppContainer: ObservableObject {
     /// claiming success.
     func eraseLocalData() async throws {
         try await localStore.eraseAll()
+    }
+
+    // MARK: - Guest datasets (optional-account-sync)
+
+    /// Chooses a fresh guest dataset (Welcome action, explicit sign-out):
+    /// persists the choice and publishes it as the active dataset.
+    /// The caller binds it via `prepareGuestStore`.
+    @discardableResult
+    func chooseGuest() -> String {
+        let id = guestDatasets.chooseNewGuest()
+        activeDataset = .guest(id)
+        return id
+    }
+
+    /// Resolves the active dataset at launch from durable state: the
+    /// persisted guest choice wins (relaunch restores the guest shell
+    /// without Welcome); otherwise a signed-in session owns its account;
+    /// otherwise nil (fresh install → Welcome).
+    func resolveActiveDataset(sessionID: String?) {
+        if let guestID = guestDatasets.currentGuestDatasetID {
+            activeDataset = .guest(guestID)
+        } else if let sessionID {
+            activeDataset = .account(sessionID)
+        } else {
+            activeDataset = nil
+        }
+    }
+
+    /// The account id normal sync may run under: the bound account only
+    /// when the shell presents that same account. Nil for guests (their
+    /// pulls are silent no-ops), for unresolved launch, and while an
+    /// enrollment still presents the guest dataset after sign-in.
+    func syncAccountID() -> String? {
+        guard case let .account(id) = activeDataset,
+              case let .signedIn(session) = sessionStore.state,
+              session.id == id
+        else { return nil }
+        return id
+    }
+
+    /// Binds the guest dataset for shell reveal (mirrors
+    /// `prepareAccountStore`): opens the guest file, finalizes deletions
+    /// buffered by the previous process, then seeds the starter categories
+    /// — all BEFORE the caller reveals the shell, so the first Track paint
+    /// already carries the guest snapshot.
+    @discardableResult
+    func prepareGuestStore(
+        datasetID: String,
+        seedNames: [String] = String.starterCategoryNames
+    ) async -> Bool {
+        do {
+            try await localStore.openGuest(datasetID: datasetID)
+        } catch {
+            localStoreOpenError = error
+            Self.logger.error("Guest store binding failed: \(String(describing: error), privacy: .public)")
+            return false
+        }
+        try? await undoBuffer.commitAll()
+        do {
+            _ = try await localStore.seedStarterCategoriesIfNeeded(names: seedNames)
+        } catch {
+            localStoreOpenError = error
+            Self.logger.error("Guest starter seeding failed: \(String(describing: error), privacy: .public)")
+            return false
+        }
+        return true
+    }
+
+    /// Applies the committed handoff on the main store (adoption
+    /// coordinator `onCommit`): closes the retired guest binding, rebinds
+    /// to the destination account, deletes the retired guest file, retires
+    /// the guest choice, publishes the account dataset, and activates
+    /// normal sync. Idempotent across crash recovery: the destination
+    /// receipt makes the import a no-op on re-entry, and missing guest
+    /// files are success.
+    func completeAdoption(_ adoption: GuestAdoptionImport, accountID: String) async {
+        await localStore.closeAccount()
+        do {
+            try await localStore.openAccount(userID: accountID)
+        } catch {
+            // The import committed (receipt durable): surface the bind
+            // failure through the gate instead of stranding the shell.
+            // Recovery re-runs adoption, which resumes from the receipt.
+            localStoreOpenError = error
+            Self.logger.error("Adoption rebind failed: \(String(describing: error), privacy: .public)")
+            return
+        }
+        try? LocalStore.eraseGuest(datasetID: adoption.guestDatasetID)
+        guestDatasets.retire()
+        activeDataset = .account(accountID)
+        NotificationCenter.default.post(name: .activeDatasetChanged, object: nil)
+        syncController.activate(userID: accountID)
+        Task { [weak self] in
+            guard let self else { return }
+            if let draft = try? await self.localStore.timerDraft(),
+               let startedAt = draft.startedAt {
+                await self.timerService.refreshLiveActivity(
+                    text: draft.activityText,
+                    categoryIDs: draft.categoryIDs,
+                    startedAt: startedAt
+                )
+            }
+        }
     }
 
     /// Builds the API client and the back-reference holder used to break the
@@ -335,6 +566,12 @@ final class APIClientHolder {
 }
 
 extension Notification.Name {
+    /// Posted (in-process) after a guest-to-account adoption rebinds the
+    /// main store (optional-account-sync): tracker surfaces reload so no
+    /// stale guest snapshot survives (same event-driven reload contract as
+    /// `timerStoppedExternally`).
+    static let activeDatasetChanged = Notification.Name("activeDatasetChanged")
+
     /// Posted (in-process) after an Island Stop link is handled by the app:
     /// tracker surfaces reload so no stale running state survives
     /// (live-activities D8; event-driven reload owned by remove-compact-timer).

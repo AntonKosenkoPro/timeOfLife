@@ -33,6 +33,12 @@ final class TrackViewModel: ObservableObject {
     nonisolated static let recentsLimit = 10
     /// The id→Category map used to resolve recents chip icons (design D5).
     @Published private(set) var categories: [String: Category] = [:]
+    /// The explicit-resume title for a stashed account draft
+    /// (optional-account-sync): set when the dataset holds a dormant draft
+    /// (adoption overwrote a destination run) and no run is active. Nil
+    /// otherwise — the affordance only exists in `.idle` with a dormant
+    /// draft behind it.
+    @Published private(set) var dormantResumeTitle: String?
 
     let service: TimerService
     private let connectivity: Connectivity
@@ -220,6 +226,16 @@ final class TrackViewModel: ObservableObject {
                 )
             } else if case let .running(draft, _) = state {
                 await reconcileExternalStop(draft: draft)
+            }
+            // A dormant account draft (adoption stashed a conflicting
+            // destination run) surfaces as an explicit resume affordance —
+            // only with no active run behind it, never auto-started.
+            if snapshot.draft == nil,
+               let dormant = try? await service.store.dormantTimerDraft(),
+               !dormant.activityText.isEmpty {
+                dormantResumeTitle = String(format: L10n.trackResumeDormant.text, dormant.activityText)
+            } else {
+                dormantResumeTitle = nil
             }
         } catch {
             markSettled()
@@ -759,7 +775,7 @@ final class TrackViewModel: ObservableObject {
         guard let stopping = stoppingNotes,
               stopping.current != confirmedNotes,
               stopping.runStartedAt == receipt.runStartedAt,
-              await service.store.boundUserID == receipt.accountUserID
+              (try? await service.store.ownsDataset(receipt.accountUserID)) == true
         else { return }
         pendingReview = PendingNotesReview(
             entryID: receipt.entryID,
@@ -778,6 +794,25 @@ final class TrackViewModel: ObservableObject {
         guard case let .error(draft, startedAt) = state else { return }
         state = .running(draft, startedAt: startedAt)
         await stop()
+    }
+
+    /// Resumes the stashed account draft (optional-account-sync): the
+    /// adoption-preserved run becomes the active run again — explicit only,
+    /// from `.idle` with a dormant draft behind it. No-op when a run is
+    /// already active or no dormant draft exists. The reload re-mirrors
+    /// the Live Activity on the revived run (same cold-start path).
+    func resumeDormantDraft() async {
+        guard case .idle = state, dormantResumeTitle != nil else { return }
+        do {
+            guard try await service.store.resumeDormantTimerDraft() else {
+                dormantResumeTitle = nil
+                return
+            }
+            invalidate()
+            await loadIfNeeded()
+        } catch {
+            errorMessage = L10n.text(in: .default, code: "error.unknown")
+        }
     }
 
     // MARK: - Post-stop notes resolution (preserve-running-notes-on-live-stop)

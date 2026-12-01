@@ -295,6 +295,20 @@ struct TrackContent: View {
         switch vm.state {
         case .idle, .ready, .saved:
             nameRow
+            // Explicit resume for an adoption-stashed account run
+            // (optional-account-sync): only in true idle with a dormant
+            // draft behind it — never auto-started, never during editing.
+            if case .idle = vm.state, let title = vm.dormantResumeTitle {
+                Button {
+                    Task { await vm.resumeDormantDraft() }
+                } label: {
+                    Label(title, systemImage: "play.circle")
+                        .font(.subheadline)
+                        .foregroundStyle(Theme.accentPrimary)
+                        .frame(maxWidth: .infinity, minHeight: Theme.minTapArea)
+                }
+                .accessibilityIdentifier("TrackResumeDormantButton")
+            }
         case .running, .error:
             runningNameRow
         case .saving:
