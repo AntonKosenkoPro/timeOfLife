@@ -25,8 +25,8 @@ Planner rows never feed History, Insights, or Recents.
    creates the task at the end with the same validity gate. A downward
    swipe starting on the composer dismisses the keyboard discretely (no
    finger-tracking — VoiceOver stands the gesture down); Return on an
-   empty draft dismisses too. A matching Recent tap fills the exact text for editing or
-   submission and stages that Recent's full category set for the created
+   empty draft dismisses too. A matching suggestion tap fills the exact text for editing or
+   submission and stages that suggestion's full category set for the created
    task — no task is created, no timer starts (the tap plays the
    selection haptic); the line then shows only the selected chip in the
    filled-accent selected presentation until typing resumes, and
@@ -90,13 +90,15 @@ Top-to-bottom order:
    keyboard dismisses interactively with cancel (`.scrollDismissesKeyboard(.interactively)`).
 3. Chips line (`accessibilityIdentifier`: `PlannerChips`), between the
    list and the composer and only while the keyboard is open: a single
-   horizontally scrollable row of at most `chipDisplayCap` newest-first
-   Recents, prefix-filtered by the draft (empty draft shows the full
-   capped strip; a draft matching nothing shows the localized no-match
+   horizontally scrollable row of up to 5 suggestions drawn from the full
+   local history of distinct logged names (no pool cap; local committed
+   entries only, no network) — an empty draft shows up to the 5 newest
+   names, a typed draft ranks exact case-insensitive matches first, then
+   prefix matches newest-first; a draft matching nothing shows the localized no-match
    placeholder, `L10n.plannerNoMatch`,
    `accessibilityIdentifier`: `PlannerChipsNoMatch`, instead of an empty
-   strip). Each chip shows its Recent's first category icon plus the exact
-   text. Tapping one fills the composer and stages the Recent's full
+   strip). Each chip shows its suggestion's first category icon plus the exact
+   text. Tapping one fills the composer and stages the suggestion's full
    ordered set for the created task — no task is created, no timer starts;
    chip taps play the selection haptic, and the line then shows only the
    selected chip in the filled-accent selected presentation (Track Recents
@@ -255,7 +257,7 @@ construction). `accessibilityIdentifier`: `PlannerProgressControl`.
   Notes presenter, same order/cards/validation/save gate) and edits the
   name, the ordered category set, and the notes as independent field
   intents; invalid and over-limit saves keep the sheet open with the
-  draft intact. Chips stage their Recent's full set for the created task
+  draft intact. Chips stage their suggestion's full set for the created task
   (selected-only display until typing resumes; survives typing until
   draft clear or retap); Track-side convergence posts refresh the
   planner in place and sheet saves refresh Track in place.
