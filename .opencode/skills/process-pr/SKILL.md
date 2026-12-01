@@ -121,7 +121,7 @@ Proceed only when all mandatory checks are green.
 - **Size the budget before triggering.** Estimate the diff first
   (`gh pr view <PR#> --json additions,deletions` or `gh pr diff --stat`):
   the workflow's default budget auto-scales as
-  `clamp(ceil(changedLines × 2500 / 5M) × 5M, 1M–100M)` where
+  `clamp(ceil(changedLines × 2500 / 10M) × 10M, 1M–100M)` where
   `changedLines = additions + deletions`. If the estimate lands far above the
   current default (huge diff, or `effort=high` on a big diff), pass an explicit
   override on the trigger line instead of hoping — e.g.
