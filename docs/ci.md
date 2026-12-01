@@ -91,7 +91,7 @@ Adding an Xcode target with its own `info.properties` versions or `Info.plist` (
 
 | Stage | Trigger | What runs |
 |---|---|---|
-| `lint-and-test` | Backend PR + backend push to `main` + manual dispatch | gofmt, vet, golangci-lint, `go test ./... -race -coverprofile`, coverage gate (floor 45%, ratchets up) |
+| `lint-and-test` | Backend PR + backend push to `main` + manual dispatch | gofmt, vet, golangci-lint, `go test ./... -race -coverprofile`, store parity against an isolated PostgreSQL 15 service, coverage gate (floor 45%, ratchets up) |
 | `deploy` | Backend push to `main` + manual dispatch | requires `lint-and-test` green; builds/pushes the image and deploys to the selected environment |
 
 The OpenAPI contract gate runs inside `go test ./...` (`internal/contract/openapi_test.go`) — a spec/handler drift fails every PR automatically.

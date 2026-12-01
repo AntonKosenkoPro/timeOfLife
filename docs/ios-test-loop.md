@@ -55,15 +55,21 @@ Full suite only at milestones (same commands minus `-only-testing`). Run `xcodeg
 
 1. **One `xcodebuild` at a time, across all agents/subagents.** Concurrent runs serialize on the DerivedData lock and look like hangs. This is also in `AGENTS.md` → Flow recommendations.
 2. **Destination = booted sim by ID.** `name=iPhone 17` matches 3+ devices across the iOS 26.4/27.0 runtimes (booted, shutdown, and unavailable-runtime entries); `generic/platform=iOS Simulator` is build-only, not for tests.
-3. **Never pipe long runs to `tail`.** `xcodebuild … 2>&1 | tail -6` swallows all progress: on 2026-09-24 a full-suite run under parallel machine load (docker postgres + backend repro server + 3 booted sims) exceeded the 600s tool timeout and produced literally `(no output)` — a slow run was indistinguishable from a hang. Stream to a log file in background and poll instead:
+3. **Keyboard probes need the software keyboard up.** A sim with the hardware keyboard attached (or latched "Automatic") suppresses tap-focus presentation — no `keyboardWillShow`, chips never mount, Done key off-screen — while typing tests still pass (typing forces presentation), which masks the breakage. If keyboard probes go red together, force it off and clear the latch, then reboot the sim and re-run hands-off:
+   ```bash
+   defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool NO
+   xcrun simctl spawn <UDID> defaults delete com.apple.keyboard.preferences HardwareKeyboardLastSeen 2>/dev/null
+   xcrun simctl shutdown <UDID> && xcrun simctl boot <UDID>
+   ```
+4. **Never pipe long runs to `tail`.** `xcodebuild … 2>&1 | tail -6` swallows all progress: on 2026-09-24 a full-suite run under parallel machine load (docker postgres + backend repro server + 3 booted sims) exceeded the 600s tool timeout and produced literally `(no output)` — a slow run was indistinguishable from a hang. Stream to a log file in background and poll instead:
    ```bash
    ( xcodebuild test -scheme TimeOfLife -destination "platform=iOS Simulator,id=$UDID" > /tmp/suite.log 2>&1; echo "EXIT=$?" > /tmp/suite.done ) &
    # poll: tail /tmp/suite.log; grep for TEST SUCCEEDED / error:; compare elapsed vs the 120s budget
    ```
-4. **Do not use `-parallel-testing-enabled`** for this suite: measured 39s vs 7s for the filtered pair, and it powers down the shared booted simulator as a side effect.
-5. **Keep DerivedData warm; never `clean`.** Warm cache is the entire reason runs take seconds (cold GRDB.swift builds take minutes). `test-without-building` only wins when the sim is already booted — otherwise boot time erases the saving (measured 26s vs 7s).
-6. **Warnings-as-errors live in `project.yml` (target-scoped).** Do not pass them as CLI flags — they conflict with the `-suppress-warnings` flag Xcode adds to the GRDB SPM target.
-7. **Worktrees isolate trees, not devices.** Running from `timeOfLife.wt/<change>` does not lift rules 1–2: still one `xcodebuild` at a time across all worktrees/agents, still the same booted sim by ID. After a rebase onto `origin/main`, re-run the affected suites — the base moved under you.
+5. **Do not use `-parallel-testing-enabled`** for this suite: measured 39s vs 7s for the filtered pair, and it powers down the shared booted simulator as a side effect.
+6. **Keep DerivedData warm; never `clean`.** Warm cache is the entire reason runs take seconds (cold GRDB.swift builds take minutes). `test-without-building` only wins when the sim is already booted — otherwise boot time erases the saving (measured 26s vs 7s).
+7. **Warnings-as-errors live in `project.yml` (target-scoped).** Do not pass them as CLI flags — they conflict with the `-suppress-warnings` flag Xcode adds to the GRDB SPM target.
+8. **Worktrees isolate trees, not devices.** Running from `timeOfLife.wt/<change>` does not lift rules 1–2: still one `xcodebuild` at a time across all worktrees/agents, still the same booted sim by ID. After a rebase onto `origin/main`, re-run the affected suites — the base moved under you.
 
 ## If a run stalls (>120s warm)
 

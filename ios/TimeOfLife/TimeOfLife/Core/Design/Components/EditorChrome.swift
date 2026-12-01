@@ -11,13 +11,19 @@ import SwiftUI
 ///   toolbar pair shared by the Log Time and Category Editor forms.
 
 /// Rounded secondary-background field chrome: horizontal `spacingMedium`
-/// padding, `minTapArea` minimum height, `cornerRadius` with a 0.7pt
-/// `hairline` stroke. Matches the former NamePicker field card and the
-/// Track name row / locked label pixel-for-pixel.
-struct FieldCard<Content: View>: View {
+/// padding, `minTapArea` minimum height, `hairline` stroke. Matches the
+/// former NamePicker field card and the Track name row / locked label
+/// pixel-for-pixel. The outline is a shape parameter (day-planner 26.1):
+/// the shared `cornerRadius` rounded rectangle by default, `Capsule()`
+/// for the Today composer (iMessage metrics) — every other token stays
+/// identical, so non-composer call sites render exactly as before.
+struct FieldCard<Content: View, S: Shape>: View {
     @ViewBuilder let content: Content
+    /// The chrome outline.
+    let shape: S
 
-    init(@ViewBuilder content: () -> Content) {
+    init(shape: S, @ViewBuilder content: () -> Content) {
+        self.shape = shape
         self.content = content()
     }
 
@@ -26,11 +32,18 @@ struct FieldCard<Content: View>: View {
             .padding(.horizontal, Theme.spacingMedium)
             .frame(maxWidth: .infinity, minHeight: Theme.minTapArea)
             .background(Theme.backgroundSecondary)
-            .clipShape(RoundedRectangle(cornerRadius: Theme.cornerRadius))
+            .clipShape(shape)
             .overlay {
-                RoundedRectangle(cornerRadius: Theme.cornerRadius)
+                shape
                     .stroke(Theme.hairline, lineWidth: 0.7)
             }
+    }
+}
+
+extension FieldCard where S == RoundedRectangle {
+    /// The default shared chrome: `cornerRadius` rounded rectangle.
+    init(@ViewBuilder content: () -> Content) {
+        self.init(shape: RoundedRectangle(cornerRadius: Theme.cornerRadius), content: content)
     }
 }
 
@@ -42,10 +55,14 @@ struct DestructiveBottomButton: View {
     let title: String
     let accessibilityId: String
     let action: () -> Void
+    /// VoiceOver reason announced when the control will not act (e.g. the
+    /// running task's disabled delete) — visuals unchanged, nil by default.
+    let hint: Text?
 
-    init(title: String, accessibilityId: String, action: @escaping () -> Void) {
+    init(title: String, accessibilityId: String, hint: Text? = nil, action: @escaping () -> Void) {
         self.title = title
         self.accessibilityId = accessibilityId
+        self.hint = hint
         self.action = action
     }
 
@@ -60,6 +77,23 @@ struct DestructiveBottomButton: View {
         .background(Theme.backgroundSecondary)
         .clipShape(RoundedRectangle(cornerRadius: Theme.cornerRadius))
         .accessibilityIdentifier(accessibilityId)
+        .modifier(OptionalHint(hint: hint))
+    }
+}
+
+/// Applies an accessibility hint only when one is supplied: an explicit
+/// empty hint is not equivalent to omitting the modifier (it overrides
+/// whatever VoiceOver would otherwise derive), so nil stays absent.
+private struct OptionalHint: ViewModifier {
+    let hint: Text?
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if let hint {
+            content.accessibilityHint(hint)
+        } else {
+            content
+        }
     }
 }
 

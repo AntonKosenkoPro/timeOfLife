@@ -18,7 +18,12 @@ enum ClearButtonVisibility {
 /// The Apple-standard trailing look (reference in #42): a small dim
 /// `xmark.circle.fill` tucked at the field's trailing edge — the visible
 /// glyph is 16 pt `Theme.textSecondary` at reduced opacity while the
-/// Button keeps the 44 pt accessible tap target.
+/// Button keeps the 44 pt accessible tap target. The `prominent` variant
+/// (Mail-search grammar, day-planner 27) renders the same glyph in
+/// full-strength `Theme.textPrimary` flush with the caller's trailing
+/// edge — the Today composer capsule, where the glyph mirrors the field
+/// text's card inset; the 44 pt target, VoiceOver contract, and
+/// focus/clear behavior are identical.
 struct ClearTextButton: View {
     /// Action run on tap (clears the caller's draft text).
     let action: () -> Void
@@ -29,28 +34,38 @@ struct ClearTextButton: View {
     /// VoiceOver label; defaults to the name-field label — notes and
     /// category callers pass their own.
     let accessibilityLabel: String
+    /// Mail-style prominent presentation (day-planner 27): bright adaptive
+    /// glyph near the capsule cap. Defaults to the dim inset grammar so
+    /// the Track/entry/category surfaces render exactly as before.
+    let prominent: Bool
 
     init(
         action: @escaping () -> Void,
         accessibilityId: String,
-        accessibilityLabel: String = L10n.nameClear.text
+        accessibilityLabel: String = L10n.nameClear.text,
+        prominent: Bool = false
     ) {
         self.action = action
         self.accessibilityId = accessibilityId
         self.accessibilityLabel = accessibilityLabel
+        self.prominent = prominent
     }
 
     var body: some View {
         Button(action: action) {
             Image(systemName: "xmark.circle.fill")
                 .font(.system(size: 16))
-                .foregroundStyle(Theme.textSecondary.opacity(Theme.opacityClearGlyph))
+                .foregroundStyle(
+                    prominent
+                        ? Theme.textPrimary
+                        : Theme.textSecondary.opacity(Theme.opacityClearGlyph)
+                )
                 .frame(
                     minWidth: Theme.minTapArea,
                     minHeight: Theme.minTapArea,
                     alignment: .trailing
                 )
-                .padding(.trailing, Theme.spacingSmall)
+                .padding(.trailing, prominent ? 0 : Theme.spacingSmall)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
