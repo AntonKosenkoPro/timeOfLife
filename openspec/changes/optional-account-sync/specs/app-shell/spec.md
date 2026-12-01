@@ -48,11 +48,27 @@ The app SHALL provide Track, History, and Insights as its primary destinations, 
 - **THEN** the shell appears only after local preparation and the complete first Track snapshot
 
 ### Requirement: Profile owns secondary destinations
-Profile SHALL open as a pushed page on the current tab's independent navigation path with the system back button and no Done or dismissal control. Manage Categories SHALL push for either dataset and the category editor SHALL remain a sheet. For a guest, Profile SHALL offer a dismissible **Enable sync** flow describing automatic addition of local history, categories, and tasks to the account, without a separate import confirmation. For an account, Profile SHALL keep Account, sync status, and its manual sync action. Account SHALL push on the same path and own sign-out and both account deletion actions. Profile SHALL show the app version and no placeholder integrations, export, appearance, or data-and-privacy rows. No activity catalog exists. Destructive Account actions SHALL share the list-row geometry, leading icon and danger tint.
+Profile SHALL open as a pushed page on the current tab's independent navigation path with the system back button and no Done or dismissal control. Manage Categories SHALL push for either dataset and the category editor SHALL remain a sheet. For a guest, Profile SHALL offer a dismissible **Enable sync** flow describing automatic addition of local history, categories, and tasks to the account, without a separate import confirmation, plus an explicit **Delete local data** danger row (same list-row geometry, leading trash icon, and danger tint as the account Delete local data row) that permanently erases the active guest dataset file — entries, tasks, categories, drafts, and pending local state — retires the guest choice, and binds nothing afterwards (Welcome returns). The erase SHALL require an explicit confirmation alert naming the consequence (permanent on-device removal with no account involved, so nothing to sync or recover), with Cancel leaving everything untouched; while the erase is in flight conflicting actions SHALL be unavailable, and a dataset mid-adoption SHALL never be erasable. For an account, Profile SHALL keep Account, sync status, and its manual sync action. Account SHALL push on the same path and own sign-out and both account deletion actions. Profile SHALL show the app version and no placeholder integrations, export, appearance, or data-and-privacy rows. No activity catalog exists. Destructive Account actions SHALL share the list-row geometry, leading icon and danger tint.
 
 #### Scenario: Open profile while signed out
 - **WHEN** a guest opens Profile from any tab
-- **THEN** Categories, Enable sync and app version are accessible, with no account identity or account-only controls
+- **THEN** Categories, Enable sync, Delete local data, and app version are accessible, with no account identity or account-only controls
+
+#### Scenario: Guest deletes local data
+- **WHEN** a guest confirms Delete local data
+- **THEN** the active guest file is permanently erased, the guest choice is retired, no dataset is bound, and Welcome returns; dormant account files are untouched
+
+#### Scenario: Guest cancels deletion
+- **WHEN** a guest dismisses the Delete local data confirmation with Cancel
+- **THEN** the guest dataset, its running timer, and all local state are preserved untouched
+
+#### Scenario: Conflicting actions wait out the erase
+- **WHEN** a guest erase is in flight
+- **THEN** Enable sync and the erase row are unavailable until it settles
+
+#### Scenario: Mid-adoption dataset is not erasable
+- **WHEN** a guest dataset is mid-adoption (preparing or claimed for handoff)
+- **THEN** the erase is refused and the file is left intact for the handoff to complete
 
 #### Scenario: Enable Sync with a restorable session
 - **WHEN** the app launches with a cached account session and no pending guest handoff

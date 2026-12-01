@@ -4,8 +4,9 @@ import SwiftUI
 /// sign-out + local/permanent deletion live in Account), sync status with
 /// Sync now, on-device category management, and version.
 /// Signed-in → the account sections (Account hub, sync status). Signed-out
-/// (guest) → the Enable sync enrollment section with no account identity
-/// or account-only controls (optional-account-sync). No activity management
+/// (guest) → the Enable sync enrollment section plus the guest-only Delete
+/// local data danger row, with no account identity or account-only
+/// controls (optional-account-sync). No activity management
 /// exists (no activity catalog — remove-activities-layer). Profile is a
 /// pushed page (back navigation, no Done): it renders inside the presenting
 /// tab's NavigationStack, and Account + Manage Categories push from here
@@ -15,6 +16,11 @@ struct ProfileView: View {
     /// The signed-in session (Profile renders only behind the launch gate):
     /// supplies the `userId` the sync same-account guard checks against.
     @EnvironmentObject var session: SessionStore
+    /// The guest → account adoption coordinator (optional-account-sync):
+    /// the guest erase row disables while an enrollment is in flight, so a
+    /// dataset mid-adoption can never be deleted (the container fences it
+    /// too — same double guard as the account deletion fences).
+    @EnvironmentObject var adoption: GuestAdoptionCoordinator
     /// Observed directly (not via `container`): `AppContainer` publishes
     /// nothing, so nested reads like `container.syncController.status` never
     /// invalidate this view — the status row froze on "Syncing…" and the
@@ -28,6 +34,13 @@ struct ProfileView: View {
     /// Enable sync enrollment (optional-account-sync, guest only):
     /// dismissible sheet over the guest shell — never a gate.
     @State private var showEnableSync = false
+    /// Guest local-data erase (optional-account-sync correction #1):
+    /// explicit confirmation, danger styling matching the account Delete
+    /// local data row. While the erase is in flight, conflicting actions
+    /// (Enable sync, the erase row itself) are disabled.
+    @State private var showGuestEraseConfirm = false
+    @State private var isErasingGuest = false
+    @State private var guestEraseError: String?
 
     /// Whether the shell presents the signed-in account (account sections)
     /// or the guest dataset (enrollment section).
@@ -45,6 +58,9 @@ struct ProfileView: View {
     static let signOutAccessibilityId = "ProfileSignOutButton"
     /// Stable id for the Profile → Account navigation row (Account.md).
     static let accountRowAccessibilityId = "ProfileAccountRow"
+    /// Stable id for the guest Delete local data row (optional-account-sync
+    /// guest erase): the danger-styled row in the guest-only section.
+    static let guestDeleteLocalDataAccessibilityId = "ProfileGuestDeleteLocalDataButton"
 
     var body: some View {
         List {
@@ -54,6 +70,9 @@ struct ProfileView: View {
                 accountSection
             }
             onDeviceSection
+            if isGuest {
+                guestDangerSection
+            }
             versionFooter
         }
         .navigationTitle(L10n.profileTitle.text)
@@ -77,10 +96,81 @@ struct ProfileView: View {
 
     // MARK: - Account
 
+    /// Guest local-data erase (optional-account-sync correction #1): an
+    /// explicit Delete local data row with the same list-row geometry,
+    /// leading trash icon, and danger tint as the account Delete local data
+    /// row. One confirmation alert names the consequence — permanent removal
+    /// of on-device time entries, tasks, categories, drafts, and pending
+    /// local state, with no account involved so nothing to sync or recover.
+    /// Cancel leaves everything untouched. Confirm erases the active guest
+    /// file, retires the guest choice, and binds nothing (Welcome returns);
+    /// a mid-adoption dataset is never erasable (row disabled + container
+    /// fence), and no account file is touched.
+    private var guestDangerSection: some View {
+        Section {
+            Button(role: .destructive) {
+                showGuestEraseConfirm = true
+            } label: {
+                ListRow(
+                    title: L10n.guestDeleteLocalData.text,
+                    icon: "trash",
+                    tint: Theme.danger
+                ) {
+                    if isErasingGuest {
+                        ProgressView()
+                    }
+                }
+            }
+            .accessibilityIdentifier(Self.guestDeleteLocalDataAccessibilityId)
+            .disabled(isErasingGuest || adoption.isBusy)
+        }
+        // Exactly ONE deletion-confirmation alert: destructive Erase names
+        // the consequence in the message; Cancel touches nothing.
+        .alert(L10n.guestDeleteLocalDataConfirmTitle.text, isPresented: $showGuestEraseConfirm) {
+            Button(L10n.profileEraseConfirm.text, role: .destructive) {
+                Task { await eraseGuestData() }
+            }
+            .disabled(isErasingGuest)
+            Button(L10n.profileEraseCancel.text, role: .cancel) {}
+        } message: {
+            Text(L10n.guestDeleteLocalDataConfirmMessage.text)
+        }
+        .alert(
+            L10n.guestDeleteLocalData.text,
+            isPresented: Binding(
+                get: { guestEraseError != nil },
+                set: { if !$0 { guestEraseError = nil } }
+            )
+        ) {
+            Button(L10n.commonOk.text, role: .cancel) { guestEraseError = nil }
+        } message: {
+            Text(guestEraseError ?? "")
+        }
+    }
+
+    /// Runs the confirmed guest erase with duplicate protection. Conflicting
+    /// actions stay disabled via `isErasingGuest` until it settles; a refusal
+    /// (mid-adoption fence) or file failure surfaces a retryable error
+    /// instead of claiming success.
+    private func eraseGuestData() async {
+        guard !isErasingGuest else { return }
+        isErasingGuest = true
+        defer { isErasingGuest = false }
+        do {
+            try await container.eraseGuestLocalData()
+        } catch let adoptionError as AdoptionError {
+            guestEraseError = adoptionError.message
+        } catch {
+            guestEraseError = error.localizedDescription
+        }
+    }
+
+    // MARK: - Account
+
     /// Guest enrollment section (optional-account-sync): the dismissible
     /// Enable sync flow with up-front automatic-import copy. No account
-    /// identity, sync status, or deletion controls — those stay
-    /// account-only.
+    /// identity, sync status, or account-only controls — the guest Delete
+    /// local data row lives in its own danger section below.
     private var guestSyncSection: some View {
         Section(
             header: Text(L10n.syncEnrollmentTitle.text),
@@ -92,6 +182,9 @@ struct ProfileView: View {
                 ListRow(title: L10n.profileEnableSync.text, icon: "arrow.triangle.2.circlepath")
             }
             .accessibilityIdentifier("ProfileEnableSyncRow")
+            // Unavailable while a guest erase is in flight (the erase owns
+            // the dataset until it settles).
+            .disabled(isErasingGuest)
         }
     }
 
@@ -244,6 +337,7 @@ struct ProfileView: View {
             .environmentObject(container)
             .environmentObject(container.sessionStore)
             .environmentObject(container.syncController)
+            .environmentObject(container.adoption)
     }
 }
 #endif

@@ -62,3 +62,18 @@ The app SHALL keep the guest dataset usable while authentication and remote prep
 #### Scenario: Commit succeeds before guest cleanup
 - **WHEN** enrollment is interrupted after the account commit but before guest retirement or upload
 - **THEN** recovery completes the same handoff without recreating entries, tasks, categories, or a second running draft
+
+### Requirement: Guest local-data erase is explicit and scoped
+An explicit guest Delete local data action SHALL permanently erase ONLY the active guest dataset file — entries, tasks, categories, drafts, and pending local state — then retire the guest choice and bind nothing afterwards (the app returns to Welcome with no dataset bound). Dormant account files SHALL be untouched by a guest erase, and no guest file SHALL be touched by the account Delete local data; an account-bound (or unbound) store SHALL refuse the guest path and vice versa. Both erase paths SHALL refuse a dataset that is mid-adoption (enrollment preparing, or the dataset retired for handoff): the claim owns the file until the destination commits, so the erase throws, deletes nothing, and the handoff can complete or retry.
+
+#### Scenario: Guest erase removes only the guest file
+- **WHEN** a guest confirms Delete local data while account files exist on the device
+- **THEN** the active guest file is gone, Welcome is shown with no dataset bound, and every account file stays intact and resumable
+
+#### Scenario: Account erase leaves guest files alone
+- **WHEN** the account Delete local data removes the active account file
+- **THEN** no guest dataset file is created, modified, or deleted
+
+#### Scenario: Erase during adoption is refused
+- **WHEN** an erase is requested while the dataset is mid-adoption
+- **THEN** the erase throws without deleting anything and the handoff proceeds or retries unchanged

@@ -15,6 +15,9 @@
 "welcome.syncOptionalNote" = "仅在需要跨设备同步时才需要帐户。";
 "profile.enableSync" = "启用同步";
 "profile.guestFooter" = "在您启用同步之前，您的记录仅保存在此设备上。";
+"guest.deleteLocalData" = "删除本地数据";
+"guest.deleteLocalDataConfirmTitle" = "要删除本地数据吗？";
+"guest.deleteLocalDataConfirmMessage" = "这将永久删除此设备上的所有时间记录、任务、分类、草稿和待处理的本地数据。由于未关联任何帐户，因此没有任何内容可以同步或恢复。";
 "syncEnrollment.title" = "启用同步";
 "syncEnrollment.message" = "您设备上的历史记录、分类和任务将自动添加到您的帐户中。现有的帐户数据将保留。";
 "syncEnrollment.preparing" = "正在准备您的帐户…";

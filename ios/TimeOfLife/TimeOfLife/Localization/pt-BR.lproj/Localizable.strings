@@ -15,6 +15,9 @@
 "welcome.syncOptionalNote" = "Você só precisa de uma conta para sincronizar entre dispositivos.";
 "profile.enableSync" = "Ativar sincronização";
 "profile.guestFooter" = "Seu histórico permanece neste dispositivo até você ativar a sincronização.";
+"guest.deleteLocalData" = "Apagar dados locais";
+"guest.deleteLocalDataConfirmTitle" = "Apagar dados locais?";
+"guest.deleteLocalDataConfirmMessage" = "Isso apaga permanentemente todas as entradas de tempo, tarefas, categorias, rascunhos e dados locais pendentes neste dispositivo. Nenhuma conta está envolvida, então não há nada para sincronizar ou recuperar depois.";
 "syncEnrollment.title" = "Ativar sincronização";
 "syncEnrollment.message" = "Seu histórico, categorias e tarefas neste dispositivo serão adicionados automaticamente à sua conta. Os dados existentes da conta serão mantidos.";
 "syncEnrollment.preparing" = "Preparando sua conta…";

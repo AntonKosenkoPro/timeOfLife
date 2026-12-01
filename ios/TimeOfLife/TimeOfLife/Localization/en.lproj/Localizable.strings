@@ -15,6 +15,9 @@
 "welcome.syncOptionalNote" = "An account is only needed to sync across devices.";
 "profile.enableSync" = "Enable sync";
 "profile.guestFooter" = "Your history stays on this device until you enable sync.";
+"guest.deleteLocalData" = "Delete local data";
+"guest.deleteLocalDataConfirmTitle" = "Delete local data?";
+"guest.deleteLocalDataConfirmMessage" = "This permanently deletes all time entries, tasks, categories, drafts, and pending local data on this device. No account is involved, so there is nothing to sync or recover afterwards.";
 "syncEnrollment.title" = "Enable sync";
 "syncEnrollment.message" = "Your on-device history, categories and tasks are added to your account automatically. Existing account data is kept.";
 "syncEnrollment.preparing" = "Preparing your account…";

@@ -302,6 +302,11 @@ enum L10n: String, CaseIterable {
     case accountCleanupRetryMessage = "account.cleanupRetryMessage"
     case accountCleanupRetryConfirm = "account.cleanupRetryConfirm"
 
+    // Guest local-only dataset (optional-account-sync guest erase)
+    case guestDeleteLocalData = "guest.deleteLocalData"
+    case guestDeleteLocalDataConfirmTitle = "guest.deleteLocalDataConfirmTitle"
+    case guestDeleteLocalDataConfirmMessage = "guest.deleteLocalDataConfirmMessage"
+
     /// Resolves the key via `NSLocalizedString` against `Localizable.strings`.
     /// In Screenshot builds an active capture override (`ScreenshotLocale`,
     /// set from the request before the shell mounts) resolves first so

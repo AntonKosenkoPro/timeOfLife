@@ -20,7 +20,9 @@ import GRDB
 /// account marker. Sign-out calls `closeAccount()`, which closes the file and
 /// keeps it on disk (dormant file: dirty outbox and running-timer draft stay
 /// put, ready to resume on re-login). Only `eraseAll()` deletes a file — the
-/// active account's, on the explicit per-account Erase action.
+/// active account's, on the explicit per-account Erase action, and only
+/// `eraseGuestDataset()` deletes the active guest file, on the explicit
+/// guest Delete local data action.
 ///
 /// The database is opened with `.completeUntilFirstUserAuthentication` (the
 /// App Group container default), so it is accessible after the device has
@@ -2582,7 +2584,11 @@ actor LocalStore {
     /// reopens it. A missing file is success (nothing left to delete).
     /// After a FAILED open there is nothing to erase (the failure cleared
     /// `lastBoundURL` too): this returns without touching any dormant file.
+    /// A retired dataset (mid-adoption handoff) is never erased: the claim
+    /// owns the file until the destination commits, so this throws
+    /// `datasetRetired` and leaves the file intact.
     func eraseAll() throws {
+        guard !datasetRetired else { throw LocalStoreError.datasetRetired }
         // Unbind first: the queued connection holds the file open, and
         // removing an open file would leave the descriptor dangling on
         // a path that no longer matches the store's state.
@@ -2655,6 +2661,43 @@ actor LocalStore {
             // never erases under a live writer), so record the URL for
             // retry. Dormant target: leave the active retry slot alone.
             if wasActive { lastBoundURL = url }
+            throw error
+        }
+    }
+
+    /// Deletes the ACTIVE guest (local-only) dataset file — entries, tasks,
+    /// categories, drafts, and pending local state all go with it — and
+    /// leaves the store unbound (account-bound-store spec: guest erase).
+    /// Only a live guest binding is erased: an account-bound (or unbound)
+    /// store throws `notBound`, so the guest path can never delete an
+    /// account file and vice versa. Dormant guest datasets are untouched —
+    /// only one guest is ever active. A retired dataset (mid-adoption
+    /// handoff) is never erased: the claim owns the file until the
+    /// destination commits, so this throws `datasetRetired` like the
+    /// existing deletion fences and leaves the file intact for recovery.
+    ///
+    /// Throwing: a failed `removeItem` propagates for a caller-side retry
+    /// (the store is already unbound, the URL is kept); a missing file is
+    /// success. The caller retires the guest choice and clears the dataset.
+    func eraseGuestDataset() throws {
+        guard !datasetRetired else { throw LocalStoreError.datasetRetired }
+        guard isGuestBound, let url = boundURL else { throw LocalStoreError.notBound }
+        dbQueue = nil
+        boundURL = nil
+        boundUserID = nil
+        isGuestBound = false
+        datasetRetired = false
+        undoPushInFlight = false
+        do {
+            try Self.removeDatabaseFiles(at: url)
+            lastBoundURL = nil
+        } catch let error as NSError
+            where error.domain == NSCocoaErrorDomain && error.code == NSFileNoSuchFileError {
+            // Already gone: the erase goal is met.
+            lastBoundURL = nil
+        } catch {
+            // Keep the URL so the caller can retry the same file.
+            lastBoundURL = url
             throw error
         }
     }

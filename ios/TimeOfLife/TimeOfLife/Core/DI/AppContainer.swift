@@ -410,9 +410,35 @@ final class AppContainer: ObservableObject {
     /// Erase in Profile; never a side effect of logout/switch/revoke). The
     /// store ends unbound; the caller clears the session artifacts. Throwing:
     /// a failed file removal propagates so the UI can report it instead of
-    /// claiming success.
+    /// claiming success. Refuses while a guest adoption is in flight
+    /// (preparing or committing): the destination file may be the handoff
+    /// target, so this throws `alreadyInProgress` and deletes nothing — and
+    /// the store itself additionally refuses a retired dataset.
     func eraseLocalData() async throws {
+        guard !adoption.isBusy else { throw AdoptionError.alreadyInProgress }
         try await localStore.eraseAll()
+    }
+
+    /// Deletes ONLY the active guest (local-only) dataset file (explicit
+    /// guest Delete local data in Profile) and binds nothing afterwards:
+    /// the guest choice is retired and the dataset cleared, so the gate
+    /// returns to Welcome. Dormant account files are untouched, and an
+    /// account-bound store is never erased through this path (nor a guest
+    /// file through `eraseLocalData`). Refuses while a guest adoption is in
+    /// flight and while the dataset is retired mid-handoff: the claim owns
+    /// the file until the destination commits, so this throws and deletes
+    /// nothing. The caller surfaces the error instead of claiming success.
+    func eraseGuestLocalData() async throws {
+        guard !adoption.isBusy else { throw AdoptionError.alreadyInProgress }
+        guard case let .guest(datasetID) = activeDataset else { throw AdoptionError.noGuestDataset }
+        guard await localStore.boundUserID == LocalStore.guestIdentity(datasetID: datasetID) else {
+            throw AdoptionError.noGuestDataset
+        }
+        try await localStore.eraseGuestDataset()
+        guestDatasets.retire()
+        activeDataset = nil
+        navigation.path = []
+        navigation.resetTapRequests()
     }
 
     // MARK: - Guest datasets (optional-account-sync)
