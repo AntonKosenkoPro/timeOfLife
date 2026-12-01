@@ -249,10 +249,12 @@ jobs:
           llm_extra_body: ${{ env.EXTRA_BODY }}
           llm_timeout: '600'
           review_task_timeout: '15'
-          # Tuned against Ollama Cloud headroom (was 4 as rate-limit caution);
-          # still bounded by the token budget, so a higher fan-out shortens
-          # wall-clock without raising worst-case spend.
-          review_concurrency: '9'
+          # Capped at 4 as rate-limit/contention caution: PR #260 run
+          # 46653865922 showed 9 LLM context-phase timeouts (23-42s header
+          # latencies) under 9-way fan-out vs 2 at 4 — the throughput
+          # hypothesis is disproved. Worst-case spend is still bounded by
+          # the token budget.
+          review_concurrency: '4'
           # Default review effort low (one per-file round).
           # Overridable per-run via `/review effort=medium` or `effort=high`.
           effort: ${{ env.EFFORT }}
