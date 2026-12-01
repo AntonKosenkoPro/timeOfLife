@@ -13,6 +13,7 @@ import Foundation
 /// (opacity-only under Reduce Motion). The pure helpers below are consumed
 /// by `PlannerView` — SwiftUI layout itself is not unit-testable, so the
 /// tests pin the helpers (the `ClearButtonVisibility` precedent).
+@MainActor
 @Suite("Planner row layout (day-planner 5.3/25.2)")
 struct PlannerRowLayoutTests {
 
