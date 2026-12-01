@@ -9,10 +9,11 @@ TabView (Track | History | Insights)
   ├─ Track      — capture: name push row + shared picker + Recents chips + numeric timer (SCREENS/TimeTracking.md, SCREENS/NamePicker.md)
   ├─ History    — retrospective review (SCREENS/History.md; entry-form push, Log Time sheet, pull-to-refresh)
   └─ Insights   — analysis: period breakdown with hero total (SCREENS/Insights.md)
-Profile (pushed page, top-trailing person control on every tab; signed-in only — unreachable until the launch gate signs the user in)
-  ├─ Account >          (pushed page on the same tab path: read-only email, Sign out, Delete local data, Delete account and local data — full spec: SCREENS/Account.md)
-  ├─ Sync status / Sync now   (stays directly on Profile — convenient, no Account entry needed)
-  ├─ Categories >             (Manage Categories — stays on Profile)
+Profile (pushed page, top-trailing person control on every tab; works in guest and signed-in use)
+  ├─ Account >          (signed-in only; pushed page on the same tab path: read-only email, Sign out, Delete local data, Delete account and local data — full spec: SCREENS/Account.md)
+  ├─ Sync status / Sync now   (signed-in only; stays directly on Profile — convenient, no Account entry needed)
+  ├─ Enable sync >       (guest only: sheet with up-front automatic-import copy + email/Apple sign-in — SCREENS/Auth.md)
+  ├─ Categories >             (Manage Categories — stays on Profile, either dataset)
   └─ Version                  (trailing diagnostic footer — stays on Profile)
 ```
 
@@ -40,10 +41,10 @@ Profile (pushed page, top-trailing person control on every tab; signed-in only �
 ### Behaviors
 
 - Switching destinations never changes timer state and never discards the previous destination's state (tab state is preserved by `TabView`).
-- The app launches into the auth flow when signed out (the auth flow is the root until sign-in completes) and into Track when signed in; there is no unsigned use and no "Enable Sync" action.
+- The app launches into Welcome when signed out with no guest dataset (auth or Continue without an account), into the guest shell (Track) when local-only, and into the account shell (Track) when signed in; Enable sync enrollment keeps the guest shell mounted while adoption runs.
 - After the shell appears, startup and sync updates preserve the selected tab. A Live Activity link may select Track once when handled; later view updates do not repeat it.
 - Insights shows a mirror-only breakdown of committed time (full spec: `SCREENS/Insights.md`): a `Today | This week | All time` period switch (default `This week`), a hero period total, a `By category | By text` lens toggle (default `By category`), and proportional rows with max-scaled bars. Category rows attribute the full duration to every attached category (rows may sum above the hero) with a one-line footnote naming the rule; rows are not tappable; empty periods show a one-line sentence, and the true-zero state keeps the honest placeholder.
-- Profile is signed-in-only and shows sync state plus navigation. Dismissing Profile restores the previously selected destination and its state. Profile owns NO destructive actions directly: Sign out, Delete local data (renamed from "Erase local data"), and Delete account and local data live only in Account — no duplicates on Profile, no placeholder rows (full spec: `SCREENS/Account.md`).
+- Profile shows sync state plus navigation when signed in and the Enable sync enrollment section when local-only. Dismissing Profile restores the previously selected destination and its state. Profile owns NO destructive actions directly: Sign out, Delete local data (renamed from "Erase local data"), and Delete account and local data live only in Account — no duplicates on Profile, no placeholder rows (full spec: `SCREENS/Account.md`).
 - To inspect or stop a running timer, select Track: it shows the same run with its original start anchor and the existing Stop action. History and Insights offer no return-to-Track target, Stop action, running badge, or preference to restore one.
 
 ### Accessibility

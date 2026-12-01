@@ -74,7 +74,7 @@ Top-to-bottom order:
 7. Central separator: receives free space beyond twice the shared cap (see
    adaptive spacing below).
 8. Name control (idle/ready/saved) or locked name label (running/saving/
-    error): idle shows the name push row (`TimerNameRow`, `accessibilityIdentifier("TimerNameRow")`) opening the shared `NamePicker` page (see `SCREENS/NamePicker.md`) — there is no inline text field on Track (dedicated-name-picker; issue #69 keeps Start uncovered with no floating layer). The running label (`TimerNameLabel`) is non-editable
+    error): idle shows the name push row (`TimerNameRow`, `accessibilityIdentifier("TimerNameRow")`) opening the shared `NamePicker` page (see `SCREENS/NamePicker.md`) — there is no inline text field on Track (dedicated-name-picker; issue #69 keeps Start uncovered with no floating layer). In true idle with a stashed account draft behind it (adoption overwrote a destination run), a `Resume <name>` button (`L10n.trackResumeDormant`, `accessibilityIdentifier("TrackResumeDormantButton")`) offers explicit resume — never auto-started, hidden while editing or running. The running label (`TimerNameLabel`) is non-editable
     after Start. No state renders more than one preparation control.
     - No control shows a Category name.
     - No editing affordance for past entries: history is corrected from the

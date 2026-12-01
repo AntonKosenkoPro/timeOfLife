@@ -22,20 +22,20 @@
 
   <main>
     <h1>Privacy Policy</h1>
-    <p>Last updated: October 21, 2026.</p>
+    <p>Last updated: December 1, 2026.</p>
 
     <h2>What Lifio collects</h2>
     <ul>
-      <li><strong>Account email.</strong> Lifio signs you in with a one-time email code or with Sign in with Apple. Your email address identifies your account on the relay server.</li>
-      <li><strong>Time entries you create.</strong> Entry names, categories, notes, and start/end times — the content you track. Entries sync to the relay so your devices stay consistent.</li>
+      <li><strong>Account email — only if you enable sync.</strong> Tracking works without an account: your entries stay on your device and nothing is collected. If you enable sync, Lifio signs you in with a one-time email code or with Sign in with Apple, and your email address identifies your account on the relay server.</li>
+      <li><strong>Time entries you create.</strong> Entry names, categories, notes, and start/end times — the content you track. Entries stay on your device unless you enable sync, in which case they sync to the relay so your devices stay consistent. Enabling sync automatically adds your on-device history, categories, and tasks to your account; existing account data is kept.</li>
       <li><strong>Device identifier.</strong> A random per-device ID keeps each device's login session separate.</li>
       <li><strong>Apple identity reference.</strong> If you use Sign in with Apple, Apple provides a stable identifier so you return to the same account.</li>
     </ul>
 
     <h2>Where your data lives</h2>
     <ul>
-      <li><strong>On your device first.</strong> Entries, categories, and the running timer live in a per-account database on your iPhone and work fully offline.</li>
-      <li><strong>On the relay server.</strong> Your synced account, entries, and categories live on the Lifio relay in the United States (N. Virginia): a managed Postgres database as the system of record, fronted by the Lifio API server, so the app can sign you in and sync across devices.</li>
+      <li><strong>On your device first.</strong> Entries, categories, tasks, and the running timer live in a per-dataset database on your iPhone and work fully offline — a local-only dataset when you use Lifio without an account, your account's file once you enable sync.</li>
+      <li><strong>On the relay server — only with an account.</strong> Your synced account, entries, and categories live on the Lifio relay in the United States (N. Virginia): a managed Postgres database as the system of record, fronted by the Lifio API server, so the app can sign you in and sync across devices. Without an account, nothing leaves your device.</li>
     </ul>
 
     <h2>What Lifio never does</h2>
@@ -47,7 +47,7 @@
     <h2>Deletion</h2>
     <p>You delete data yourself in the app under Profile → Account. The three actions do different things:</p>
     <ul>
-      <li><strong>Sign Out</strong> ends the session on this device only. All data — on this device and on the relay — is kept, and signing back in restores it.</li>
+      <li><strong>Sign Out</strong> ends the session on this device only and starts a fresh local-only dataset. All account data — on this device and on the relay — is kept, and signing back in restores it.</li>
       <li><strong>Delete local data</strong> removes only this account's data from this device (entries, categories, pending sync state) and signs you out. Your synced account and other devices are untouched.</li>
       <li><strong>Delete account and local data</strong> permanently deletes your Lifio account and all synced entries, categories, and notes, removes this account's data from this device, and signs out your other devices. If you signed up with Apple, Lifio also automatically unlinks Sign in with Apple authorization; if Apple is momentarily unreachable, unlinking is retried automatically and only a minimal encrypted revocation record is kept until Apple confirms.</li>
     </ul>

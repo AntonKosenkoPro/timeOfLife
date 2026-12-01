@@ -1,7 +1,9 @@
 ## User registration and sign-in
 
-1. The app launches into the auth flow (mandatory sign-in gate — there is no signed-out use): the welcome screen shows the app name, tagline, **Sign in with Apple** button, and **Continue with Email** button.
-2. If the user taps **Continue with Email**, they navigate to the email entry screen.
+1. The app launches into Welcome (optional sign-in — an account is only needed for sync): the welcome screen shows the app name, tagline, a note that an account is only needed to sync across devices, the **Sign in with Apple** button, the **Continue with Email** button, and **Continue without an account**.
+2. If the user taps **Continue without an account**, they enter local-only tracking immediately (works offline): Track opens against a fresh guest dataset, and History, search, manual entry and editing, Insights, Categories, and My Day all work against it. Relaunch restores the same guest dataset without showing Welcome again.
+3. A guest opens Profile (top-trailing person control on any tab) to find Categories, **Enable sync**, and the app version — no account identity or account-only controls. **Enable sync** opens a dismissible sheet stating up front that enabling sync adds on-device history, categories, and tasks to the account automatically; it offers the same email/Apple sign-in methods. Signing in dismisses the sheet and appends the guest dataset to the account (new or existing) with no separate import prompt, without interrupting a running timer; only completed entries ever upload.
+4. If the user taps **Continue with Email**, they navigate to the email entry screen.
 3. User types their email address into the email field.
 4. User submits the email by tapping the **Continue** button or pressing the keyboard Return key.
    1. If the email is not valid, the user gets a validation error with an error message beneath the field.

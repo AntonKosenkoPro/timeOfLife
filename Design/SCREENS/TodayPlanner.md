@@ -1,10 +1,10 @@
 # Today Planner Screen
 
 The day-planner checklist (add-day-planner): one ordered backlog per
-account, projected onto a single Today view — unfinished tasks plus
+dataset (guest or account — guests plan fully offline), projected onto a single Today view — unfinished tasks plus
 completions on the viewing device's current local civil date, in the
 shared `(position_key, id)` order, with done/total counts from the same
-snapshot. There is no tomorrow view, manual rollover, or carry-forward
+snapshot. Guest adoption appends the guest backlog after existing account tasks with order, status, civil completion dates, notes, and category sets preserved. There is no tomorrow view, manual rollover, or carry-forward
 button: carry-forward is automatic and needs no mutation or sync write.
 Planner rows never feed History, Insights, or Recents.
 
