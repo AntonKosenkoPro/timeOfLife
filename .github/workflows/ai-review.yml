@@ -31,6 +31,9 @@ jobs:
       # (issue_comment runs otherwise anchor to main HEAD and stay invisible
       # on the PR). Least privilege: only this bridge needs it.
       checks: write
+      # Download partial review artifact step reads the ocr-review-result
+      # artifact the action uploads (same run). Least privilege: read-only.
+      actions: read
     steps:
       # issue_comment carries no PR refs — resolve head/base from the PR itself.
       - name: Resolve PR refs
