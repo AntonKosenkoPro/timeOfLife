@@ -109,7 +109,7 @@ jobs:
               const m = t.match(/^(effort|budget|model|think|full)=(\S+)$/i);
               if (m && params[m[1].toLowerCase()] === undefined) params[m[1].toLowerCase()] = m[2];
             }
-            const usage = 'Usage: /review [effort=low|medium|high] [budget=<n>[k|m]] [model=<go-model-id>] [think=max|medium|off] [full=true|false]';
+            const usage = 'Usage: /review [effort=low|medium|high] [budget=<n>[k|m]] [model=<go-model-id>] [think=max|medium|off] [full=true|false] (think maps to reasoning_effort max|medium|minimal)';
             const fail = (msg) => { core.setFailed(`::error::${msg}\n${usage}`); };
             // Tokens that look like params but sit outside the /review line are
             // never honored — say so loudly instead of silently running defaults.
@@ -198,7 +198,7 @@ jobs:
             let model = (params.model || 'deepseek-v4.1-flash').toLowerCase();
             if (!/^[a-z0-9._:/-]+$/.test(model)) return fail(`Invalid model '${params.model}'. Use an OpenCode Go model ID (e.g. deepseek-v4.1-flash, glm-5.3-flash).`);
             let think = (params.think || 'max').toLowerCase();
-            if (!['max', 'medium', 'off'].includes(think)) return fail(`Invalid think '${params.think}'.`);
+            if (!['max', 'medium', 'off'].includes(think)) return fail(`Invalid think '${params.think}'. (maps to reasoning_effort max|medium|minimal)`);
             let full = (params.full || 'false').toLowerCase();
             if (!['true', 'false'].includes(full)) return fail(`Invalid full '${params.full}'.`);
             // Cost-affecting overrides are restricted to trusted roles (checked
@@ -214,10 +214,8 @@ jobs:
             core.exportVariable('BUDGET_SOURCE', budgetSource);
             core.exportVariable('REVIEW_MODEL', model);
             core.exportVariable('THINK', think);
-            // Byte-identical to the pre-params literal '{"think": "max"}' when
-            // think=max (allowlisted tokens need no JSON escaping), so bare
-            // /review keeps the checkpoint fingerprint unchanged.
-            core.exportVariable('EXTRA_BODY', '{"think": "' + think + '"}');
+            const effortMap = { max: 'max', medium: 'medium', off: 'minimal' };
+            core.exportVariable('REASONING_EFFORT', effortMap[think]);
             core.exportVariable('FULL_REVIEW', full);
             core.info(`review params: effort=${effort} budget=${budget} (${budgetSource}) model=${model} think=${think} full=${full}`);
 
@@ -245,10 +243,9 @@ jobs:
           # openai protocol (explicit; supersedes the required llm_use_anthropic boolean)
           llm_protocol: openai
           llm_use_anthropic: 'false'
-          # Built by the parse step as {"think": <max|medium|off>}; default
-          # reproduces today's exact value so bare-/review checkpoints survive.
-          # (Go accepts the think knob (200 on probe); behavioral effect unverified — treat think=off|medium as accepted-but-unconfirmed.)
-          llm_extra_body: ${{ env.EXTRA_BODY }}
+          # Reasoning effort via the action-native input (max|medium|minimal mapped from the think= param); verified live: max ~= 3x the reasoning tokens of minimal on DeepSeek.
+          # NOTE: removing llm_extra_body intentionally invalidates old checkpoints once (fail-closed full re-review); no action needed.
+          llm_reasoning_effort: ${{ env.REASONING_EFFORT }}
           llm_timeout: '600'
           review_task_timeout: '15'
           # Sized for the Go concurrency cap (20 per model): at the cap for
@@ -460,7 +457,7 @@ jobs:
             if [ "$PARAMS_OUTCOME" != "success" ]; then
               echo "- Params: not captured (parse step outcome: $PARAMS_OUTCOME; see job log for the failing value)"
             else
-              echo "- Params: effort=\`$EFFORT\` budget=\`$MAX_TOKENS_BUDGET\` ($BUDGET_SOURCE) model=\`$REVIEW_MODEL\` think=\`$THINK\` full=\`$FULL_REVIEW\`"
+              echo "- Params: effort=\`$EFFORT\` budget=\`$MAX_TOKENS_BUDGET\` ($BUDGET_SOURCE) model=\`$REVIEW_MODEL\` think=\`$THINK\` (reasoning_effort=\`$REASONING_EFFORT\`) full=\`$FULL_REVIEW\`"
             fi
             echo "- Review step: \`$REVIEW_OUTCOME\` (only \`success\` is a clean review; \`failure\` with a partial fallback below means findings were published from an incomplete run)"
             if [ "$REVIEW_OUTCOME" = "failure" ] && [ -n "$PARTIAL_STATUS" ]; then
@@ -526,7 +523,7 @@ jobs:
             if (process.env.PARAMS_OUTCOME !== 'success') {
               lines.push(`- Params: not captured (parse step outcome: ${process.env.PARAMS_OUTCOME}; see job log for the failing value)`);
             } else {
-              lines.push(`- Params: effort=\`${process.env.EFFORT}\` budget=\`${process.env.MAX_TOKENS_BUDGET}\` (${process.env.BUDGET_SOURCE || 'n/a'}) model=\`${process.env.REVIEW_MODEL}\` think=\`${process.env.THINK}\` full=\`${process.env.FULL_REVIEW}\``);
+              lines.push(`- Params: effort=\`${process.env.EFFORT}\` budget=\`${process.env.MAX_TOKENS_BUDGET}\` (${process.env.BUDGET_SOURCE || 'n/a'}) model=\`${process.env.REVIEW_MODEL}\` think=\`${process.env.THINK}\` (reasoning_effort=\`${process.env.REASONING_EFFORT}\`) full=\`${process.env.FULL_REVIEW}\``);
             }
             lines.push(`- Review step: \`${process.env.REVIEW_OUTCOME}\` (only \`success\` is a clean review; \`failure\` with a partial fallback below means findings were published from an incomplete run)`);
             if (process.env.REVIEW_OUTCOME === 'failure' && process.env.PARTIAL_STATUS) {
