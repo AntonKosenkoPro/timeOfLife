@@ -109,7 +109,7 @@ jobs:
               const m = t.match(/^(effort|budget|model|think|full)=(\S+)$/i);
               if (m && params[m[1].toLowerCase()] === undefined) params[m[1].toLowerCase()] = m[2];
             }
-            const usage = 'Usage: /review [effort=low|medium|high] [budget=<n>[k|m]] [model=<go-model-id>] [think=max|medium|off->reasoning_effort max|medium|minimal] [full=true|false]';
+            const usage = 'Usage: /review [effort=low|medium|high] [budget=<n>[k|m]] [model=<go-model-id>] [think=max|medium|off] [full=true|false] (think maps to reasoning_effort max|medium|minimal)';
             const fail = (msg) => { core.setFailed(`::error::${msg}\n${usage}`); };
             // Tokens that look like params but sit outside the /review line are
             // never honored — say so loudly instead of silently running defaults.
