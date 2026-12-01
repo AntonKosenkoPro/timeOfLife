@@ -198,7 +198,7 @@ jobs:
             let model = (params.model || 'deepseek-v4.1-flash').toLowerCase();
             if (!/^[a-z0-9._:/-]+$/.test(model)) return fail(`Invalid model '${params.model}'. Use an OpenCode Go model ID (e.g. deepseek-v4.1-flash, glm-5.3-flash).`);
             let think = (params.think || 'max').toLowerCase();
-            if (!['max', 'medium', 'off'].includes(think)) return fail(`Invalid think '${params.think}'.`);
+            if (!['max', 'medium', 'off'].includes(think)) return fail(`Invalid think '${params.think}'. (maps to reasoning_effort max|medium|minimal)`);
             let full = (params.full || 'false').toLowerCase();
             if (!['true', 'false'].includes(full)) return fail(`Invalid full '${params.full}'.`);
             // Cost-affecting overrides are restricted to trusted roles (checked
@@ -214,10 +214,8 @@ jobs:
             core.exportVariable('BUDGET_SOURCE', budgetSource);
             core.exportVariable('REVIEW_MODEL', model);
             core.exportVariable('THINK', think);
-            // Byte-identical to the pre-params literal '{"think": "max"}' when
-            // think=max (allowlisted tokens need no JSON escaping), so bare
-            // /review keeps the checkpoint fingerprint unchanged.
-            core.exportVariable('EXTRA_BODY', '{"think": "' + think + '"}');
+            const effortMap = { max: 'max', medium: 'medium', off: 'minimal' };
+            core.exportVariable('REASONING_EFFORT', effortMap[think]);
             core.exportVariable('FULL_REVIEW', full);
             core.info(`review params: effort=${effort} budget=${budget} (${budgetSource}) model=${model} think=${think} full=${full}`);
 
@@ -245,10 +243,8 @@ jobs:
           # openai protocol (explicit; supersedes the required llm_use_anthropic boolean)
           llm_protocol: openai
           llm_use_anthropic: 'false'
-          # Built by the parse step as {"think": <max|medium|off>}; default
-          # reproduces today's exact value so bare-/review checkpoints survive.
-          # (Go accepts the think knob (200 on probe); behavioral effect unverified — treat think=off|medium as accepted-but-unconfirmed.)
-          llm_extra_body: ${{ env.EXTRA_BODY }}
+          # Reasoning effort via the action-native input (max|medium|minimal mapped from the think= param); verified live: max ~= 3x the reasoning tokens of minimal on DeepSeek.
+          llm_reasoning_effort: ${{ env.REASONING_EFFORT }}
           llm_timeout: '600'
           review_task_timeout: '15'
           # Sized for the Go concurrency cap (20 per model): at the cap for
