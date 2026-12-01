@@ -235,6 +235,9 @@ jobs:
           # OpenCode Go — OpenAI-compatible endpoint. Model IDs are Go catalog IDs (deepseek-v4.1-flash, glm-5.3-flash, ...).
           llm_url: https://opencode.ai/inference/go/openai/v1
           llm_auth_token: ${{ secrets.OPENCODE_GO_API_KEY }}
+          # Go requires x-opencode-session for routing (else 400 MissingSessionID
+          # on every call); run-scoped value keeps prompt-cache routing stable.
+          llm_extra_headers: 'x-opencode-session=${{ github.run_id }}-${{ github.run_attempt }}'
           # Any OpenCode Go model ID (endpoint fixed; parse step validates
           # charset, trusted roles only). CI default is deepseek-v4.1-flash;
           # e.g. `/review model=glm-5.3-flash` for the previous default.
