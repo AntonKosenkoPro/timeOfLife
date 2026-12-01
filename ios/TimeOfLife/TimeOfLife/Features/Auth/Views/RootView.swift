@@ -1,20 +1,30 @@
+// swiftlint:disable file_length
 import SwiftUI
 import Combine
 
-/// Root view: the mandatory auth gate (account-bound-local-data).
+/// Root view: the launch gate (account-bound-local-data, extended by
+/// optional-account-sync).
 ///
-/// Signed out → the auth flow, full-screen (app-shell spec): never the shell,
-/// never a sheet, no dismiss path back into the app. Signed in → the app
-/// shell. `SessionStore.state` is the single gate every surface consults.
+/// Signed out with no guest dataset → the auth flow full-screen (Welcome
+/// now offers "Continue without an account" alongside sign-in). Signed
+/// out with a guest dataset → the app shell against that guest file.
+/// Signed in with a guest dataset still active → the guest shell stays
+/// mounted while guest → account adoption runs. Signed in with the
+/// matching account dataset → the app shell. `SessionStore.state` plus
+/// `AppContainer.activeDataset` are the only surfaces every branch
+/// consults.
 ///
 /// The local-first lifecycle wiring moves behind the gate: everything that
-/// touches the active account's store (cold-launch undo-buffer commit,
-/// starter seeding, sync activation + the first-sync cycle) runs only once a
-/// session exists — see `beginSignIn`. The gate itself never reads or
-/// writes tracker data (local-first-store spec).
+/// touches the active dataset's store (cold-launch undo-buffer commit,
+/// starter seeding, sync activation + the first-sync cycle) runs only once
+/// a dataset is bound — see `beginSignIn`/`beginGuest`. The gate itself
+/// never reads or writes tracker data (local-first-store spec).
 struct RootView: View {
     @EnvironmentObject var session: SessionStore
     @EnvironmentObject var container: AppContainer
+    /// Observed directly (not via `container`): phase changes must
+    /// invalidate the adoption overlay (Profile precedent for `sync`).
+    @EnvironmentObject var adoption: GuestAdoptionCoordinator
     /// The account whose file has finished binding and is safe for tracker
     /// reads. Nil while the bind is in flight (fresh sign-in, restore,
     /// re-login) or after sign-out. The shell mounts only once this matches
@@ -22,6 +32,15 @@ struct RootView: View {
     /// shell `.load()`) precedes `openLocalStore`, so a fresh sign-in never
     /// flashes `error.unknown` from `LocalStoreError.notBound`.
     @State private var boundUserID: String?
+    /// The guest dataset whose file has finished binding. Mirrors
+    /// `boundUserID` for local-only use: the guest shell mounts only once
+    /// this matches the persisted guest choice. Cleared when adoption
+    /// rebinds to the account (the guest file is then retired).
+    @State private var boundGuestID: String?
+    /// The in-flight adoption task (guest → account enrollment). Cancelled
+    /// when the branch unmounts or the user cancels during preparation; a
+    /// committing handoff runs to completion.
+    @State private var adoptionTask: Task<Void, Never>?
     /// Serializes the account-bound store lifecycle across rapid
     /// transitions: every sign-in/sign-out cancels its predecessor, so a
     /// late sign-out close can never unbind a newer sign-in's file
@@ -72,8 +91,14 @@ struct RootView: View {
                 // cache before `/me` returns; the post-resolve trigger below
                 // converges sync on verified credentials.
                 await container.authService.restoreSession()
-                if case .signedIn = session.state {
-                    container.syncController.resume(userID: sessionUserID())
+                // The launch dataset: a persisted guest choice restores the
+                // guest shell (no Welcome flash); otherwise a signed-in
+                // session owns its account; otherwise Welcome. A
+                // signed-in session WITH a guest choice means an enrollment
+                // (or its crash recovery) — adoption owns the shell.
+                container.resolveActiveDataset(sessionID: signedInUserID())
+                if let syncID = container.syncAccountID() {
+                    container.syncController.resume(userID: syncID)
                 }
             }
             .onChange(of: session.state) { _, newState in
@@ -85,8 +110,8 @@ struct RootView: View {
                 }
             }
             .onChange(of: container.connectivity.isConnected) { _, connected in
-                if connected, case .signedIn = session.state {
-                    container.syncController.resume(userID: sessionUserID())
+                if connected, let syncID = container.syncAccountID() {
+                    container.syncController.resume(userID: syncID)
                 }
             }
             // Single foreground path (fix-database-suspension-kill):
@@ -104,8 +129,8 @@ struct RootView: View {
             .onReceive(NotificationCenter.default.publisher(for: DatabaseSuspension.didResumeNotification)) { _ in
                 // Foregrounding never touches the undo buffer (buffered
                 // deletions stay restorable until their push succeeds).
-                if case let .signedIn(current) = session.state {
-                    container.syncController.resume(userID: current.id)
+                if let syncID = container.syncAccountID() {
+                    container.syncController.resume(userID: syncID)
                     // Island Stop while suspended: the Darwin signal may
                     // have been missed, so reap here too (the entry-recency
                     // heuristic resolves Saved-vs-silent; live-activities D8).
@@ -119,10 +144,32 @@ struct RootView: View {
                     // no error and a genuine failure is not
                     // suspension-classified, so only a refused bind retries.
                     if boundUserID == nil,
+                       case let .signedIn(current) = session.state,
+                       current.id == syncID,
                        let openError = container.localStoreOpenError,
                        DatabaseSuspension.isSuspensionError(openError) {
                         beginSignIn(userID: current.id)
                     }
+                } else if case .guest(let guestID) = container.activeDataset,
+                          boundGuestID == nil,
+                          let openError = container.localStoreOpenError,
+                          DatabaseSuspension.isSuspensionError(openError) {
+                    beginGuest(datasetID: guestID)
+                }
+            }
+            // Adoption commit fast-path (optional-account-sync): the handoff
+            // already rebound the main store, activated sync, and published
+            // the account dataset — mount the account shell directly with
+            // fresh (nil) snapshots instead of re-running the bind hold.
+            .onReceive(NotificationCenter.default.publisher(for: .activeDatasetChanged)) { note in
+                if let accountID = note.object as? String,
+                   case let .signedIn(current) = session.state,
+                   current.id == accountID {
+                    boundGuestID = nil
+                    launchSnapshot = nil
+                    launchPlannerSnapshot = nil
+                    boundUserID = accountID
+                    SentryReporter.setUserID(accountID)
                 }
             }
     }
@@ -138,15 +185,68 @@ struct RootView: View {
             .accessibilityHidden(true)
     }
 
-    /// The signed-in/signed-out gate (restoring resolved): the auth flow
-    /// full-screen while signed out, the shell once the account's store is
-    /// bound, seeded, and snapshot-loaded — the first paint is complete
+    /// The launch gate (restoring resolved): Welcome full-screen while
+    /// signed out with no guest dataset, the guest shell while local-only,
+    /// the adoption shell while an enrollment is pending, and the account
+    /// shell once the account's store is bound, seeded, and
+    /// snapshot-loaded — the first paint is complete
     /// (steady-track-launch).
     private var gatedContent: some View {
         Group {
             switch session.state {
         case .signedIn(let current):
-            if boundUserID == current.id {
+            switch container.activeDataset {
+            case .guest(let guestID):
+                // Signed in from the guest shell (Enable sync): the guest
+                // stays mounted and usable while adoption runs; the commit
+                // flips `activeDataset`, mounting the account shell.
+                guestBranch(guestID: guestID, adoptingAs: current.id)
+            case .account(let accountID) where accountID == current.id:
+                accountBranch(userID: current.id)
+            case .account, nil:
+                // Direct sign-in (no dataset yet) or a stale dataset
+                // marker: bind the account file, then reveal.
+                accountBranch(userID: current.id)
+            }
+        case .signedOut:
+            switch container.activeDataset {
+            case .guest(let guestID):
+                guestBranch(guestID: guestID, adoptingAs: nil)
+            case .account, nil:
+                AuthFlowView()
+                    .task { await loadGateDeletionState() }
+                    .overlay(alignment: .top) {
+                        if showPendingUnlinkNotice {
+                            pendingUnlinkBanner
+                        }
+                    }
+                    .alert(
+                        L10n.accountCleanupRetryTitle.text,
+                        isPresented: Binding(
+                            get: { cleanupRetryAccountID != nil },
+                            set: { if !$0 { cleanupRetryAccountID = nil } }
+                        )
+                    ) {
+                        Button(L10n.accountCleanupRetryConfirm.text) {
+                            Task { await retryGateCleanup() }
+                        }
+                        .accessibilityIdentifier("GateCleanupRetryButton")
+                        Button(L10n.commonOk.text, role: .cancel) { cleanupRetryAccountID = nil }
+                    } message: {
+                        Text(L10n.accountCleanupRetryMessage.text)
+                    }
+            }
+        }
+        }
+    }
+
+    /// The account branch: the shell once the account's file is bound, the
+    /// bind hold (then reveal) otherwise. A failed bind keeps the gate up
+    /// with the error surfaced instead of the shell — the store is unbound,
+    /// so no tracker read may mount.
+    private func accountBranch(userID: String) -> some View {
+        Group {
+            if boundUserID == userID {
                 AppShellView(
                     vm: AppShellViewModel(),
                     container: container,
@@ -159,9 +259,6 @@ struct RootView: View {
                 // a spinner or splash) until the account's file is bound. The
                 // startup runs here — not in `onChange` — so it fires on
                 // every shell mount, including the restore-driven one.
-                // A failed bind keeps the gate up with the error surfaced
-                // instead of the shell — the store is unbound, so no
-                // tracker read may mount.
                 if container.localStoreOpenError != nil {
                     // Bind failure dead-ends here without an escape hatch:
                     // beginSignIn (the only site that clears the error via
@@ -177,7 +274,7 @@ struct RootView: View {
                             .multilineTextAlignment(.center)
                             .accessibilityIdentifier("LocalStoreOpenError")
                         Button(L10n.profileSignOut.text, role: .destructive) {
-                            Task { await container.authService.logout() }
+                            Task { await container.signOut() }
                         }
                         .accessibilityIdentifier("GateSignOutButton")
                     }
@@ -185,33 +282,60 @@ struct RootView: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else {
                     launchBlank
-                        .task { beginSignIn(userID: current.id) }
+                        .task { beginSignIn(userID: userID) }
                 }
             }
-        case .signedOut:
-            AuthFlowView()
-                .task { await loadGateDeletionState() }
-                .overlay(alignment: .top) {
-                    if showPendingUnlinkNotice {
-                        pendingUnlinkBanner
-                    }
-                }
-                .alert(
-                    L10n.accountCleanupRetryTitle.text,
-                    isPresented: Binding(
-                        get: { cleanupRetryAccountID != nil },
-                        set: { if !$0 { cleanupRetryAccountID = nil } }
-                    )
-                ) {
-                    Button(L10n.accountCleanupRetryConfirm.text) {
-                        Task { await retryGateCleanup() }
-                    }
-                    .accessibilityIdentifier("GateCleanupRetryButton")
-                    Button(L10n.commonOk.text, role: .cancel) { cleanupRetryAccountID = nil }
-                } message: {
-                    Text(L10n.accountCleanupRetryMessage.text)
-                }
         }
+    }
+
+    /// The guest branch: the shell once the guest file is bound, the bind
+    /// hold otherwise. While `adoptingAs` is set (signed in from the guest
+    /// shell), the same guest shell stays mounted and usable during
+    /// destination preparation, with the adoption overlay on top; the
+    /// commit flips the dataset and mounts the account shell.
+    private func guestBranch(guestID: String, adoptingAs userID: String?) -> some View {
+        Group {
+            if boundGuestID == guestID {
+                AppShellView(
+                    vm: AppShellViewModel(),
+                    container: container,
+                    trackSnapshot: launchSnapshot,
+                    plannerSnapshot: launchPlannerSnapshot
+                )
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .overlay(alignment: .top) {
+                        if userID != nil {
+                            adoptionOverlay
+                        }
+                    }
+                    .task {
+                        if userID != nil {
+                            await runAdoptionIfNeeded(userID: userID!, guestID: guestID)
+                        }
+                    }
+            } else {
+                if container.localStoreOpenError != nil {
+                    // Guest bind failure: offer a retry and an explicit
+                    // fresh start (the corrupt file is deleted only here,
+                    // by choice — never as a side effect).
+                    VStack(spacing: 12) {
+                        Text(L10n.errorLocalPersistence.text)
+                            .font(.footnote)
+                            .foregroundStyle(Theme.textSecondary)
+                            .multilineTextAlignment(.center)
+                            .accessibilityIdentifier("LocalStoreOpenError")
+                        Button(L10n.syncEnrollmentRetry.text) {
+                            beginGuest(datasetID: guestID)
+                        }
+                        .accessibilityIdentifier("GateGuestRetryButton")
+                    }
+                    .padding()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                } else {
+                    launchBlank
+                        .task { beginGuest(datasetID: guestID) }
+                }
+            }
         }
     }
 
@@ -277,6 +401,144 @@ struct RootView: View {
         }
     }
 
+    /// Runs once per guest shell mount: opens the guest dataset file
+    /// (`lifio_guest_<datasetID>.db` via `prepareGuestStore`), finalizes
+    /// deletions buffered by the previous process, and seeds the starter
+    /// categories — all BEFORE the shell mounts, so the first Track paint
+    /// already carries the guest snapshot (same bind-then-reveal contract
+    /// as `beginSignIn`). No sync activation ever runs for a guest: the
+    /// guest dataset must never produce relay work (sync-client spec).
+    ///
+    /// The pending account-close (sign-out teardown) is awaited first: the
+    /// store actor serializes the close and this open, but arrival order
+    /// is not guaranteed, so an explicit wait keeps the close from landing
+    /// after the open and stranding the fresh guest unbound.
+    private func beginGuest(datasetID: String) {
+        lifecycleTask?.cancel()
+        // Capture the pending teardown BEFORE replacing the slot: awaiting
+        // the slot itself would await this task (deadlock). The store actor
+        // serializes the close and this open, but arrival order is not
+        // guaranteed — the explicit wait keeps the close from landing after
+        // the open and stranding the fresh guest unbound.
+        let previousTeardown = lifecycleTask
+        lifecycleTask = Task {
+            await previousTeardown?.value
+            if Task.isCancelled { return }
+            // A sign-out that lands mid-prepare must not reveal the shell:
+            // the branch re-checks the live dataset below.
+            let ready = await container.prepareGuestStore(datasetID: datasetID)
+            if Task.isCancelled { return }
+            guard case .guest(let active) = container.activeDataset, active == datasetID else { return }
+            // A failed prepare leaves the store unbound: the gate stays up
+            // with the error (the branch offers retry + fresh start) and
+            // `boundGuestID` is never set — no tracker read may mount.
+            guard ready else { return }
+            async let trackSnapshot = container.timerService.loadSnapshot(recentsLimit: TrackViewModel.recentsLimit)
+            async let plannerSnapshot = PlannerViewModel.preload(store: container.localStore)
+            launchSnapshot = try? await trackSnapshot
+            launchPlannerSnapshot = try? await plannerSnapshot
+            if Task.isCancelled { return }
+            guard case .guest(let active) = container.activeDataset, active == datasetID else { return }
+            boundGuestID = datasetID
+            // A signed-out device attributes crashes to no account: clear
+            // any previous account identity (observability Stage 0). The
+            // adoption fast-path sets the account id on commit.
+            if case .signedOut = session.state {
+                SentryReporter.setUserID(nil)
+            }
+        }
+    }
+
+    /// Starts the guest → account enrollment once the guest shell is
+    /// mounted (optional-account-sync): destination staging runs with the
+    /// guest shell usable, then the handoff claims, imports, and commits.
+    /// The commit flips `activeDataset`, mounting the account shell; the
+    /// overlay surfaces progress and retry. Re-entry (re-renders, crash
+    /// recovery relaunches) resumes the same transfer idempotently.
+    private func runAdoptionIfNeeded(userID: String, guestID: String) async {
+        guard adoptionTask == nil else { return }
+        guard !adoption.isBusy else { return }
+        if case .done(let accountID) = adoption.phase, accountID == userID { return }
+        adoptionTask = Task {
+            defer { adoptionTask = nil }
+            do {
+                try await adoption.enroll(
+                    accountID: userID,
+                    guest: container.localStore,
+                    guestDatasetID: guestID
+                )
+            } catch {
+                // Phase already records the outcome (`.failed`, or `.idle`
+                // after cancel) — the overlay reads it. Nothing to report
+                // through the task itself.
+            }
+        }
+        await adoptionTask?.value
+    }
+
+    /// Non-blocking adoption progress (optional-account-sync): preparation
+    /// and commit keep the guest shell usable underneath; only dismissal
+    /// before the commit cancels. A failed enrollment offers retry without
+    /// losing the guest dataset.
+    private var adoptionOverlay: some View {
+        Group {
+            switch adoption.phase {
+            case .preparing:
+                HStack(spacing: 8) {
+                    ProgressView()
+                    Text(L10n.syncEnrollmentPreparing.text)
+                        .font(.footnote)
+                        .foregroundStyle(Theme.textSecondary)
+                    Spacer()
+                    Button(L10n.syncEnrollmentCancel.text) {
+                        adoption.cancel()
+                        adoptionTask?.cancel()
+                    }
+                    .accessibilityIdentifier("AdoptionCancelButton")
+                }
+                .padding(.horizontal, 12)
+                .padding(.vertical, 8)
+                .background(Theme.backgroundPrimary)
+                .accessibilityIdentifier("AdoptionProgressBanner")
+            case .committing:
+                HStack(spacing: 8) {
+                    ProgressView()
+                    Text(L10n.syncEnrollmentPreparing.text)
+                        .font(.footnote)
+                        .foregroundStyle(Theme.textSecondary)
+                    Spacer()
+                }
+                .padding(.horizontal, 12)
+                .padding(.vertical, 8)
+                .background(Theme.backgroundPrimary)
+                .accessibilityIdentifier("AdoptionProgressBanner")
+            case .failed(let message):
+                HStack(spacing: 8) {
+                    Text(message)
+                        .font(.footnote)
+                        .foregroundStyle(Theme.textSecondary)
+                    Spacer()
+                    Button(L10n.syncEnrollmentRetry.text) {
+                        adoption.reset()
+                        Task {
+                            if case .guest(let guestID) = container.activeDataset,
+                               case let .signedIn(current) = session.state {
+                                await runAdoptionIfNeeded(userID: current.id, guestID: guestID)
+                            }
+                        }
+                    }
+                    .accessibilityIdentifier("AdoptionRetryButton")
+                }
+                .padding(.horizontal, 12)
+                .padding(.vertical, 8)
+                .background(Theme.backgroundPrimary)
+                .accessibilityIdentifier("AdoptionErrorBanner")
+            case .idle, .done:
+                EmptyView()
+            }
+        }
+    }
+
     /// Loads auth-gate deletion state when the signed-out branch appears:
     /// the pending-unlink notice (if the last submit completed with durable
     /// pending Apple revocation) and cleanup retry (if a confirmed deletion
@@ -315,16 +577,30 @@ struct RootView: View {
     }
 
     /// Tears down the signed-in lifecycle on every transition to `.signedOut`
-    /// (plain logout and server-driven revocation alike): stops sync, clears
-    /// stale auth routes so the gate never reopens on a pre-filled OTP
-    /// screen, hides the shell, then closes the account's file (logout keeps
-    /// all files) — but only after the in-flight cycle actually ended and
+    /// (optional-account-sync splits the two cases):
+    /// - explicit sign-out: stops sync, closes the account's file (logout
+    ///   keeps all files), and starts a FRESH guest dataset — the guest
+    ///   shell mounts directly with no Welcome flash.
+    /// - session lock (revocation/exhaustion, no explicit sign-out): stops
+    ///   sync, closes the file, and returns to Welcome with guest use
+    ///   available (`activeDataset` keeps the stale account marker so the
+    ///   gate shows Welcome, not a guest shell the user never chose).
+    /// A guest that was already active (revocation during enrollment)
+    /// stays exactly as it is — the lock never rotates it away.
+    /// The close runs only after the in-flight cycle actually ended and
     /// only while still signed out, so a fast re-login's file stays bound
-    /// (open-after-close).
+    /// (open-after-close). Stale auth routes are cleared so the gate never
+    /// reopens on a pre-filled OTP screen.
     private func beginSignOut() {
         // Sync stops before the file closes: an in-flight cycle aborts at
         // its next stage guard, then the account's file goes dormant.
         container.syncController.deactivate()
+        // An in-flight enrollment cannot survive the session loss: cancel
+        // preparation (a committing handoff is already past cancel and
+        // runs to completion through the receipt).
+        adoption.cancel()
+        adoptionTask?.cancel()
+        adoption.reset()
         // Crash-reporting identity (observability Stage 0): a signed-out
         // device must not attribute later crashes to the previous account.
         SentryReporter.setUserID(nil)
@@ -337,6 +613,15 @@ struct RootView: View {
         // branch's sign-out is the only escape from a failed bind, and the
         // next beginSignIn clears on entry anyway — belt and braces.
         container.localStoreOpenError = nil
+        // Explicit sign-out from an account starts a fresh guest dataset;
+        // locks keep the stale account marker (Welcome, not guest shell).
+        // An already-active guest is never rotated.
+        let startFreshGuest = container.explicitSignOut && boundGuestID == nil
+        container.explicitSignOut = false
+        if startFreshGuest {
+            boundGuestID = nil
+            container.chooseGuest()
+        }
         lifecycleTask?.cancel()
         lifecycleTask = Task {
             // Other-device deletion check: after a generic session rejection
@@ -367,10 +652,11 @@ struct RootView: View {
         await container.syncController.waitForCycleEnd(timeout: 2)
     }
 
-    /// The authenticated session's `userId` (empty when signed out — callers
-    /// gate on `session.state` first). Feeds the sync same-account guard.
-    private func sessionUserID() -> String {
+    /// The authenticated session's `userId`, or nil when signed out.
+    /// Feeds launch dataset resolution (a signed-in session with no guest
+    /// choice owns its account).
+    private func signedInUserID() -> String? {
         if case let .signedIn(session) = session.state { return session.id }
-        return ""
+        return nil
     }
 }

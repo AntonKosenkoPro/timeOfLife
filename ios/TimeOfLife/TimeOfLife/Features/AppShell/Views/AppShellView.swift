@@ -397,7 +397,7 @@ struct AppShellView: View {
             HistoryView(
                 store: container.localStore,
                 undoBuffer: container.undoBuffer,
-                sessionStore: container.sessionStore,
+                container: container,
                 sync: container.syncController,
                 connectivity: container.connectivity,
                 logTimeActive: $isHistoryLogTimeActive,

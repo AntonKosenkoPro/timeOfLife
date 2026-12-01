@@ -10,6 +10,19 @@
 // Auth gate (account-bound-local-data: required-voice launch gate)
 "authGate.title" = "Entre para começar a registrar";
 
+// Guest use (optional-account-sync: account is optional, sync only)
+"welcome.guestAction" = "Continuar sem uma conta";
+"welcome.syncOptionalNote" = "Você só precisa de uma conta para sincronizar entre dispositivos.";
+"profile.enableSync" = "Ativar sincronização";
+"profile.guestFooter" = "Seu histórico permanece neste dispositivo até você ativar a sincronização.";
+"syncEnrollment.title" = "Ativar sincronização";
+"syncEnrollment.message" = "Seu histórico, categorias e tarefas neste dispositivo serão adicionados automaticamente à sua conta. Os dados existentes da conta serão mantidos.";
+"syncEnrollment.preparing" = "Preparando sua conta…";
+"syncEnrollment.cancel" = "Cancelar";
+"syncEnrollment.retry" = "Tentar novamente";
+"syncEnrollment.error.preparation" = "Não foi possível preparar sua conta. Verifique sua conexão e tente novamente.";
+"track.resumeDormant" = "Retomar %@";
+
 // Email entry (passwordless: sign-in + sign-up collapse into email → OTP)
 "emailEntry.title" = "Continuar com e-mail";
 "emailEntry.email" = "E-mail";

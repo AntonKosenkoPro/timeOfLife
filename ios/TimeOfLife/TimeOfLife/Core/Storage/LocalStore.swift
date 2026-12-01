@@ -62,7 +62,25 @@ actor LocalStore {
     private(set) var boundURL: URL?
 
     /// The user id the active file is bound to, or nil when unbound.
+    /// For a guest dataset this is the dataset identity
+    /// (`guest_<datasetUUID>`), never a server user id: the same fence
+    /// that keeps guest rows out of the outbox keeps this identity off the
+    /// wire. `isGuestBound` distinguishes the two modes.
     private(set) var boundUserID: String?
+
+    /// Whether the bound file is a guest (local-only) dataset. Guest
+    /// mutations never enqueue relay work (optional-account-sync): every
+    /// `enqueueOutbox` call site routes through `enqueueSyncableOutbox`,
+    /// which drops the row for guest bindings.
+    private(set) var isGuestBound = false
+
+    /// Handoff fence (optional-account-sync): set when the guest dataset is
+    /// claimed for adoption. Every `queue` access then throws
+    /// `LocalStoreError.datasetRetired` until the store rebinds, so a
+    /// tracker mutation can neither slip in after the handoff snapshot nor
+    /// land in the wrong dataset — Stop callers catch the error, await
+    /// adoption settle, and retry against the rebound store.
+    private(set) var datasetRetired = false
 
     /// The most recently bound file's URL, retained across `closeAccount()`
     /// so `eraseAll()` can still delete the account's file when erase runs
@@ -89,6 +107,11 @@ actor LocalStore {
         /// a file/SQLite lock (0xdead10cc); callers treat this as transient
         /// stale-retry, never as data loss or blank-screen cause.
         case suspended
+        /// The dataset was retired for guest-to-account handoff: the store
+        /// is fenced until it rebinds to the next dataset. Stop callers
+        /// await adoption settle and retry; other tracker surfaces reload
+        /// after the dataset switch.
+        case datasetRetired
         /// The user id contains characters unsafe for a database file name.
         case invalidUserID
         /// The database file on disk is bound to a different account than
@@ -152,14 +175,62 @@ actor LocalStore {
     /// `lastBoundURL`; a failed open is never a clean close, so it retains
     /// nothing. No stale boundURL may ever point at a file the store doesn't
     /// hold, in either direction.
-    func openAccount(userID: String) throws {
+    func openAccount(userID: String, in baseURL: URL? = nil) throws {
+        try bind(rawID: userID, isGuest: false, baseURL: baseURL)
+    }
+
+    /// Binds the store to a guest (local-only) dataset
+    /// (optional-account-sync): opens (creating if needed) the
+    /// `lifio_guest_<datasetID>.db` file in the App Group container and
+    /// migrates it. The dataset identity (`guest_<datasetID>`) is the
+    /// per-file marker and `boundUserID`, so the same integrity check that
+    /// guards account files guards guest files. Guest mutations never
+    /// enqueue relay work (see `enqueueSyncableOutbox`).
+    ///
+    /// Same failure atomicity as `openAccount`.
+    func openGuest(datasetID: String, in baseURL: URL? = nil) throws {
+        try bind(rawID: datasetID, isGuest: true, baseURL: baseURL)
+    }
+
+    /// The database file name for one guest dataset inside the App Group
+    /// container (optional-account-sync spec: `lifio_guest_<datasetID>.db`).
+    /// Separate from account files by construction: no account open can
+    /// resolve a guest file and no guest open can resolve an account file.
+    static func guestFileName(datasetID: String) -> String {
+        "lifio_guest_\(datasetID).db"
+    }
+
+    /// The guest dataset identity: the per-file marker and `boundUserID`
+    /// for a guest binding. Local-only by construction (never a server
+    /// user id; guest rows never reach the outbox).
+    static func guestIdentity(datasetID: String) -> String {
+        "guest_\(datasetID)"
+    }
+
+    /// The production database URL for one guest dataset inside the App
+    /// Group shared container. `baseURL` overrides the App Group container
+    /// (tests).
+    static func guestDatabaseURL(datasetID: String, in baseURL: URL? = nil) -> URL {
+        (baseURL ?? appGroupBase()).appendingPathComponent(guestFileName(datasetID: datasetID))
+    }
+
+    /// Shared bind core for account and guest opens: sanitizes the id,
+    /// idempotent same-bind no-op, suspended-execution refusal, then open +
+    /// state install. Failure semantics match the `openAccount` contract
+    /// (ANY failure, including an invalid id, releases the previous binding
+    /// FIRST — a suspension refusal preserves the existing binding).
+    private func bind(rawID: String, isGuest: Bool, baseURL: URL?) throws {
         do {
-            let sanitized = try Self.sanitizedUserID(userID)
-            // Idempotent same-account bind is a no-op touching no file and
+            let sanitized = try Self.sanitizedUserID(rawID)
+            let url = isGuest
+                ? Self.guestDatabaseURL(datasetID: sanitized, in: baseURL)
+                : Self.databaseURL(userID: sanitized, in: baseURL)
+            let identity = isGuest ? Self.guestIdentity(datasetID: sanitized) : sanitized
+            // Idempotent same bind is a no-op touching no file and
             // acquiring no lock: it must stay one while suspended instead
             // of hitting the refusal below, whose catch-all would wipe the
             // healthy binding and strand the account `notBound` on resume.
-            if boundUserID == sanitized, dbQueue != nil { return }
+            if boundUserID == identity, dbQueue != nil, isGuestBound == isGuest { return }
             // Fail-closed binding while execution is unavailable: opening a
             // queue now would run migrations against an unparked connection
             // (a fresh queue misses prior suspend posts), so refuse before
@@ -167,17 +238,18 @@ actor LocalStore {
             guard !DatabaseSuspension.shared.isSuspended else {
                 throw LocalStoreError.suspended
             }
-            let url = Self.databaseURL(userID: sanitized)
-            let (queue, boundID) = try Self.openQueue(url: url, userID: sanitized)
+            let (queue, boundID) = try Self.openQueue(url: url, userID: identity)
             self.dbQueue = queue
             self.boundURL = url
             self.boundUserID = boundID
+            self.isGuestBound = isGuest
+            self.datasetRetired = false
             self.lastBoundURL = url
             undoPushInFlight = false
         } catch {
             // A transient suspension refusal preserves the existing
-            // binding: wiping it here would strand a healthy same-account
-            // bind `notBound`, or destroy it under a racing switch. Only
+            // binding: wiping it here would strand a healthy bind
+            // `notBound`, or destroy it under a racing switch. Only
             // genuine bind failures (invalid/different account,
             // migration/disk errors) take the unbound-on-failure path. The
             // shared helper classifies both shapes: the typed `.suspended`
@@ -192,6 +264,8 @@ actor LocalStore {
             dbQueue = nil
             boundURL = nil
             boundUserID = nil
+            isGuestBound = false
+            datasetRetired = false
             lastBoundURL = nil
             undoPushInFlight = false
             throw error
@@ -206,7 +280,17 @@ actor LocalStore {
         dbQueue = nil
         boundURL = nil
         boundUserID = nil
+        isGuestBound = false
+        datasetRetired = false
         undoPushInFlight = false
+    }
+
+    /// Handoff fence control (optional-account-sync): the guest
+    /// claim/cancel/recovery paths are the only writers. Keeping the
+    /// assignment behind this method (instead of widening the setter)
+    /// keeps the fence transitions greppable at the chokepoint.
+    func setDatasetRetired(_ retired: Bool) {
+        datasetRetired = retired
     }
 
     /// The production database URL for one account inside the App Group
@@ -229,7 +313,7 @@ actor LocalStore {
     /// Rejects user ids that would escape the container path (path
     /// separators, dots). Server user ids are opaque tokens; anything that
     /// does not survive sanitization verbatim is rejected.
-    private static func sanitizedUserID(_ userID: String) throws -> String {
+    static func sanitizedUserID(_ userID: String) throws -> String {
         let sanitized = userID.filter { $0.isLetter || $0.isNumber || $0 == "-" || $0 == "_" }
         guard !sanitized.isEmpty, sanitized == userID else {
             throw LocalStoreError.invalidUserID
@@ -504,6 +588,14 @@ actor LocalStore {
             guard let dbQueue else { throw LocalStoreError.notBound }
             guard !DatabaseSuspension.shared.isSuspended else {
                 throw LocalStoreError.suspended
+            }
+            // A dataset retired for guest-to-account handoff refuses every
+            // access until the store rebinds (optional-account-sync): the
+            // handoff snapshot already captured this dataset, so any later
+            // write here would be lost. Stop callers catch this, await
+            // adoption settle, and retry against the rebound store.
+            guard !datasetRetired else {
+                throw LocalStoreError.datasetRetired
             }
             return dbQueue
         }
@@ -841,15 +933,35 @@ actor LocalStore {
                     updatedAt: stamped
                 )
                 try category.insert(db)
-                try Self.enqueueOutbox(db: db, resource: "category",
-                                       recordID: category.id, op: "create",
-                                       payload: category)
+                try enqueueSyncableOutbox(db: db, resource: "category",
+                                          recordID: category.id, op: "create",
+                                          payload: category)
                 seeded.append(category)
             }
             try db.execute(
                 sql: "INSERT INTO local_metadata (key, value) VALUES (?, ?)",
                 arguments: [marker, "true"]
             )
+            // Seed fingerprints (optional-account-sync): the id + name +
+            // icon each starter was born with, so a later guest-to-account
+            // adoption can tell an untouched starter (eligible for
+            // same-name destination reuse) from an edited one (preserved).
+            // Written alongside the seed marker in the same transaction.
+            if !seeded.isEmpty {
+                let prints = seeded.map {
+                    SeedFingerprint(id: $0.id, name: $0.name, icon: $0.icon)
+                }
+                if let data = try? JSONEncoder().encode(prints),
+                   let json = String(data: data, encoding: .utf8) {
+                    try db.execute(
+                        sql: """
+                            INSERT INTO local_metadata (key, value) VALUES (?, ?)
+                            ON CONFLICT(key) DO UPDATE SET value = excluded.value
+                            """,
+                        arguments: [Self.seededCategoryFingerprintsKey, json]
+                    )
+                }
+            }
             return .seeded(seeded)
         }
     }
@@ -862,7 +974,7 @@ actor LocalStore {
     }
 
     /// Reads a local-metadata value, or nil when the key is absent.
-    private static func metadataValue(db: Database, key: String) throws -> String? {
+    static func metadataValue(db: Database, key: String) throws -> String? {
         try String.fetchOne(db, sql: """
             SELECT value FROM local_metadata WHERE key = ?
             """, arguments: [key])
@@ -968,8 +1080,8 @@ actor LocalStore {
                 }
                 return .failure
             }
-            try Self.enqueueOutbox(db: db, resource: "category", recordID: category.id,
-                                   op: "create", payload: category)
+            try enqueueSyncableOutbox(db: db, resource: "category", recordID: category.id,
+                                      op: "create", payload: category)
             return .saved(category)
         }
     }
@@ -1048,8 +1160,8 @@ actor LocalStore {
             guard db.changesCount > 0 else {
                 return .stale
             }
-            try Self.enqueueOutbox(db: db, resource: "category", recordID: updated.id,
-                                   op: "update", payload: updated)
+            try enqueueSyncableOutbox(db: db, resource: "category", recordID: updated.id,
+                                      op: "update", payload: updated)
             return .saved(updated)
         }
     }
@@ -1062,8 +1174,8 @@ actor LocalStore {
                 return
             }
             try category.insert(db)
-            try Self.enqueueOutbox(db: db, resource: "category", recordID: category.id,
-                                   op: "create", payload: category)
+            try enqueueSyncableOutbox(db: db, resource: "category", recordID: category.id,
+                                      op: "create", payload: category)
         }
     }
 
@@ -1082,8 +1194,8 @@ actor LocalStore {
                 arguments: [category.name, category.icon, category.updatedAt, category.id, category.updatedAt]
             )
             guard db.changesCount > 0 else { return false }
-            try Self.enqueueOutbox(db: db, resource: "category", recordID: category.id,
-                                   op: "update", payload: category)
+            try enqueueSyncableOutbox(db: db, resource: "category", recordID: category.id,
+                                      op: "update", payload: category)
             return true
         }
     }
@@ -1094,7 +1206,7 @@ actor LocalStore {
         try queue.write { db in
             try db.execute(sql: "DELETE FROM entry_categories WHERE category_id = ?", arguments: [id])
             try db.execute(sql: "DELETE FROM categories WHERE id = ?", arguments: [id])
-            try Self.enqueueOutbox(db: db, resource: "category", recordID: id, op: "delete", payload: nil)
+            try enqueueSyncableOutbox(db: db, resource: "category", recordID: id, op: "delete", payload: nil)
         }
     }
 
@@ -1270,7 +1382,7 @@ actor LocalStore {
 
     /// Maps an entries row into a TimeEntry, resolving its ordered categories
     /// from `entry_categories`.
-    private static func entry(from row: Row, db: Database) throws -> TimeEntry {
+    static func entry(from row: Row, db: Database) throws -> TimeEntry {
         let categoryIDs = try String.fetchAll(db, sql: """
             SELECT category_id FROM entry_categories
             WHERE entry_id = ? ORDER BY position
@@ -1341,8 +1453,8 @@ actor LocalStore {
             } catch {
                 return .failure
             }
-            try Self.enqueueOutbox(db: db, resource: "entry", recordID: entry.id,
-                                   op: "create", payload: entry)
+            try enqueueSyncableOutbox(db: db, resource: "entry", recordID: entry.id,
+                                      op: "create", payload: entry)
             var saved = entry
             saved.activityText = trimmed
             saved.categoryIDs = Self.deduplicate(entry.categoryIDs)
@@ -1376,7 +1488,8 @@ actor LocalStore {
     private static func completePlannerLink(
         _ db: Database,
         entry: TimeEntry,
-        plannerLink: PlannerStopLink?
+        plannerLink: PlannerStopLink?,
+        enqueueOutbox: Bool
     ) throws {
         guard let plannerLink else { return }
         try db.execute(
@@ -1387,6 +1500,7 @@ actor LocalStore {
             arguments: [plannerLink.completedOn, entry.updatedAt, plannerLink.taskID]
         )
         guard db.changesCount > 0 else { return }
+        guard enqueueOutbox else { return }
         try Self.enqueueOutbox(db: db, resource: Self.plannerResource, recordID: plannerLink.taskID,
                                op: "update", payload: PlannerOperationPayload(
                                    operationID: plannerLink.operationID,
@@ -1435,9 +1549,9 @@ actor LocalStore {
             } catch {
                 return .failure
             }
-            try Self.enqueueOutbox(db: db, resource: "entry", recordID: entry.id,
-                                   op: "create", payload: entry)
-            try Self.completePlannerLink(db, entry: entry, plannerLink: plannerLink)
+            try enqueueSyncableOutbox(db: db, resource: "entry", recordID: entry.id,
+                                      op: "create", payload: entry)
+            try Self.completePlannerLink(db, entry: entry, plannerLink: plannerLink, enqueueOutbox: !isGuestBound)
             try db.execute(sql: "DELETE FROM timer_state WHERE id = 'singleton'")
             var saved = entry
             saved.activityText = trimmed
@@ -1476,8 +1590,8 @@ actor LocalStore {
             } catch let error as AssociationError {
                 throw error
             }
-            try Self.enqueueOutbox(db: db, resource: "entry", recordID: entry.id,
-                                   op: "update", payload: entry)
+            try enqueueSyncableOutbox(db: db, resource: "entry", recordID: entry.id,
+                                      op: "update", payload: entry)
             return true
         }
     }
@@ -1518,8 +1632,8 @@ actor LocalStore {
             guard db.changesCount > 0 else { return false }
             latest.notes = notes
             latest.updatedAt = stamp
-            try Self.enqueueOutbox(db: db, resource: "entry", recordID: id,
-                                   op: "update", payload: latest)
+            try enqueueSyncableOutbox(db: db, resource: "entry", recordID: id,
+                                      op: "update", payload: latest)
             return true
         }
     }
@@ -1528,7 +1642,7 @@ actor LocalStore {
     func deleteEntry(id: String) throws {
         try queue.write { db in
             try db.execute(sql: "DELETE FROM entries WHERE id = ?", arguments: [id])
-            try Self.enqueueOutbox(db: db, resource: "entry", recordID: id, op: "delete", payload: nil)
+            try enqueueSyncableOutbox(db: db, resource: "entry", recordID: id, op: "delete", payload: nil)
         }
     }
 
@@ -2087,19 +2201,32 @@ actor LocalStore {
     /// (category-management D7), not a resource — it never produces an outbox
     /// row; the single category DELETE row does.
     func undoBufferCommitAll() throws {
+        let enqueueDeletes = !isGuestBound
         try queue.write { db in
-            let buffered = try UndoBufferRow.fetchAll(db, sql: """
-                SELECT * FROM undo_buffer
-                """)
-            for row in buffered {
-                let snapshot = try JSONDecoder().decode(DeletionSnapshot.self, from: Data(row.payload.utf8))
+            try Self.commitBufferedDeletions(db, enqueueDeletes: enqueueDeletes)
+        }
+    }
+
+    /// Drops every buffered row, queueing its deletion outbox rows when
+    /// `enqueueDeletes` (one transaction with the buffer removal). Shared
+    /// by the cold-launch commit and the guest-handoff claim: the claim
+    /// passes false, so guest finalization stays local — unresolved guest
+    /// deletions finalize at adoption and never emit account deletes —
+    /// while the account path finalizes buffered deletions for upload.
+    static func commitBufferedDeletions(_ db: Database, enqueueDeletes: Bool) throws {
+        let buffered = try UndoBufferRow.fetchAll(db, sql: """
+            SELECT * FROM undo_buffer
+            """)
+        for row in buffered {
+            let snapshot = try JSONDecoder().decode(DeletionSnapshot.self, from: Data(row.payload.utf8))
+            if enqueueDeletes {
                 for record in snapshot.records
                 where record.resource != CategoryDeletionSnapshot.associationsResource {
                     try Self.enqueueOutbox(db: db, resource: record.resource, recordID: record.recordID,
                                            op: "delete", payload: nil)
                 }
-                try db.execute(sql: "DELETE FROM undo_buffer WHERE id = ?", arguments: [row.id])
             }
+            try db.execute(sql: "DELETE FROM undo_buffer WHERE id = ?", arguments: [row.id])
         }
     }
 
@@ -2463,6 +2590,8 @@ actor LocalStore {
         dbQueue = nil
         boundURL = nil
         boundUserID = nil
+        isGuestBound = false
+        datasetRetired = false
         undoPushInFlight = false
         guard let url else {
             lastBoundURL = nil
@@ -2510,6 +2639,8 @@ actor LocalStore {
             dbQueue = nil
             boundURL = nil
             boundUserID = nil
+            isGuestBound = false
+            datasetRetired = false
             undoPushInFlight = false
         }
         do {
@@ -2532,7 +2663,7 @@ actor LocalStore {
     /// `-journal`). The main file may be absent while sidecars linger (or
     /// vice versa) after a crash — every missing piece is success, and only
     /// a genuine removal failure throws.
-    private static func removeDatabaseFiles(at url: URL) throws {
+    static func removeDatabaseFiles(at url: URL) throws {
         let fileManager = FileManager.default
         // SQLite sidecars use dash-style names ("lifio_X.db-wal"), not
         // dot extensions — build them explicitly from the full path.
@@ -2558,14 +2689,14 @@ actor LocalStore {
     // MARK: - Internals
 
     /// Fetches one category row by case-insensitive name.
-    private static func fetchCategoryByName(_ db: Database, name: String) throws -> Category? {
+    static func fetchCategoryByName(_ db: Database, name: String) throws -> Category? {
         try Category.fetchOne(db, sql: """
             SELECT * FROM categories WHERE lower(name) = lower(?)
             """, arguments: [name])
     }
 
     /// Splits a joined category-ids string into ids (empty → []).
-    private static func categoryIDs(from joined: String?) -> [String] {
+    static func categoryIDs(from joined: String?) -> [String] {
         guard let joined, !joined.isEmpty else { return [] }
         return joined.split(separator: ",").map(String.init)
     }
@@ -2587,7 +2718,7 @@ actor LocalStore {
     /// .invalidCategory` so the caller rolls back the whole entry write
     /// (category-management D5). IDs are de-duplicated while preserving
     /// selection order.
-    private static func replaceEntryCategories(
+    static func replaceEntryCategories(
         db: Database,
         entryID: String,
         categoryIDs: [String]
@@ -2637,6 +2768,24 @@ actor LocalStore {
                 """,
             arguments: [UUID().uuidString, resource, recordID, op, payloadData, Date()]
         )
+    }
+
+    /// The single relay-queue gate for every mutation (optional-account-sync):
+    /// account bindings enqueue exactly as before; guest bindings drop the
+    /// row — a guest dataset must never produce relay work, and adoption
+    /// stages explicit create/complete intents from the live snapshot
+    /// instead of replaying guest mutations. All mutation call sites use
+    /// this; `enqueueOutbox` stays the raw primitive for the rare
+    /// account-only paths that already checked the binding.
+    func enqueueSyncableOutbox(
+        db: Database,
+        resource: String,
+        recordID: String,
+        op: String,
+        payload: (any Encodable)?
+    ) throws {
+        guard !isGuestBound else { return }
+        try Self.enqueueOutbox(db: db, resource: resource, recordID: recordID, op: op, payload: payload)
     }
 }
 

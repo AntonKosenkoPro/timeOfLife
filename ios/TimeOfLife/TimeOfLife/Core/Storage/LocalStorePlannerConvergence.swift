@@ -59,12 +59,12 @@ extension LocalStore {
             task.categoryIDs = deduped
             task.updatedAt = stamped
             try Self.writePlannerTask(db, task)
-            try Self.enqueueOutbox(db: db, resource: Self.plannerResource, recordID: task.id,
-                                   op: "update", payload: PlannerOperationPayload(
-                                       operationID: operationID,
-                                       taskID: task.id, intent: PlannerIntent.retag.rawValue,
-                                       categoryIDs: task.categoryIDs
-                                   ))
+            try enqueueSyncableOutbox(db: db, resource: Self.plannerResource, recordID: task.id,
+                                      op: "update", payload: PlannerOperationPayload(
+                                      operationID: operationID,
+                                      taskID: task.id, intent: PlannerIntent.retag.rawValue,
+                                      categoryIDs: task.categoryIDs
+                                      ))
         }
     }
 
@@ -93,12 +93,12 @@ extension LocalStore {
             task.notes = notes
             task.updatedAt = stamped
             try Self.writePlannerTask(db, task)
-            try Self.enqueueOutbox(db: db, resource: Self.plannerResource, recordID: task.id,
-                                   op: "update", payload: PlannerOperationPayload(
-                                       operationID: operationID,
-                                       taskID: task.id, intent: PlannerIntent.notes.rawValue,
-                                       notes: task.notes
-                                   ))
+            try enqueueSyncableOutbox(db: db, resource: Self.plannerResource, recordID: task.id,
+                                      op: "update", payload: PlannerOperationPayload(
+                                      operationID: operationID,
+                                      taskID: task.id, intent: PlannerIntent.notes.rawValue,
+                                      notes: task.notes
+                                      ))
         }
     }
 
@@ -121,7 +121,7 @@ extension LocalStore {
         }
         return try queue.write { db in
             guard var task = try Self.fetchPlannerTask(db, id: id) else { return .missing }
-            let dirty = try Self.applySheetWrite(db: db, task: &task, write: write, name: trimmed, now: now)
+            let dirty = try Self.applySheetWrite(db: db, task: &task, enqueueOutbox: !isGuestBound, write: write, name: trimmed, now: now)
             if dirty.touched {
                 try Self.writePlannerTask(db, task)
             }
@@ -134,10 +134,12 @@ extension LocalStore {
 
     /// Applies the changed sheet fields to the task with one outbox row per
     /// field, reporting what changed. An unchanged save applies nothing:
-    /// no row rewrite, no timestamp bump, no outbox row.
+    /// no row rewrite, no timestamp bump, no outbox row. Guest bindings
+    /// (`enqueueOutbox` false) apply the fields with no relay work.
     private static func applySheetWrite(
         db: Database,
         task: inout PlannerTask,
+        enqueueOutbox: Bool,
         write: PlannerSheetWrite,
         name: String,
         now: Date
@@ -149,36 +151,42 @@ extension LocalStore {
             task.name = name
             task.updatedAt = stamped
             dirty.touched = true
+            if enqueueOutbox {
             try Self.enqueueOutbox(db: db, resource: Self.plannerResource, recordID: task.id,
                                    op: "update", payload: PlannerOperationPayload(
                                        operationID: write.renameOperationID,
                                        taskID: task.id, intent: PlannerIntent.rename.rawValue,
                                        name: task.name
                                    ))
+            }
         }
         if task.categoryIDs != deduped {
             task.categoryIDs = deduped
             task.updatedAt = stamped
             dirty.touched = true
             dirty.liveFieldsChanged = true
+            if enqueueOutbox {
             try Self.enqueueOutbox(db: db, resource: Self.plannerResource, recordID: task.id,
                                    op: "update", payload: PlannerOperationPayload(
                                        operationID: write.retagOperationID,
                                        taskID: task.id, intent: PlannerIntent.retag.rawValue,
                                        categoryIDs: task.categoryIDs
                                    ))
+            }
         }
         if task.notes != write.notes {
             task.notes = write.notes
             task.updatedAt = stamped
             dirty.touched = true
             dirty.liveFieldsChanged = true
+            if enqueueOutbox {
             try Self.enqueueOutbox(db: db, resource: Self.plannerResource, recordID: task.id,
                                    op: "update", payload: PlannerOperationPayload(
                                        operationID: write.notesOperationID,
                                        taskID: task.id, intent: PlannerIntent.notes.rawValue,
                                        notes: task.notes
                                    ))
+            }
         }
         return dirty
     }

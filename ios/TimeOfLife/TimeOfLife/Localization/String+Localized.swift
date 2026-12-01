@@ -14,6 +14,19 @@ enum L10n: String, CaseIterable {
     // Auth gate (account-bound-local-data: required-voice launch gate)
     case authGateTitle = "authGate.title"
 
+    // Guest use (optional-account-sync: account is optional, sync only)
+    case welcomeGuestAction = "welcome.guestAction"
+    case welcomeSyncOptionalNote = "welcome.syncOptionalNote"
+    case profileEnableSync = "profile.enableSync"
+    case profileGuestFooter = "profile.guestFooter"
+    case syncEnrollmentTitle = "syncEnrollment.title"
+    case syncEnrollmentMessage = "syncEnrollment.message"
+    case syncEnrollmentPreparing = "syncEnrollment.preparing"
+    case syncEnrollmentCancel = "syncEnrollment.cancel"
+    case syncEnrollmentRetry = "syncEnrollment.retry"
+    case syncEnrollmentErrorPreparation = "syncEnrollment.error.preparation"
+    case trackResumeDormant = "track.resumeDormant"
+
     // Email entry (passwordless)
     case emailEntryTitle = "emailEntry.title"
     case emailEntryEmail = "emailEntry.email"

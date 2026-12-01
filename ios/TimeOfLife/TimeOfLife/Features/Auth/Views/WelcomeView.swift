@@ -69,15 +69,24 @@ struct WelcomeView: View {
             VStack(spacing: Theme.spacingSmall) {
                 Spacer().frame(height: Theme.spacingLarge)
 
+                // The account is optional (optional-account-sync): sync is
+                // the only thing an account adds, so the pitch says so and
+                // the guest path is a first-class choice, not a fallback.
+                Text(L10n.welcomeSyncOptionalNote.text)
+                    .font(.footnote)
+                    .foregroundStyle(Theme.textSecondary)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+
                 AppleSignInButton {
                     Task { await vm.signInWithApple() }
                 }
                 .disabled(appleButtonDisabled)
                 .opacity(appleButtonDisabled ? 0.6 : 1)
                 .animation(.easeInOut(duration: 0.15), value: appleButtonDisabled)
-                
+
                 Spacer().frame(height: Theme.spacingSmall)
-                
+
                 Button {
                     navigation.push(.emailEntry)
                 } label: {
@@ -89,6 +98,17 @@ struct WelcomeView: View {
                 }
                 .disabled(emailButtonDisabled)
                 .accessibilityIdentifier("WelcomeContinueWithEmailButton")
+
+                Button {
+                    container.chooseGuest()
+                } label: {
+                    Text(L10n.welcomeGuestAction.text)
+                        .font(.subheadline)
+                        .foregroundStyle(Theme.accentPrimary)
+                        .frame(maxWidth: .infinity)
+                        .frame(minHeight: Theme.minTapArea)
+                }
+                .accessibilityIdentifier("WelcomeContinueAsGuestButton")
             }
             .padding(.horizontal, Theme.screenHorizontalPadding)
             .padding(.vertical, Theme.spacingSmall)

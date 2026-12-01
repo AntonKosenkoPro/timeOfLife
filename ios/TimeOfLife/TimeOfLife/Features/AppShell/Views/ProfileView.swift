@@ -2,12 +2,14 @@ import SwiftUI
 
 /// The Profile destination (app-shell spec): the Account hub (email +
 /// sign-out + local/permanent deletion live in Account), sync status with
-/// Sync now, on-device category management, and version. Signed-in only —
-/// the launch gate guarantees a session, so there is no "Enable Sync" row and
-/// no auth sheet. No activity management exists (no activity catalog —
-/// remove-activities-layer). Profile is a pushed page (back navigation, no
-/// Done): it renders inside the presenting tab's NavigationStack, and
-/// Account + Manage Categories push from here the same way.
+/// Sync now, on-device category management, and version.
+/// Signed-in → the account sections (Account hub, sync status). Signed-out
+/// (guest) → the Enable sync enrollment section with no account identity
+/// or account-only controls (optional-account-sync). No activity management
+/// exists (no activity catalog — remove-activities-layer). Profile is a
+/// pushed page (back navigation, no Done): it renders inside the presenting
+/// tab's NavigationStack, and Account + Manage Categories push from here
+/// the same way.
 struct ProfileView: View {
     @EnvironmentObject var container: AppContainer
     /// The signed-in session (Profile renders only behind the launch gate):
@@ -23,6 +25,16 @@ struct ProfileView: View {
     /// subtitle under "Syncing…" so the status row keeps its two-line height
     /// across states instead of jumping. Nil before the first sync.
     @State private var lastIdleDate: Date?
+    /// Enable sync enrollment (optional-account-sync, guest only):
+    /// dismissible sheet over the guest shell — never a gate.
+    @State private var showEnableSync = false
+
+    /// Whether the shell presents the signed-in account (account sections)
+    /// or the guest dataset (enrollment section).
+    private var isGuest: Bool {
+        if case .signedIn = session.state { return false }
+        return true
+    }
 
     /// Sign-out row contract (fix-profile-signout-row, issue #68): shared
     /// `ListRow` geometry with a leading icon + danger tint, mirroring the
@@ -36,7 +48,11 @@ struct ProfileView: View {
 
     var body: some View {
         List {
-            accountSection
+            if isGuest {
+                guestSyncSection
+            } else {
+                accountSection
+            }
             onDeviceSection
             versionFooter
         }
@@ -50,9 +66,34 @@ struct ProfileView: View {
         // like Manage Categories), so it inherits the hidden tab bar and
         // system Back for free.
         .accessibilityIdentifier("Profile")
+        .sheet(isPresented: $showEnableSync) {
+            NavigationStack {
+                EnableSyncSheet(container: container)
+            }
+            .environmentObject(container)
+            .environmentObject(session)
+        }
     }
 
     // MARK: - Account
+
+    /// Guest enrollment section (optional-account-sync): the dismissible
+    /// Enable sync flow with up-front automatic-import copy. No account
+    /// identity, sync status, or deletion controls — those stay
+    /// account-only.
+    private var guestSyncSection: some View {
+        Section(
+            header: Text(L10n.syncEnrollmentTitle.text),
+            footer: Text(L10n.profileGuestFooter.text)
+        ) {
+            Button {
+                showEnableSync = true
+            } label: {
+                ListRow(title: L10n.profileEnableSync.text, icon: "arrow.triangle.2.circlepath")
+            }
+            .accessibilityIdentifier("ProfileEnableSyncRow")
+        }
+    }
 
     private var accountSection: some View {
         Section(L10n.profileAccount.text) {

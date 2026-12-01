@@ -6,8 +6,9 @@ import Foundation
 ///
 /// The pull is sync-only: it never reloads local data directly. The existing
 /// `sync.status` cycle-exit observer in `HistoryView` stays the sole reload
-/// path. Signed-out pulls do not exist (the launch gate precedes every tab —
-/// account-bound-local-data); offline → offline notice (no cycle burned);
+/// path. Guest pulls and signed-out pulls do not exist (the provider yields
+/// nil unless the shell presents the signed-in account —
+/// optional-account-sync); offline → offline notice (no cycle burned);
 /// otherwise await a fresh or joined cycle and surface its error, if any, as
 /// dialog content. A connectivity loss mid-cycle is a cycle failure, so it
 /// routes to the dialog — never back to the offline notice.
@@ -49,9 +50,10 @@ final class HistoryPullModel: ObservableObject {
     /// as this awaits (fresh or joined cycle); pre-check verdicts return
     /// immediately with no spinner wait and no network traffic.
     func refresh() async {
-        // No session → silent no-op. Signed-out History is unreachable
-        // behind the auth gate, so there is no recovery affordance to offer
-        // here — and the offline notice's copy would be wrong for it.
+        // No account → silent no-op. Guests never sync (their provider
+        // yields nil), and signed-out History stays unreachable — there is
+        // no recovery affordance to offer here, and the offline notice's
+        // copy would be wrong for either.
         guard let userID = sessionUserIDProvider() else { return }
         guard connectivity.isConnected else {
             showNotice(.offline)

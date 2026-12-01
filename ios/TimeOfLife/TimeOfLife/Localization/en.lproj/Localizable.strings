@@ -10,6 +10,19 @@
 // Auth gate (account-bound-local-data: required-voice launch gate)
 "authGate.title" = "Log in to start tracking";
 
+// Guest use (optional-account-sync: account is optional, sync only)
+"welcome.guestAction" = "Continue without an account";
+"welcome.syncOptionalNote" = "An account is only needed to sync across devices.";
+"profile.enableSync" = "Enable sync";
+"profile.guestFooter" = "Your history stays on this device until you enable sync.";
+"syncEnrollment.title" = "Enable sync";
+"syncEnrollment.message" = "Your on-device history, categories and tasks are added to your account automatically. Existing account data is kept.";
+"syncEnrollment.preparing" = "Preparing your account…";
+"syncEnrollment.cancel" = "Cancel";
+"syncEnrollment.retry" = "Try again";
+"syncEnrollment.error.preparation" = "Couldn’t prepare your account. Check your connection and try again.";
+"track.resumeDormant" = "Resume %@";
+
 // Email entry (passwordless: sign-in + sign-up collapse into email → OTP)
 "emailEntry.title" = "Continue with Email";
 "emailEntry.email" = "Email";
