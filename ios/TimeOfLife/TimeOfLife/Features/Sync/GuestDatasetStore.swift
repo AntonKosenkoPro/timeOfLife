@@ -29,8 +29,9 @@ final class GuestDatasetStore: ObservableObject {
         self.currentGuestDatasetID = resolved.string(forKey: Self.datasetIDKey)
     }
 
-    /// Chooses a fresh guest dataset (Welcome action, explicit sign-out):
-    /// generates a new id, persists it, and publishes it.
+    /// Chooses a fresh guest dataset (Welcome's "Continue without an
+    /// account" action only): generates a new id, persists it, and
+    /// publishes it.
     @discardableResult
     func chooseNewGuest() -> String {
         let id = generateID()

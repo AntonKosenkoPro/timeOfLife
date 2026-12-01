@@ -49,17 +49,12 @@ final class AppContainer: ObservableObject {
     /// the destination and commits the handoff. Also the Stop
     /// serialization gate (`TimerService.handoffGate`).
     let adoption: GuestAdoptionCoordinator
-    /// The dataset the shell presents, or nil before launch resolution
-    /// (fresh install with no guest and no session → Welcome). Published:
-    /// `RootView` mounts the guest or account shell from this, and sync
-    /// triggers consult it so guest pulls never run.
+    /// The dataset the shell presents, or nil before launch resolution and
+    /// after sign-out (fresh install with no guest and no session, or a
+    /// signed-out device → Welcome). Published: `RootView` mounts the guest
+    /// or account shell from this, and sync triggers consult it so guest
+    /// pulls never run.
     @Published var activeDataset: ActiveDataset?
-    /// Set by explicit sign-out (Profile → Account, gate escape) so the
-    /// gate can distinguish it from a session lock (revocation/exhaustion):
-    /// explicit sign-out starts a fresh guest dataset directly, while a
-    /// lock returns to Welcome with guest use available. Consumed once by
-    /// `RootView.beginSignOut`.
-    var explicitSignOut = false
     /// The active account's local store. UNBOUND until `openLocalStore()`
     /// runs on sign-in/restored session; before that every tracker operation
     /// fails with `LocalStore.LocalStoreError.notBound`.
@@ -399,13 +394,16 @@ final class AppContainer: ObservableObject {
         return true
     }
 
-    /// Explicit sign-out (optional-account-sync): flags the transition so
-    /// the gate starts a fresh guest dataset instead of showing Welcome
-    /// (locks from revocation/exhaustion keep showing Welcome with guest
-    /// use available). All user-initiated sign-outs route through here.
+    /// Explicit sign-out (optional-account-sync): clears the session and
+    /// returns to Welcome with no dataset bound. A fresh guest dataset is
+    /// created only when the user taps Welcome's "Continue without an
+    /// account" (`chooseGuest`). An already-active guest dataset stays
+    /// untouched. All user-initiated sign-outs route through here.
     func signOut() async {
-        explicitSignOut = true
         await authService.logout()
+        if case .account = activeDataset {
+            activeDataset = nil
+        }
     }
 
     /// Deletes ONLY the active account's database file (explicit per-account
@@ -419,9 +417,9 @@ final class AppContainer: ObservableObject {
 
     // MARK: - Guest datasets (optional-account-sync)
 
-    /// Chooses a fresh guest dataset (Welcome action, explicit sign-out):
-    /// persists the choice and publishes it as the active dataset.
-    /// The caller binds it via `prepareGuestStore`.
+    /// Chooses a fresh guest dataset (Welcome's "Continue without an
+    /// account" action only): persists the choice and publishes it as the
+    /// active dataset. The caller binds it via `prepareGuestStore`.
     @discardableResult
     func chooseGuest() -> String {
         let id = guestDatasets.chooseNewGuest()

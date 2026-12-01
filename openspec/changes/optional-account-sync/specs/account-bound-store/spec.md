@@ -34,11 +34,15 @@ The app SHALL reopen the existing account file on re-login, preserving pending m
 - **THEN** the same file is used and those operations and cursors continue without a full re-pull solely because of re-login
 
 ### Requirement: Logout keeps all account files
-The system SHALL preserve all account files on logout, including pending outbox work, undo state, cursors, and active or retained timer drafts. It SHALL clear account session state and start a fresh guest dataset. No record or draft belonging to an account SHALL be detached or copied into guest storage.
+The system SHALL preserve all account files on logout, including pending outbox work, undo state, cursors, and active or retained timer drafts. It SHALL clear account session state and return to Welcome with no dataset bound; a fresh guest dataset SHALL be created only when the user chooses Continue without an account. No record or draft belonging to an account SHALL be detached or copied into guest storage.
 
 #### Scenario: Logout retains dormant dirty outbox
 - **WHEN** the user signs out with entries, tasks, pending operations, or a running timer
-- **THEN** guest mode begins with no account history, tasks, or timer; the account retains its data and the same account can resume it on re-login
+- **THEN** Welcome is shown with no dataset bound and no guest dataset created; the account retains its data and the same account can resume it on re-login
+
+#### Scenario: Explicit sign-out returns to Welcome
+- **WHEN** the user signs out from Account
+- **THEN** the app shows Welcome with sign-in choices and Continue without an account, no account history, tasks, or timer is visible, and the account file stays dormant and intact; Continue without an account starts a fresh guest dataset and re-login resumes the same account
 
 ## ADDED Requirements
 

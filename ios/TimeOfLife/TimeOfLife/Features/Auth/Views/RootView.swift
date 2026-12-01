@@ -577,16 +577,14 @@ struct RootView: View {
     }
 
     /// Tears down the signed-in lifecycle on every transition to `.signedOut`
-    /// (optional-account-sync splits the two cases):
-    /// - explicit sign-out: stops sync, closes the account's file (logout
-    ///   keeps all files), and starts a FRESH guest dataset — the guest
-    ///   shell mounts directly with no Welcome flash.
-    /// - session lock (revocation/exhaustion, no explicit sign-out): stops
-    ///   sync, closes the file, and returns to Welcome with guest use
-    ///   available (`activeDataset` keeps the stale account marker so the
-    ///   gate shows Welcome, not a guest shell the user never chose).
-    /// A guest that was already active (revocation during enrollment)
-    /// stays exactly as it is — the lock never rotates it away.
+    /// (optional-account-sync): stops sync, closes the account's file
+    /// (logout keeps all files), and returns to Welcome with no dataset
+    /// bound — both explicit sign-out and session locks (revocation /
+    /// exhaustion) land on Welcome with guest use available. A fresh guest
+    /// dataset is created only when the user taps Welcome's "Continue
+    /// without an account". A guest that was already active (revocation
+    /// during enrollment) stays exactly as it is — the lock never rotates
+    /// it away.
     /// The close runs only after the in-flight cycle actually ended and
     /// only while still signed out, so a fast re-login's file stays bound
     /// (open-after-close). Stale auth routes are cleared so the gate never
@@ -613,14 +611,13 @@ struct RootView: View {
         // branch's sign-out is the only escape from a failed bind, and the
         // next beginSignIn clears on entry anyway — belt and braces.
         container.localStoreOpenError = nil
-        // Explicit sign-out from an account starts a fresh guest dataset;
-        // locks keep the stale account marker (Welcome, not guest shell).
+        // Sign-out always returns to Welcome with no dataset bound: clear
+        // an account marker so the gate shows Welcome instead of mounting
+        // a guest shell the user never chose. A fresh guest dataset is
+        // created only via Welcome's "Continue without an account".
         // An already-active guest is never rotated.
-        let startFreshGuest = container.explicitSignOut && boundGuestID == nil
-        container.explicitSignOut = false
-        if startFreshGuest {
-            boundGuestID = nil
-            container.chooseGuest()
+        if case .account = container.activeDataset {
+            container.activeDataset = nil
         }
         lifecycleTask?.cancel()
         lifecycleTask = Task {
