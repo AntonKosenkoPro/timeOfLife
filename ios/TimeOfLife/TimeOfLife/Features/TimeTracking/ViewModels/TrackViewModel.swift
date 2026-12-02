@@ -803,11 +803,13 @@ final class TrackViewModel: ObservableObject {
     /// the Live Activity on the revived run (same cold-start path).
     func resumeDormantDraft() async {
         guard case .idle = state, dormantResumeTitle != nil else { return }
+        // Consume the affordance before the store write: the follow-up
+        // reload re-derives it while a dormant draft is still behind, so
+        // a skipped reload (suspension, failure, unchanged snapshot) can
+        // never leave a phantom resume button over a consumed draft.
+        dormantResumeTitle = nil
         do {
-            guard try await service.store.resumeDormantTimerDraft() else {
-                dormantResumeTitle = nil
-                return
-            }
+            guard try await service.store.resumeDormantTimerDraft() else { return }
             invalidate()
             await loadIfNeeded()
         } catch {

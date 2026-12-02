@@ -244,16 +244,14 @@ final class TimerService: ObservableObject {
             )
         } catch let error as LocalStore.LocalStoreError where error == .datasetRetired {
             // Stop raced the adoption commit: the guest dataset retired
-            // after this stop read it (or before it ran). Settle the
-            // handoff, then retry once against the rebound store — either
-            // the account (adoption committed: the completed entry syncs
-            // under the account) or the still-active guest (adoption was
-            // cancelled: the entry stays local and a later adoption
-            // imports it). The stable `entryID` makes the retry
-            // idempotent; stale guest category ids remap through the
-            // committed adoption map.
-            await handoffGate?.settleHandoff()
-            let remapped = await remappedForCurrentDataset(categoryIDs)
+            // after this stop read it (or before it ran). Only a gated
+            // service can settle the handoff — an ungated one (tests,
+            // previews) has no commit to wait for, so the fence cannot
+            // lift: surface the error instead of retrying blind against
+            // a fence that is still up.
+            guard let gate = handoffGate else { throw error }
+            await gate.settleHandoff()
+            let remapped = try await remappedForCurrentDataset(categoryIDs)
             return try await stopTimerDraftOnce(
                 text: text, categoryIDs: remapped, startedAt: startedAt,
                 endedAt: endedAt, notes: notes, entryID: entryID
@@ -264,10 +262,14 @@ final class TimerService: ObservableObject {
     /// Category ids that survived adoption keep working unchanged; ids
     /// retired by the category mapping resolve to their destination
     /// counterparts. Unknown ids still prune (the existing stop rule).
-    private func remappedForCurrentDataset(_ categoryIDs: [String]) async -> [String] {
-        guard let map = try? await store.adoptedCategoryMapping(), !map.isEmpty else {
-            return categoryIDs
-        }
+    /// Throwing (never a silent empty map): a mapping read fails only on
+    /// queue/binding failures, which the retry must surface as retryable —
+    /// collapsing the throw into "no mapping" would let the stale guest
+    /// ids fall through to the prune filter and save the entry with all
+    /// category attribution silently lost.
+    private func remappedForCurrentDataset(_ categoryIDs: [String]) async throws -> [String] {
+        let map = try await store.adoptedCategoryMapping()
+        guard !map.isEmpty else { return categoryIDs }
         return categoryIDs.compactMap { map[$0] ?? $0 }
     }
 

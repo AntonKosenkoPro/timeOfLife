@@ -309,8 +309,8 @@ struct RootView: View {
                         }
                     }
                     .task {
-                        if userID != nil {
-                            await runAdoptionIfNeeded(userID: userID!, guestID: guestID)
+                        if let userID {
+                            await runAdoptionIfNeeded(userID: userID, guestID: guestID)
                         }
                     }
             } else {

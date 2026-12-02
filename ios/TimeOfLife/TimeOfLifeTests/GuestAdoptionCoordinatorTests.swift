@@ -144,18 +144,38 @@ struct GuestAdoptionCoordinatorTests {
 
     // MARK: - Guards
 
-    @Test("enroll requires a guest dataset and a commit handler")
-    func enrollGuards() async {
+    @Test("enroll requires a bound guest dataset")
+    func enrollRequiresGuestDataset() async {
         let account = LocalStore()
         try? await account.openAccount(userID: "u1", in: temporaryBaseDirectory())
-        let coordinator = makeCoordinator()
-        coordinator.onCommit = nil
+        // A commit handler is set: only the guest-dataset guard can fail.
+        let coordinator = makeCoordinator { _, _ in }
         do {
             try await coordinator.enroll(
                 accountID: "u1", guest: account, guestDatasetID: "g",
                 stagingBaseURL: temporaryBaseDirectory()
             )
             Issue.record("expected noGuestDataset for an account store")
+        } catch let error as AdoptionError {
+            #expect(error == .noGuestDataset)
+        } catch {
+            Issue.record("unexpected error: \(error)")
+        }
+    }
+
+    @Test("enroll requires a commit handler")
+    func enrollRequiresCommitHandler() async throws {
+        let base = temporaryBaseDirectory()
+        let (guest, datasetID) = try await makeGuestWithData(base: base)
+        // A guest dataset is bound: only the commit-handler guard can fail.
+        let coordinator = makeCoordinator()
+        coordinator.onCommit = nil
+        do {
+            try await coordinator.enroll(
+                accountID: "u1", guest: guest, guestDatasetID: datasetID,
+                stagingBaseURL: temporaryBaseDirectory()
+            )
+            Issue.record("expected noGuestDataset without a commit handler")
         } catch let error as AdoptionError {
             #expect(error == .noGuestDataset)
         } catch {
@@ -193,9 +213,13 @@ struct GuestAdoptionCoordinatorTests {
             Issue.record("expected preflight failure")
         } catch is CancellationError {
             Issue.record("cancellation is not the preflight path")
+        } catch let error as AdoptionError {
+            // stageDestination maps a failed preflight sync to
+            // preflightFailed: any other adoption error here means the
+            // failure took the wrong path.
+            #expect(error == .preflightFailed)
         } catch {
-            // AdoptionError.preflightFailed (or a wrapped cycle error) —
-            // either way the phase records the failure.
+            Issue.record("unexpected error: \(error)")
         }
         guard case .failed = coordinator.phase else {
             Issue.record("expected failed phase, got \(coordinator.phase)")

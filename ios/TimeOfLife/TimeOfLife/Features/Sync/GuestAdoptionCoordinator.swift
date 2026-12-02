@@ -37,8 +37,11 @@ final class GuestAdoptionCoordinator: ObservableObject, AdoptionHandoffGate {
 
     /// The account an in-flight enrollment targets (nil when idle/done).
     private(set) var pendingAccountID: String?
-    /// Settles when no commit is in flight (Stop serialization gate).
-    private var handoffSettled: CheckedContinuation<Void, Never>?
+    /// Waiters parked while a commit is in flight (Stop serialization
+    /// gate). An array: a UI Stop and an Island Stop (or overlapping
+    /// retries) can hit the retired fence concurrently, and a single
+    /// stored continuation would drop all but the last waiter.
+    private var handoffWaiters: [CheckedContinuation<Void, Never>] = []
     private var handoffInFlight = false
 
     private let makeStaging: () -> LocalStore
@@ -106,8 +109,9 @@ final class GuestAdoptionCoordinator: ObservableObject, AdoptionHandoffGate {
             handoffInFlight = true
             defer {
                 handoffInFlight = false
-                handoffSettled?.resume()
-                handoffSettled = nil
+                let waiters = handoffWaiters
+                handoffWaiters = []
+                for waiter in waiters { waiter.resume() }
             }
             try await commitClaim(staging, snapshot: snapshot, accountID: accountID)
             phase = .done(accountID: accountID)
@@ -211,10 +215,17 @@ final class GuestAdoptionCoordinator: ObservableObject, AdoptionHandoffGate {
     /// AdoptionHandoffGate: waits while a commit is in flight. Stops that
     /// raced the handoff retry after this returns, against the rebound
     /// store (or the still-active guest when preparation failed).
+    ///
+    /// The guard-then-park is atomic (no suspension point between the
+    /// `handoffInFlight` check and the append — the coordinator is
+    /// MainActor-isolated), so a commit finishing concurrently either
+    /// resumes this waiter or clears the flag first and this returns
+    /// immediately. Every exit path that clears `handoffInFlight`
+    /// resumes all parked waiters exactly once.
     func settleHandoff() async {
         guard handoffInFlight else { return }
         await withCheckedContinuation { continuation in
-            handoffSettled = continuation
+            handoffWaiters.append(continuation)
         }
     }
 

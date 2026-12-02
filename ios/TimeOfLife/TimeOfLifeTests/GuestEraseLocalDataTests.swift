@@ -253,9 +253,14 @@ struct GuestEraseLocalDataTests {
     @Test("erase is refused while enrollment is preparing")
     func eraseRefusedWhilePreparing() async throws {
         let mock = MockCatalogRepository()
+        let hold = PreparingHold()
         mock.fetchEntryPageHandler = { _, _ in
-            try await Task.sleep(nanoseconds: 5_000_000_000)
-            return EntryPage(entries: [], nextCursor: nil)
+            // Park the staging pull inside preparation: the test releases
+            // this after asserting, so no wall-clock sleep or spin is
+            // needed to hold the preparing phase open.
+            await hold.signalEntered()
+            await hold.waitForRelease()
+            throw URLError(.notConnectedToInternet)
         }
         let adoption = GuestAdoptionCoordinator(
             makeStaging: { LocalStore() },
@@ -281,11 +286,9 @@ struct GuestEraseLocalDataTests {
                 stagingBaseURL: stagingBase
             )
         }
-        var spins = 0
-        while !h.adoption.isBusy && spins < 500 {
-            await Task.yield()
-            spins += 1
-        }
+        // Deterministic: the signal fires strictly after phase=.preparing,
+        // so the enrollment is guaranteed to be holding preparation here.
+        await hold.waitForEntered()
         #expect(h.adoption.isBusy, "enrollment holds preparing while staging hangs")
 
         await #expect(throws: AdoptionError.alreadyInProgress) {
@@ -299,9 +302,11 @@ struct GuestEraseLocalDataTests {
             "a refused erase deletes nothing"
         )
 
-        enrollTask.cancel()
+        // Fail the staging pull: enrollment records preflightFailed with
+        // the guest untouched and usable.
+        await hold.release()
         _ = await enrollTask.result
-        // The guest survives the cancelled preparation untouched and usable.
+        // The guest survives the failed preparation untouched and usable.
         #expect(FileManager.default.fileExists(atPath: guestDBPath(h)))
         #expect(try await h.container.localStore.entry(id: "ge-prep")?.activityText == "Jam")
     }
@@ -311,5 +316,41 @@ struct GuestEraseLocalDataTests {
     @Test("guest erase row keeps its danger identity")
     func guestEraseRowIdentity() {
         #expect(ProfileView.guestDeleteLocalDataAccessibilityId == "ProfileGuestDeleteLocalDataButton")
+    }
+
+    // MARK: - Deterministic staging hold
+
+    /// Deterministic gate for the staging pull: the mock relay signals
+    /// when preparation reaches the network and parks until the test
+    /// releases it — no wall-clock sleeps or yield-spins.
+    private actor PreparingHold {
+        private var entered = false
+        private var enteredWaiters: [CheckedContinuation<Void, Never>] = []
+        private var released = false
+        private var releaseWaiters: [CheckedContinuation<Void, Never>] = []
+
+        func signalEntered() {
+            entered = true
+            let waiters = enteredWaiters
+            enteredWaiters = []
+            for waiter in waiters { waiter.resume() }
+        }
+
+        func waitForEntered() async {
+            guard !entered else { return }
+            await withCheckedContinuation { enteredWaiters.append($0) }
+        }
+
+        func waitForRelease() async {
+            guard !released else { return }
+            await withCheckedContinuation { releaseWaiters.append($0) }
+        }
+
+        func release() {
+            released = true
+            let waiters = releaseWaiters
+            releaseWaiters = []
+            for waiter in waiters { waiter.resume() }
+        }
     }
 }

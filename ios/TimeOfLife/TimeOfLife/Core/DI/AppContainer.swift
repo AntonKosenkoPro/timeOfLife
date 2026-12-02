@@ -526,8 +526,26 @@ final class AppContainer: ObservableObject {
             Self.logger.error("Adoption rebind failed: \(String(describing: error), privacy: .public)")
             return
         }
-        try? LocalStore.eraseGuest(datasetID: adoption.guestDatasetID)
+        do {
+            try LocalStore.eraseGuest(datasetID: adoption.guestDatasetID)
+        } catch {
+            // The guest dataset is retired and unreferenced after this
+            // point, so a failed removal orphans the file on disk
+            // permanently — log it instead of dropping it silently.
+            Self.logger.error("Adoption guest cleanup failed: \(String(describing: error), privacy: .public)")
+        }
         guestDatasets.retire()
+        // A sign-out (or session lock) that landed mid-commit wins: never
+        // publish the account dataset under a signed-out session. The
+        // adopted data stays dormant in the account file for the next
+        // sign-in instead of mounting a shell with no session behind it.
+        guard case let .signedIn(current) = sessionStore.state, current.id == accountID else {
+            await localStore.closeAccount()
+            activeDataset = nil
+            navigation.path = []
+            navigation.resetTapRequests()
+            return
+        }
         activeDataset = .account(accountID)
         NotificationCenter.default.post(name: .activeDatasetChanged, object: nil)
         syncController.activate(userID: accountID)

@@ -50,7 +50,6 @@ struct SignOutToWelcomeTests {
     func signOutPreservesAccountFile() async throws {
         let container = makeContainer()
         let userID = "sow-" + UUID().uuidString.lowercased()
-        defer { removeAccountFile(userID: userID) }
         _ = await container.prepareAccountStore(userID: userID)
         let fileURL = LocalStore.databaseURL(userID: userID)
         #expect(FileManager.default.fileExists(atPath: fileURL.path))
@@ -68,8 +67,10 @@ struct SignOutToWelcomeTests {
         #expect(await container.localStore.boundUserID == userID)
         #expect(try await container.localStore.categories().count == 8)
         // Close before deleting the file: removing an open database logs a
-        // sqlite vnode warning, so unbind first (the `defer` stays as a
-        // fallback for early throws).
+        // sqlite vnode warning, so unbind first. There is deliberately no
+        // `defer` cleanup here — it would run while the store is still
+        // bound on an early throw and delete the file from under the open
+        // connection (a leaked tmp file on failure is strictly safer).
         await container.closeLocalStore()
         removeAccountFile(userID: userID)
     }
@@ -110,10 +111,6 @@ struct SignOutToWelcomeTests {
     }
 
     private func removeAccountFile(userID: String) {
-        let url = LocalStore.databaseURL(userID: userID)
-        try? FileManager.default.removeItem(at: url)
-        for ext in ["-wal", "-shm"] {
-            try? FileManager.default.removeItem(at: URL(fileURLWithPath: url.path + ext))
-        }
+        try? LocalStore.removeDatabaseFiles(at: LocalStore.databaseURL(userID: userID))
     }
 }
