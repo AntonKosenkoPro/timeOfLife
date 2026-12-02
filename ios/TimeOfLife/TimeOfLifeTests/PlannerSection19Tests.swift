@@ -30,7 +30,7 @@ struct PlannerSection19Tests {
         #expect(recorded.events == [.success, .reject])
         // The en copy is pinned through the explicit bundle
         // (locale-proof, the `notesPlaceholders` precedent).
-        #expect(try enString(for: "planner.blockedStart") == "You can't start a task while another is running")
+        #expect(try enString(for: "planner.blockedStart") == "Stop the timer first.")
         // Starts nothing: the stored draft is untouched and `startTask`
         // still refuses the replacement at the store boundary.
         #expect(try await store.timerDraft()?.activityText == "Read docs")
@@ -121,6 +121,66 @@ struct PlannerSection19Tests {
         // A successful save clears it too.
         vm.sheetNotes = "chapter 3"
         #expect(await vm.saveSheet())
+        #expect(vm.deleteBlockedMessage == nil)
+    }
+
+    // MARK: - Auto-dismiss (issue #269 item 2)
+
+    @Test("a repeated reject re-arms the blocked-Start timer and it auto-clears")
+    func blockedStartRearmsAndAutoClears() async throws {
+        let (vm, _, _, recorded) = await makeContext()
+        await vm.loadIfNeeded()
+        vm.draft = "A"
+        await vm.submit()
+        vm.draft = "B"
+        await vm.submit()
+        let tasks = vm.snapshot.tasks
+        let first = try #require(tasks.first)
+        let second = try #require(tasks.last)
+        vm.blockedErrorLifetime = .milliseconds(500)
+        vm.rejectDisabledStart(for: first)
+        try await Task.sleep(for: .milliseconds(260))
+        // A new reject takes over before the first timer fires.
+        vm.rejectDisabledStart(for: second)
+        #expect(vm.blockedStartTaskID == second.id)
+        // Past the first timer's original deadline: the cancelled firing
+        // must not cut the second error short.
+        try await Task.sleep(for: .milliseconds(260))
+        #expect(vm.blockedStartTaskID == second.id)
+        // Past the second timer's deadline: faded out.
+        try await Task.sleep(for: .milliseconds(400))
+        #expect(vm.blockedStartTaskID == nil)
+        // Haptics preserved through the re-arm.
+        #expect(recorded.events == [.success, .success, .reject, .reject])
+    }
+
+    @Test("a running-delete error auto-clears and scope changes cancel it")
+    func deleteBlockedAutoClearsAndScopeCancels() async throws {
+        let (vm, _, _, _) = await makeContext()
+        await vm.loadIfNeeded()
+        vm.draft = "A"
+        await vm.submit()
+        let task = try #require(vm.snapshot.tasks.first)
+        #expect(await vm.startTask(task))
+        vm.invalidate()
+        await vm.loadIfNeeded()
+        vm.blockedErrorLifetime = .milliseconds(50)
+        vm.beginEdit(try #require(vm.snapshot.tasks.first))
+        #expect(await vm.attemptDeleteEditingTask() == false)
+        #expect(vm.deleteBlockedMessage != nil)
+        // Timed fade while the sheet stays open.
+        try await Task.sleep(for: .milliseconds(300))
+        #expect(vm.deleteBlockedMessage == nil)
+        #expect(vm.editingTask != nil)
+        // A fresh scope clears instantly and cancels the pending timer.
+        #expect(await vm.attemptDeleteEditingTask() == false)
+        #expect(vm.deleteBlockedMessage != nil)
+        vm.beginEdit(try #require(vm.snapshot.tasks.first))
+        #expect(vm.deleteBlockedMessage == nil)
+        // Editor cancel clears too, with no stale firing afterwards.
+        #expect(await vm.attemptDeleteEditingTask() == false)
+        #expect(vm.deleteBlockedMessage != nil)
+        vm.cancelEdit()
         #expect(vm.deleteBlockedMessage == nil)
     }
 

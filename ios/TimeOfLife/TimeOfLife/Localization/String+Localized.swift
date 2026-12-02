@@ -218,6 +218,7 @@ enum L10n: String, CaseIterable {
     case plannerNoMatch = "planner.noMatch"
     case plannerBlockedStart = "planner.blockedStart"
     case plannerDeleteRunning = "planner.deleteRunning"
+    case plannerNameTooLong = "planner.nameTooLong"
     case plannerInProgress = "planner.inProgress"
     case plannerReorder = "planner.reorder"
 

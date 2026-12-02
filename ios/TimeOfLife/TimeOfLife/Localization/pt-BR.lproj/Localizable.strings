@@ -361,5 +361,6 @@
 "planner.reopen" = "Reabrir";
 "planner.noMatch" = "Sem correspondências";
 "planner.reorder" = "Reordenar";
-"planner.blockedStart" = "Não é possível iniciar uma tarefa enquanto outra está em andamento";
+"planner.blockedStart" = "Pare o cronômetro primeiro.";
+"planner.nameTooLong" = "Nome longo demais (máx. %lld caracteres).";
 "planner.deleteRunning" = "Não é possível apagar a tarefa em andamento";

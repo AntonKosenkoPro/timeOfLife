@@ -123,6 +123,87 @@ final class PlannerChatMechanicsTests: XCTestCase {
         XCTAssertEqual(taskRowCount(in: app), rowsBefore, "swipe-down changed the rows")
     }
 
+    @MainActor
+    func testLongDraftKeepsComposerSize() throws {
+        let app = HoldHarnessFlow.launchApp(screen: "plannerWarm")
+        let composer = try openTodayComposer(in: app)
+        composer.typeText("First")
+        let create = app.buttons["PlannerCreateButton"]
+        let shortField = composer.frame
+        let shortButton = create.frame
+        let tail = String(repeating: " wide", count: 16) + " End"
+        composer.typeText(tail)
+
+        XCTAssertEqual(composer.value as? String, "First" + tail)
+        XCTAssertEqual(composer.frame.height, shortField.height, accuracy: 1)
+        XCTAssertEqual(composer.frame.width, shortField.width, accuracy: 1)
+        XCTAssertEqual(create.frame.height, shortButton.height, accuracy: 1)
+        XCTAssertTrue(app.keyboards.element.exists)
+        HoldHarnessFlow.attach(XCUIScreen.main.screenshot(), named: "long-draft", to: self)
+    }
+
+    @MainActor
+    func testOverlongDraftShowsErrorAndKeepsKeyboard() throws {
+        continueAfterFailure = false
+        let app = HoldHarnessFlow.launchApp(screen: "plannerWarm")
+        let composer = try openTodayComposer(in: app)
+        let draft = String(repeating: "abcde ", count: 10) + "ab"
+        let initialCount = taskRowCount(in: app)
+        composer.typeText(draft)
+        let error = app.staticTexts["PlannerComposerTooLongError"]
+        XCTAssertFalse(error.exists, "error appeared before submission")
+
+        try tapReturnKey(in: app)
+        XCTAssertTrue(error.waitForExistence(timeout: HoldHarnessFlow.elementTimeout))
+        XCTAssertEqual(error.label, "Name is too long (max 60 characters).")
+        XCTAssertEqual(composer.value as? String, draft)
+        XCTAssertTrue(app.keyboards.element.exists)
+        XCTAssertEqual(taskRowCount(in: app), initialCount)
+        HoldHarnessFlow.attach(XCUIScreen.main.screenshot(), named: "overlong-draft-error", to: self)
+
+        let clear = app.buttons["PlannerComposerClear"]
+        clear.tap()
+        XCTAssertTrue(error.waitForNonExistence(timeout: 3))
+        composer.typeText(draft)
+        app.buttons["PlannerCreateButton"].tap()
+        XCTAssertTrue(error.waitForExistence(timeout: HoldHarnessFlow.elementTimeout))
+        XCTAssertEqual(composer.value as? String, draft)
+        XCTAssertTrue(app.keyboards.element.exists)
+
+        clear.tap()
+        composer.typeText("Corrected draft")
+        try tapReturnKey(in: app)
+        XCTAssertTrue(app.buttons["Corrected draft"].waitForExistence(timeout: HoldHarnessFlow.elementTimeout))
+        XCTAssertFalse(error.exists)
+        XCTAssertTrue(app.keyboards.element.exists)
+    }
+
+    @MainActor
+    func testShortSlowSwipeDownDismissesFromComposer() throws {
+        let app = HoldHarnessFlow.launchApp(screen: "plannerWarm")
+        let composer = try openTodayComposer(in: app)
+        composer.typeText("Keep this draft")
+        let start = composer.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        let end = start.withOffset(CGVector(dx: 0, dy: 48))
+        start.press(forDuration: 0.01, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0)
+
+        XCTAssertTrue(app.keyboards.element.waitForNonExistence(timeout: 3), "slow downward swipe left the keyboard open")
+        XCTAssertEqual(composer.value as? String, "Keep this draft")
+    }
+
+    @MainActor
+    func testSwitchingAwayFromTrackOnColdLaunch() {
+        let app = HoldHarnessFlow.launchApp(screen: "plannerWarm")
+        let progress = app.buttons["PlannerProgressControl"]
+        guard progress.waitForExistence(timeout: HoldHarnessFlow.shellSettleTimeout) else {
+            XCTFail("Track never appeared")
+            return
+        }
+        app.tabBars.buttons["History"].tap()
+        XCTAssertTrue(app.buttons["HistoryLogTimeButton"].waitForExistence(timeout: 3))
+        XCTAssertFalse(progress.waitForExistence(timeout: 3), "startup returned to Track")
+    }
+
     /// Opens Today from Track and focuses the composer (keyboard up,
     /// proven present — a keyboard probe without a raised keyboard is
     /// vacuous).

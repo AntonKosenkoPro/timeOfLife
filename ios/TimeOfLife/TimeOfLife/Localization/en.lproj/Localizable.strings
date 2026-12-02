@@ -363,5 +363,6 @@
 "planner.reopen" = "Reopen";
 "planner.noMatch" = "No matches";
 "planner.reorder" = "Reorder";
-"planner.blockedStart" = "You can't start a task while another is running";
+"planner.blockedStart" = "Stop the timer first.";
+"planner.nameTooLong" = "Name is too long (max %lld characters).";
 "planner.deleteRunning" = "You can't delete the running task";

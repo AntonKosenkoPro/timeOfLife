@@ -16,48 +16,8 @@ import UIKit
 /// VoiceOver behavior, the chip fill path, and the
 /// invalid-submit-keeps-draft rule all match the SwiftUI field this
 /// replaces; focus intent still flows through the caller's `FocusState`.
-/// The composer's text field (day-planner 25.3): a plain `UITextField`
-/// that reports a discrete downward drag. Raw touch observation (not a
-/// gesture recognizer): ancestor SwiftUI drags never fire through the
-/// field's own touch handling, and recognizer arbitration drops
-/// XCUITest-synthesized drags — but every real or synthesized drag
-/// delivers `touchesBegan/Moved` here, so the swipe cannot be swallowed.
-/// Calling super first preserves caret placement and text selection; the
-/// callback fires at most once per touch, on the first pass that crosses
-/// the threshold (see `isDownwardDismissDrag`).
-private final class PlannerDismissField: UITextField {
-    /// Fired once per touch when a downward drag ends on the field.
-    var onDownwardDrag: (() -> Void)?
-
-    private var dragStart: CGPoint?
-
-    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
-        super.touchesBegan(touches, with: event)
-        dragStart = touches.first?.location(in: self)
-    }
-
-    override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
-        super.touchesEnded(touches, with: event)
-        defer { dragStart = nil }
-        // Discrete swipe-down dismiss (day-planner 25.3): evaluated at
-        // touch-up from the recorded start — no gesture recognizer, so
-        // every real or synthesized touch sequence is judged the same
-        // way; taps (near-zero travel) and upward/level drags never
-        // dismiss. Calling super first preserves caret placement and
-        // text selection.
-        guard let start = dragStart, let end = touches.first?.location(in: self) else { return }
-        if PlannerComposerField.isDownwardDismissDrag(from: start, to: end) {
-            onDownwardDrag?()
-        }
-    }
-
-    override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) {
-        super.touchesCancelled(touches, with: event)
-        dragStart = nil
-    }
-
-}
-
+/// A separate pan recognizes downward dismissal alongside the native
+/// text gestures, which can cancel raw touches during a slow drag.
 struct PlannerComposerField: UIViewRepresentable {
     @Binding var text: String
     let placeholder: String
@@ -85,7 +45,7 @@ struct PlannerComposerField: UIViewRepresentable {
     /// Whether a drag from `start` to `current` counts as a discrete
     /// downward dismiss (day-planner 25.3): dominantly downward past touch
     /// slop. Pure and unit-testable (the `shouldResignOnReturn` precedent);
-    /// the field subclass feeds it live touch coordinates.
+    /// the dismiss pan feeds it the `.ended` translation.
     static func isDownwardDismissDrag(from start: CGPoint, to current: CGPoint) -> Bool {
         let dy = current.y - start.y
         return dy > 24 && abs(dy) > abs(current.x - start.x)
@@ -100,7 +60,7 @@ struct PlannerComposerField: UIViewRepresentable {
     }
 
     func makeUIView(context: Context) -> UITextField {
-        let field = PlannerDismissField()
+        let field = UITextField()
         field.delegate = context.coordinator
         field.font = .preferredFont(forTextStyle: .body)
         field.adjustsFontForContentSizeCategory = true
@@ -123,15 +83,14 @@ struct PlannerComposerField: UIViewRepresentable {
             action: #selector(Coordinator.editingChanged(_:)),
             for: .editingChanged
         )
-        // Discrete swipe-down dismiss (day-planner 25.3): the field itself
-        // reports downward drags (no recognizer arbitration involved).
-        // VoiceOver stands the gesture down (single-finger swipes are VO
-        // navigation, never a dismiss gesture); the resign is genuine
-        // (delegate `didEnd` fires), so the end-echo gate latches it shut.
-        field.onDownwardDrag = { [weak field] in
-            guard !UIAccessibility.isVoiceOverRunning else { return }
-            field?.resignFirstResponder()
-        }
+        let dismissPan = UIPanGestureRecognizer(
+            target: context.coordinator,
+            action: #selector(Coordinator.handleDismissPan(_:))
+        )
+        dismissPan.maximumNumberOfTouches = 1
+        dismissPan.cancelsTouchesInView = false
+        dismissPan.delegate = context.coordinator
+        field.addGestureRecognizer(dismissPan)
         if focused.wrappedValue {
             // Not in a window yet: defer until the runloop mounts the view.
             DispatchQueue.main.async { [weak field] in
@@ -165,7 +124,24 @@ struct PlannerComposerField: UIViewRepresentable {
         }
     }
 
-    final class Coordinator: NSObject, UITextFieldDelegate {
+    /// Single-line geometry (issue #269 item 1): accept the finite
+    /// proposed width and return UIKit's intrinsic single-line height, so
+    /// the field never widens or heightens with a long draft — overflow
+    /// scrolls horizontally inside the field with the caret kept visible
+    /// by UIKit itself.
+    func sizeThatFits(
+        _ proposal: ProposedViewSize,
+        uiView: UITextField,
+        context: Context
+    ) -> CGSize? {
+        guard let width = proposal.width, width.isFinite else { return nil }
+        let measured = uiView.sizeThatFits(
+            CGSize(width: width, height: UIView.layoutFittingCompressedSize.height)
+        )
+        return CGSize(width: width, height: measured.height)
+    }
+
+    final class Coordinator: NSObject, UITextFieldDelegate, UIGestureRecognizerDelegate {
         private var parent: PlannerComposerField
         /// End-echo (day-planner 24.1): the last delegate-observed
         /// first-responder state — ground truth. A `FocusState` write is a
@@ -191,6 +167,28 @@ struct PlannerComposerField: UIViewRepresentable {
         @objc
         func editingChanged(_ field: UITextField) {
             parent.text = field.text ?? ""
+        }
+
+        /// Assess the whole drag on release so horizontal text gestures
+        /// stay native and reversing the drag does not dismiss.
+        @objc
+        func handleDismissPan(_ pan: UIPanGestureRecognizer) {
+            guard pan.state == .ended, let field = pan.view as? UITextField,
+                  field.isFirstResponder, field.markedTextRange == nil,
+                  !UIAccessibility.isVoiceOverRunning else { return }
+            let translation = pan.translation(in: field)
+            guard PlannerComposerField.isDownwardDismissDrag(from: .zero, to: translation) else { return }
+            field.resignFirstResponder()
+        }
+
+        /// Lets the dismiss pan coexist with the field's built-in text
+        /// gestures (caret, loupe, selection, horizontal scroll): neither
+        /// side swallows the other.
+        func gestureRecognizer(
+            _ gestureRecognizer: UIGestureRecognizer,
+            shouldRecognizeSimultaneouslyWith otherGestureRecognizer: UIGestureRecognizer
+        ) -> Bool {
+            true
         }
 
         /// Return dispatch (day-planner 18.3, sole dismiss path since

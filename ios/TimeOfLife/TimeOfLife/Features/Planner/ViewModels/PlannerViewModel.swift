@@ -52,6 +52,9 @@ final class PlannerViewModel: ObservableObject {
             if draft.isEmpty {
                 stagedChip = nil
             }
+            if composerError != nil, ActivityName.validate(draft) != .tooLong {
+                composerError = nil
+            }
         }
     }
     /// The chip-tapped Recent whose line and set are staged (day-planner
@@ -100,6 +103,10 @@ final class PlannerViewModel: ObservableObject {
     /// red error under the Delete control. A fresh sheet scope
     /// (`beginEdit`) and a successful save clear it.
     @Published private(set) var deleteBlockedMessage: String?
+    /// Inline feedback for an overlong draft, visible until corrected or cleared.
+    @Published private(set) var composerError: String?
+    /// Shortened by tests that verify expiration and re-arming.
+    var blockedErrorLifetime: Duration = .seconds(5)
     /// The category catalog backing row icons, keyed by id.
     @Published private(set) var categoryByID: [String: Category] = [:]
     /// Non-field recoverable error (persistence failures).
@@ -128,6 +135,8 @@ final class PlannerViewModel: ObservableObject {
     private var recents: [RecentEntry] = []
     private var todayString: String = PlannerCivilDate.today()
     private var inFlightLoad: Task<Void, Never>?
+    private var blockedStartDismissTask: Task<Void, Never>?
+    private var deleteBlockedDismissTask: Task<Void, Never>?
     private var needsReload = true
     /// The id of a just-created task the view should reveal (day-planner
     /// 25.2): set after the submit/create round-trip reloads, consumed by
@@ -256,9 +265,8 @@ final class PlannerViewModel: ObservableObject {
             recents = fetchedRecents
             timerActive = draft != nil
             linkedTaskID = draft?.plannerTaskID
-            // A blocked-Start error belongs to an active run (day-planner
-            // 19.1): when the run goes idle the error clears with it.
-            if !timerActive { blockedStartTaskID = nil }
+            // A blocked-Start error belongs to an active run.
+            if !timerActive { clearBlockedStartError() }
             categoryByID = Dictionary(uniqueKeysWithValues: fetchedCategories.map { ($0.id, $0) })
             availableCategories = fetchedCategories
             // A submit-then-load round-trip animates only the fresh row's
@@ -345,6 +353,37 @@ final class PlannerViewModel: ObservableObject {
     func rejectDisabledStart(for task: PlannerTask) {
         blockedStartTaskID = task.id
         playHaptic(.reject)
+        blockedStartDismissTask?.cancel()
+        blockedStartDismissTask = Task { [weak self, blockedErrorLifetime] in
+            try? await Task.sleep(for: blockedErrorLifetime)
+            guard !Task.isCancelled, let self else { return }
+            blockedStartDismissTask = nil
+            withAnimation { self.blockedStartTaskID = nil }
+        }
+    }
+
+    private func clearBlockedStartError() {
+        blockedStartDismissTask?.cancel()
+        blockedStartDismissTask = nil
+        if blockedStartTaskID != nil { blockedStartTaskID = nil }
+    }
+
+    private func showDeleteBlocked() {
+        deleteBlockedMessage = L10n.plannerDeleteRunning.text
+        playHaptic(.reject)
+        deleteBlockedDismissTask?.cancel()
+        deleteBlockedDismissTask = Task { [weak self, blockedErrorLifetime] in
+            try? await Task.sleep(for: blockedErrorLifetime)
+            guard !Task.isCancelled, let self else { return }
+            deleteBlockedDismissTask = nil
+            withAnimation { self.deleteBlockedMessage = nil }
+        }
+    }
+
+    private func clearDeleteBlockedError() {
+        deleteBlockedDismissTask?.cancel()
+        deleteBlockedDismissTask = nil
+        if deleteBlockedMessage != nil { deleteBlockedMessage = nil }
     }
 
     /// Ordered categories for a task row (day-planner 15.4): the task's
@@ -449,8 +488,11 @@ final class PlannerViewModel: ObservableObject {
     /// Return submits nothing (§30.2); text or a staged set typed while
     /// pending belongs to the next draft and survives the earlier success.
     func submit() async {
-        let trimmed = ActivityName.normalized(draft)
-        guard case .valid = ActivityName.validate(trimmed) else { return }
+        let validation = ActivityName.validate(draft)
+        guard case .valid(let trimmed) = validation else {
+            if validation == .tooLong { rejectOverlongDraft() }
+            return
+        }
         // Single-flight: set before the first await — sync to the next
         // suspension, so a concurrent submit cannot slip between check
         // and set.
@@ -537,7 +579,7 @@ final class PlannerViewModel: ObservableObject {
         guard task.completedOn == nil else { return }
         isCreatingTask = false
         errorMessage = nil
-        deleteBlockedMessage = nil
+        clearDeleteBlockedError()
         editingTask = task
         sheetName = task.name
         sheetCategoryIDs = task.categoryIDs
@@ -547,19 +589,30 @@ final class PlannerViewModel: ObservableObject {
     /// Create mode seeded from the composer: Name from the trimmed draft
     /// (blank when empty), Categories from the staged set (empty for plain
     /// typed input), Notes blank. Opening never submits; cancel preserves
-    /// the draft; a successful create consumes it.
+    /// the draft; a successful create consumes it. An overlong draft shows
+    /// the composer error before the sheet can open.
     func beginCreate() {
+        if ActivityName.validate(draft) == .tooLong {
+            rejectOverlongDraft()
+            return
+        }
         editingTask = nil
         errorMessage = nil
-        deleteBlockedMessage = nil
+        clearDeleteBlockedError()
         sheetName = ActivityName.normalized(draft)
         sheetCategoryIDs = stagedChip?.categoryIDs ?? []
         sheetNotes = ""
         isCreatingTask = true
     }
 
+    private func rejectOverlongDraft() {
+        composerError = String(format: L10n.plannerNameTooLong.text, locale: .current, ActivityName.maxLength)
+        playHaptic(.reject)
+    }
+
     /// Closes the editor sheet without writing (edit and create alike).
     func cancelEdit() {
+        clearDeleteBlockedError()
         editingTask = nil
         isCreatingTask = false
     }
@@ -636,7 +689,7 @@ final class PlannerViewModel: ObservableObject {
             }
             editingTask = nil
             errorMessage = nil
-            deleteBlockedMessage = nil
+            clearDeleteBlockedError()
             invalidate()
             await loadIfNeeded()
             return true
@@ -690,7 +743,7 @@ final class PlannerViewModel: ObservableObject {
             }
             isCreatingTask = false
             errorMessage = nil
-            deleteBlockedMessage = nil
+            clearDeleteBlockedError()
             // A successful create consumes the seeded draft (the clear also drops the staged set).
             draft = ""
             pendingInsertionID = id
@@ -728,8 +781,7 @@ final class PlannerViewModel: ObservableObject {
     func attemptDeleteEditingTask() async -> Bool {
         guard let editing = editingTask else { return false }
         guard !isEditingRunningTask else {
-            deleteBlockedMessage = L10n.plannerDeleteRunning.text
-            playHaptic(.reject)
+            showDeleteBlocked()
             return false
         }
         do {
@@ -740,8 +792,8 @@ final class PlannerViewModel: ObservableObject {
             // handled — `.failure` is a persistence error, never success.
             switch try await store.deletePlannerTaskUndoable(id: editing.id, refuseActive: true) {
             case .blocked:
-                deleteBlockedMessage = L10n.plannerDeleteRunning.text
-                playHaptic(.reject)
+                guard editingTask?.id == editing.id else { return false }
+                showDeleteBlocked()
                 return false
             case .failure:
                 errorMessage = L10n.errorLocalPersistence.text
@@ -751,7 +803,7 @@ final class PlannerViewModel: ObservableObject {
             }
             editingTask = nil
             errorMessage = nil
-            deleteBlockedMessage = nil
+            clearDeleteBlockedError()
             invalidate()
             await loadIfNeeded()
             return true
@@ -974,7 +1026,7 @@ final class PlannerViewModel: ObservableObject {
             )
             // A Start that fires clears any blocked-Start error from an
             // earlier run (day-planner 19.1): a live run owns the gate now.
-            if started { blockedStartTaskID = nil }
+            if started { clearBlockedStartError() }
             return started
         } catch {
             errorMessage = L10n.text(in: .default, code: "error.unknown")

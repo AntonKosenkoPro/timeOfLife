@@ -1,47 +1,71 @@
+import Combine
 import Testing
-import Foundation
 @testable import TimeOfLife
 
-/// Tap-request counters (fix-terminated-stop-saved-face Spike D + AI-review
-/// round 1): the shell observes both counters with `filter { $0 > 0 }`, which
-/// replays the CURRENT value on every shell (re)subscription while this stack
-/// outlives the shell at app scope — so sign-out must clear them, or the next
-/// shell mount re-fires the last tap and can stop a run the user never
-/// stopped. A fresh process starts at zero, so cold opens are unaffected.
-///
-/// Untested seam (mirroring the `SignInLifecycleTests` note on `beginSignIn`'s
-/// guards): these tests pin the counter API only — the actual wiring
-/// (`container.navigation.resetTapRequests()` inside `RootView.beginSignOut`)
-/// is view-layer teardown this repo leaves un-unit-tested. Deleting the
-/// `RootView` call leaves this suite green; the sign-out path is covered by
-/// device/manual smoke instead.
 @MainActor
-@Suite("AppNavigationStackTapRequests")
+@Suite("App navigation tap requests")
 struct AppNavigationStackTapRequestsTests {
-
-    @Test("counters start at zero and bump monotonically")
-    func countersBumpMonotonically() {
+    @Test("An initial Track link selects once and a warm link still works")
+    func trackLinkDoesNotReplay() {
         let navigation = AppNavigationStack()
-        #expect(navigation.trackRequestID == 0)
-        #expect(navigation.islandStopRequestID == 0)
+        let shell = AppShellViewModel()
+        @MainActor
+        func subscribe() -> AnyCancellable {
+            navigation.$trackRequestID.sink { id in
+                if navigation.claimTrackRequest(id) { shell.selectedTab = .track }
+            }
+        }
+
+        shell.selectedTab = .insights
+        let ordinaryLaunch = subscribe()
+        #expect(shell.selectedTab == .insights)
+        ordinaryLaunch.cancel()
 
         navigation.requestTrack()
-        navigation.requestTrack()
-        navigation.requestIslandStop()
+        let coldLink = subscribe()
+        #expect(shell.selectedTab == .track)
+        coldLink.cancel()
 
-        #expect(navigation.trackRequestID == 2)
-        #expect(navigation.islandStopRequestID == 1)
+        shell.selectedTab = .history
+        let remount = subscribe()
+        #expect(shell.selectedTab == .history)
+        navigation.requestTrack()
+        #expect(shell.selectedTab == .track)
+        withExtendedLifetime(remount) {}
     }
 
-    @Test("resetTapRequests clears both counters")
-    func resetClearsBothCounters() {
+    @Test("Stop links handle once and sign-out discards pending requests")
+    func stopLinkDoesNotReplay() {
         let navigation = AppNavigationStack()
+        var stops = 0
+        @MainActor
+        func subscribe() -> AnyCancellable {
+            navigation.$islandStopRequestID.sink { id in
+                if navigation.claimIslandStopRequest(id) { stops += 1 }
+            }
+        }
+
+        navigation.requestIslandStop()
+        let coldLink = subscribe()
+        #expect(stops == 1)
+        coldLink.cancel()
+
+        let remount = subscribe()
+        #expect(stops == 1)
+        navigation.requestIslandStop()
+        #expect(stops == 2)
+        remount.cancel()
+
         navigation.requestTrack()
         navigation.requestIslandStop()
-
         navigation.resetTapRequests()
-
         #expect(navigation.trackRequestID == 0)
         #expect(navigation.islandStopRequestID == 0)
+        #expect(!navigation.claimTrackRequest(navigation.trackRequestID))
+        let nextSession = subscribe()
+        #expect(stops == 2)
+        navigation.requestIslandStop()
+        #expect(stops == 3)
+        withExtendedLifetime(nextSession) {}
     }
 }

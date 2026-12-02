@@ -158,6 +158,7 @@ enum LocalizationSnapshot {
         "planner.emptyHint",
         "planner.inProgress",
         "planner.markDone",
+        "planner.nameTooLong",
         "planner.noMatch",
         "planner.progressLabel",
         "planner.reopen",
