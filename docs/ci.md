@@ -43,7 +43,7 @@ Toolchain pins (bump together with the local toolchain; version-skew failures ar
 
 | Tool | Pinned | Local (2026-10-12) |
 |---|---|---|
-| `xcodegen` | `2.46.0` (`XCODEGEN_PIN` in `ci_post_clone.sh`) + zip SHA256 `4d9e34b6…198680` (`XCODEGEN_ZIP_SHA256` in `ios.yml`) | 2.46.0 |
+| `xcodegen` | `2.49.0` (`XCODEGEN_PIN` in `ci_post_clone.sh`) + zip SHA256 `ae5598b3…55b65e` (`XCODEGEN_ZIP_SHA256` in `ios.yml`) | 2.49.0 |
 | `swiftlint` | `0.65.1` (`SWIFTLINT_PIN` in `ci_pre_xcodebuild.sh`) + pkg SHA256 `3fb02028…000e02d0` (`SWIFTLINT_PKG_SHA256` in `ios.yml`) | 0.65.1 |
 | Xcode (Cloud selection) | nearest 27.x | 27.0 (27A266a) |
 
