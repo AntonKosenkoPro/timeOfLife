@@ -173,6 +173,10 @@ struct PlannerTaskRow: View {
                                 }
                             }
                             .accessibilityIdentifier("PlannerBlockedStartError")
+                            // Fades out with the VM's animated auto-dismiss
+                            // (issue #269.2); the shake trigger above is
+                            // untouched.
+                            .transition(.opacity)
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)

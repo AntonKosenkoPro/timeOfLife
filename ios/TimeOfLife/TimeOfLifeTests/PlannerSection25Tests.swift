@@ -188,6 +188,14 @@ struct PlannerSection25Tests {
         #expect(!PlannerComposerField.isDownwardDismissDrag(from: .zero, to: CGPoint(x: 0, y: -100)))
         #expect(!PlannerComposerField.isDownwardDismissDrag(from: .zero, to: CGPoint(x: 100, y: 0)))
         #expect(!PlannerComposerField.isDownwardDismissDrag(from: .zero, to: CGPoint(x: 40, y: 30)))
+        // Boundary pins (issue #269.4 — the touch-fallback verdict feeds
+        // the same shared callback as the swipe recognizer): slop is strict
+        // (24pt is not past it) and dominance is strict (an exact diagonal
+        // never dismisses).
+        #expect(!PlannerComposerField.isDownwardDismissDrag(from: .zero, to: CGPoint(x: 0, y: 24)))
+        #expect(PlannerComposerField.isDownwardDismissDrag(from: .zero, to: CGPoint(x: 0, y: 25)))
+        #expect(!PlannerComposerField.isDownwardDismissDrag(from: .zero, to: CGPoint(x: 30, y: 30)))
+        #expect(PlannerComposerField.isDownwardDismissDrag(from: .zero, to: CGPoint(x: 24, y: 25)))
     }
 
     // MARK: - Refocus after genuine resign (25.1/25.3)

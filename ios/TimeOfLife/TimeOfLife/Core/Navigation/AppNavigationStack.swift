@@ -35,6 +35,26 @@ final class AppNavigationStack: ObservableObject {
         islandStopRequestID += 1
     }
 
+    /// Consumes the pending Live Activity tap (one-shot delivery): clears the
+    /// track counter AFTER the shell handled it, so a later shell
+    /// (re)subscription replay (Combine replays the current value to every
+    /// new subscriber) sees 0 and stays silent instead of yanking the user
+    /// back to Track. The next genuine tap bumps above 0 and delivers again.
+    /// Called synchronously in the shell's receive closure — consuming the
+    /// request, not awaiting its effect.
+    func consumeTrackRequest() {
+        trackRequestID = 0
+    }
+
+    /// Consumes the pending Island-Stop link (one-shot delivery): same replay
+    /// hazard as `consumeTrackRequest`, plus a stale replay recomputes
+    /// `requestTime` and defeats the `onlyIfStartedAtBefore` fence — it
+    /// could stop a fresh run the user never stopped. Consume synchronously
+    /// in the receive closure, before the async reload+stop work starts.
+    func consumeIslandStopRequest() {
+        islandStopRequestID = 0
+    }
+
     /// Clears both tap counters (AI-review round 1: a `filter { $0 > 0 }`
     /// observer replays the counter's CURRENT value on every shell
     /// (re)subscription, and the shell remounts on every sign-in while this

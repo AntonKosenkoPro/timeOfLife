@@ -282,6 +282,9 @@ struct PlannerTaskEditorSheet: View {
                     .font(.footnote)
                     .foregroundStyle(Theme.danger)
                     .multilineTextAlignment(.center)
+                    // Fades out with the VM's animated auto-dismiss (issue
+                    // #269.2); the cluster shake above is untouched.
+                    .transition(.opacity)
                     .accessibilityIdentifier("PlannerEditorDeleteError")
             }
         }

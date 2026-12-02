@@ -56,10 +56,10 @@ enum PlannerComposerMetrics {
 /// mirrored from the field delegate (ground truth), not the focus flag
 /// (which only issues focus requests). Return on an empty draft dismisses
 /// the keyboard. A downward swipe starting on the composer dismisses
-/// discretely through the field's own pan recognizer (day-planner 25.3:
-/// no finger-tracking claim — a fixed field has nothing to track against;
-/// the recognizer stands down under VoiceOver, where single-finger swipes
-/// navigate). The composer never unmounts and no layout jumps; the
+/// discretely through the field's own swipe recognizer (day-planner 25.3,
+/// issue #269.4: discrete — no finger-tracking claim — with the raw-touch
+/// observation as fallback; the recognizer stands down under VoiceOver,
+/// where single-finger swipes navigate). The composer never unmounts and no layout jumps; the
 /// representable keeps its stable identity inside the card, so
 /// first-responder survival is unchanged.
 struct PlannerComposerRow: View {
@@ -107,6 +107,15 @@ struct PlannerComposerRow: View {
                         onReturn: { Task { await vm.submit() } },
                         onEditingChanged: { editing = $0 }
                     )
+                    // Single-line lock (issue #269.1): the representable
+                    // keeps its intrinsic single-line height instead of
+                    // stretching to fill (the `fixedSize` precedent used by
+                    // every other text surface) — the capsule height then
+                    // depends only on font/Dynamic Type with the `FieldCard`
+                    // `minTapArea` floor, never on text length; long text
+                    // scrolls horizontally inside the field exactly like an
+                    // ordinary one-line entry.
+                    .fixedSize(horizontal: false, vertical: true)
                     .accessibilityAction(named: Text(L10n.plannerAdd.text)) {
                         Task { await vm.submit() }
                     }

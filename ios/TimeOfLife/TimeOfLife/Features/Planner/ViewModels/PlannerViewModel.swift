@@ -100,6 +100,11 @@ final class PlannerViewModel: ObservableObject {
     /// red error under the Delete control. A fresh sheet scope
     /// (`beginEdit`) and a successful save clear it.
     @Published private(set) var deleteBlockedMessage: String?
+    /// Auto-dismiss delay for the transient blocked errors (issue #269.2):
+    /// both the blocked-Start inline error and the running-delete error
+    /// clear ~5s after the tap with animation. Internal settable so tests
+    /// can shorten the wait instead of sleeping 5s.
+    var autoDismissDelayNanoseconds: UInt64 = 5_000_000_000
     /// The category catalog backing row icons, keyed by id.
     @Published private(set) var categoryByID: [String: Category] = [:]
     /// Non-field recoverable error (persistence failures).
@@ -128,6 +133,14 @@ final class PlannerViewModel: ObservableObject {
     private var recents: [RecentEntry] = []
     private var todayString: String = PlannerCivilDate.today()
     private var inFlightLoad: Task<Void, Never>?
+    /// Pending auto-dismiss for the blocked-Start inline error (issue
+    /// #269.2): cancelled and re-armed on every new reject, cancelled on
+    /// every early clear. The task captures `self` weakly so the 5s sleep
+    /// never extends the view model's lifetime.
+    private var blockedStartDismissTask: Task<Void, Never>?
+    /// Pending auto-dismiss for the running-delete error (issue #269.2):
+    /// same re-arm/cancel grammar as the blocked-Start one.
+    private var deleteBlockedDismissTask: Task<Void, Never>?
     private var needsReload = true
     /// The id of a just-created task the view should reveal (day-planner
     /// 25.2): set after the submit/create round-trip reloads, consumed by
@@ -257,8 +270,9 @@ final class PlannerViewModel: ObservableObject {
             timerActive = draft != nil
             linkedTaskID = draft?.plannerTaskID
             // A blocked-Start error belongs to an active run (day-planner
-            // 19.1): when the run goes idle the error clears with it.
-            if !timerActive { blockedStartTaskID = nil }
+            // 19.1): when the run goes idle the error clears with it —
+            // animated like the timed auto-dismiss (issue #269.2).
+            if !timerActive { clearBlockedStart(animated: true) }
             categoryByID = Dictionary(uniqueKeysWithValues: fetchedCategories.map { ($0.id, $0) })
             availableCategories = fetchedCategories
             // A submit-then-load round-trip animates only the fresh row's
@@ -345,6 +359,92 @@ final class PlannerViewModel: ObservableObject {
     func rejectDisabledStart(for task: PlannerTask) {
         blockedStartTaskID = task.id
         playHaptic(.reject)
+        // The error is transient (issue #269.2): it auto-clears ~5s after
+        // the tap with animation; a new reject re-arms the timer so the
+        // latest tap always gets its full 5s.
+        scheduleBlockedStartAutoDismiss(for: task.id)
+    }
+
+    // MARK: - Transient blocked-error auto-dismiss (issue #269.2)
+
+    /// Clears the blocked-Start error, cancelling its pending auto-dismiss.
+    /// Animated so the row's inline error fades out (the insertion is
+    /// already animated by the `withAnimation` publish in `load()`; the
+    /// timed clear animates here, at the source).
+    private func clearBlockedStart(animated: Bool) {
+        blockedStartDismissTask?.cancel()
+        blockedStartDismissTask = nil
+        guard blockedStartTaskID != nil else { return }
+        if animated {
+            withAnimation(.default) { blockedStartTaskID = nil }
+        } else {
+            blockedStartTaskID = nil
+        }
+    }
+
+    /// Arms the ~5s auto-dismiss for a fresh blocked-Start reject,
+    /// cancelling any pending one so the latest tap owns the timer. The
+    /// sleeper holds `self` weakly (no lifetime extension); the clear only
+    /// fires when the error still shows the same task, so a newer reject
+    /// for another row is never cut short.
+    private func scheduleBlockedStartAutoDismiss(for taskID: String) {
+        blockedStartDismissTask?.cancel()
+        let delay = autoDismissDelayNanoseconds
+        blockedStartDismissTask = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: delay)
+            guard !Task.isCancelled else { return }
+            self?.autoClearBlockedStart(expected: taskID)
+        }
+    }
+
+    /// The timer's clear path: still on the same error → fade it out.
+    /// A re-armed newer reject changed either the id or the timer, so a
+    /// stale firing is a no-op by construction.
+    private func autoClearBlockedStart(expected taskID: String) {
+        guard blockedStartTaskID == taskID else { return }
+        blockedStartDismissTask = nil
+        withAnimation(.default) { blockedStartTaskID = nil }
+    }
+
+    /// Clears the running-delete error, cancelling its pending
+    /// auto-dismiss. Animated so the sheet's error fades out.
+    private func clearDeleteBlocked(animated: Bool) {
+        deleteBlockedDismissTask?.cancel()
+        deleteBlockedDismissTask = nil
+        guard deleteBlockedMessage != nil else { return }
+        if animated {
+            withAnimation(.default) { deleteBlockedMessage = nil }
+        } else {
+            deleteBlockedMessage = nil
+        }
+    }
+
+    /// Records a running-delete reject (issue #269.2): the explicit red
+    /// error plus the reject haptic, with the ~5s animated auto-dismiss
+    /// armed (a new tap re-arms the timer).
+    private func showDeleteBlocked() {
+        deleteBlockedMessage = L10n.plannerDeleteRunning.text
+        playHaptic(.reject)
+        scheduleDeleteBlockedAutoDismiss()
+    }
+
+    /// Arms the ~5s auto-dismiss for the running-delete error (same
+    /// weak-self, latest-wins grammar as the blocked-Start one).
+    private func scheduleDeleteBlockedAutoDismiss() {
+        deleteBlockedDismissTask?.cancel()
+        let delay = autoDismissDelayNanoseconds
+        deleteBlockedDismissTask = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: delay)
+            guard !Task.isCancelled else { return }
+            self?.autoClearDeleteBlocked()
+        }
+    }
+
+    /// The timer's clear path for the running-delete error.
+    private func autoClearDeleteBlocked() {
+        guard deleteBlockedMessage != nil else { return }
+        deleteBlockedDismissTask = nil
+        withAnimation(.default) { deleteBlockedMessage = nil }
     }
 
     /// Ordered categories for a task row (day-planner 15.4): the task's
@@ -537,7 +637,7 @@ final class PlannerViewModel: ObservableObject {
         guard task.completedOn == nil else { return }
         isCreatingTask = false
         errorMessage = nil
-        deleteBlockedMessage = nil
+        clearDeleteBlocked(animated: false)
         editingTask = task
         sheetName = task.name
         sheetCategoryIDs = task.categoryIDs
@@ -551,7 +651,7 @@ final class PlannerViewModel: ObservableObject {
     func beginCreate() {
         editingTask = nil
         errorMessage = nil
-        deleteBlockedMessage = nil
+        clearDeleteBlocked(animated: false)
         sheetName = ActivityName.normalized(draft)
         sheetCategoryIDs = stagedChip?.categoryIDs ?? []
         sheetNotes = ""
@@ -636,7 +736,7 @@ final class PlannerViewModel: ObservableObject {
             }
             editingTask = nil
             errorMessage = nil
-            deleteBlockedMessage = nil
+            clearDeleteBlocked(animated: false)
             invalidate()
             await loadIfNeeded()
             return true
@@ -690,7 +790,7 @@ final class PlannerViewModel: ObservableObject {
             }
             isCreatingTask = false
             errorMessage = nil
-            deleteBlockedMessage = nil
+            clearDeleteBlocked(animated: false)
             // A successful create consumes the seeded draft (the clear also drops the staged set).
             draft = ""
             pendingInsertionID = id
@@ -728,8 +828,7 @@ final class PlannerViewModel: ObservableObject {
     func attemptDeleteEditingTask() async -> Bool {
         guard let editing = editingTask else { return false }
         guard !isEditingRunningTask else {
-            deleteBlockedMessage = L10n.plannerDeleteRunning.text
-            playHaptic(.reject)
+            showDeleteBlocked()
             return false
         }
         do {
@@ -740,8 +839,7 @@ final class PlannerViewModel: ObservableObject {
             // handled — `.failure` is a persistence error, never success.
             switch try await store.deletePlannerTaskUndoable(id: editing.id, refuseActive: true) {
             case .blocked:
-                deleteBlockedMessage = L10n.plannerDeleteRunning.text
-                playHaptic(.reject)
+                showDeleteBlocked()
                 return false
             case .failure:
                 errorMessage = L10n.errorLocalPersistence.text
@@ -751,7 +849,7 @@ final class PlannerViewModel: ObservableObject {
             }
             editingTask = nil
             errorMessage = nil
-            deleteBlockedMessage = nil
+            clearDeleteBlocked(animated: false)
             invalidate()
             await loadIfNeeded()
             return true
@@ -974,7 +1072,8 @@ final class PlannerViewModel: ObservableObject {
             )
             // A Start that fires clears any blocked-Start error from an
             // earlier run (day-planner 19.1): a live run owns the gate now.
-            if started { blockedStartTaskID = nil }
+            // Animated like the timed auto-dismiss (issue #269.2).
+            if started { clearBlockedStart(animated: true) }
             return started
         } catch {
             errorMessage = L10n.text(in: .default, code: "error.unknown")

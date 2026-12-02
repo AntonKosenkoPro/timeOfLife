@@ -16,15 +16,21 @@ import UIKit
 /// VoiceOver behavior, the chip fill path, and the
 /// invalid-submit-keeps-draft rule all match the SwiftUI field this
 /// replaces; focus intent still flows through the caller's `FocusState`.
-/// The composer's text field (day-planner 25.3): a plain `UITextField`
-/// that reports a discrete downward drag. Raw touch observation (not a
-/// gesture recognizer): ancestor SwiftUI drags never fire through the
-/// field's own touch handling, and recognizer arbitration drops
-/// XCUITest-synthesized drags — but every real or synthesized drag
-/// delivers `touchesBegan/Moved` here, so the swipe cannot be swallowed.
-/// Calling super first preserves caret placement and text selection; the
-/// callback fires at most once per touch, on the first pass that crosses
-/// the threshold (see `isDownwardDismissDrag`).
+/// The composer's text field (day-planner 25.3, issue #269.4): a plain
+/// single-line `UITextField` (single-line by class — it never wraps, so
+/// long text scrolls horizontally inside it) that reports a discrete
+/// downward swipe. The primary path is the `UISwipeGestureRecognizer`
+/// attached in `makeUIView`: the field's own text-interaction recognizers
+/// (loupe/selection) claim downward drags, so the raw-touch sequence ends
+/// in `touchesCancelled` instead of `touchesEnded` — flicks arrive as
+/// began-then-cancelled and a `touchesEnded`-only verdict never fires
+/// (the §25.3 Hold finding). The recognizer observes the same touches
+/// independently of that takeover, so real fingers and synthesized drags
+/// report alike. Raw touch observation stays as the fallback for clean
+/// began→ended sequences. Calling super first preserves caret placement
+/// and text selection; the touch fallback fires at most once per touch,
+/// on the first pass that crosses the threshold (see
+/// `isDownwardDismissDrag`).
 private final class PlannerDismissField: UITextField {
     /// Fired once per touch when a downward drag ends on the field.
     var onDownwardDrag: (() -> Void)?
@@ -39,12 +45,13 @@ private final class PlannerDismissField: UITextField {
     override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
         super.touchesEnded(touches, with: event)
         defer { dragStart = nil }
-        // Discrete swipe-down dismiss (day-planner 25.3): evaluated at
-        // touch-up from the recorded start — no gesture recognizer, so
-        // every real or synthesized touch sequence is judged the same
-        // way; taps (near-zero travel) and upward/level drags never
-        // dismiss. Calling super first preserves caret placement and
-        // text selection.
+        // Fallback swipe-down verdict (day-planner 25.3, issue #269.4):
+        // evaluated at touch-up from the recorded start for clean
+        // began→ended sequences only — when the loupe takes over, the
+        // sequence ends in `touchesCancelled` and this never runs (the
+        // swipe recognizer owns that path). Taps (near-zero travel) and
+        // upward/level drags never dismiss. Calling super first preserves
+        // caret placement and text selection.
         guard let start = dragStart, let end = touches.first?.location(in: self) else { return }
         if PlannerComposerField.isDownwardDismissDrag(from: start, to: end) {
             onDownwardDrag?()
@@ -85,7 +92,9 @@ struct PlannerComposerField: UIViewRepresentable {
     /// Whether a drag from `start` to `current` counts as a discrete
     /// downward dismiss (day-planner 25.3): dominantly downward past touch
     /// slop. Pure and unit-testable (the `shouldResignOnReturn` precedent);
-    /// the field subclass feeds it live touch coordinates.
+    /// the touch-fallback path feeds it live touch coordinates (the swipe
+    /// recognizer carries UIKit's own direction gate and funnels straight
+    /// to the shared dismiss callback).
     static func isDownwardDismissDrag(from start: CGPoint, to current: CGPoint) -> Bool {
         let dy = current.y - start.y
         return dy > 24 && abs(dy) > abs(current.x - start.x)
@@ -123,10 +132,29 @@ struct PlannerComposerField: UIViewRepresentable {
             action: #selector(Coordinator.editingChanged(_:)),
             for: .editingChanged
         )
-        // Discrete swipe-down dismiss (day-planner 25.3): the field itself
-        // reports downward drags (no recognizer arbitration involved).
-        // VoiceOver stands the gesture down (single-finger swipes are VO
-        // navigation, never a dismiss gesture); the resign is genuine
+        // Discrete swipe-down dismiss (day-planner 25.3, issue #269.4):
+        // the field owns a down-swipe recognizer alongside the raw-touch
+        // fallback above. It is discrete (no finger-tracking claim — a
+        // fixed field has nothing to track against) and never fires for
+        // taps, typing, or horizontal selection drags, so caret placement
+        // and text selection are untouched (`cancelsTouchesInView` stays
+        // off — touch delivery to the field continues regardless). The
+        // recognizer stands down under VoiceOver (single-finger swipes are
+        // VO navigation, never a dismiss gesture); the resign is genuine
+        // (delegate `didEnd` fires), so the end-echo gate latches it shut.
+        // The target is the coordinator (never the field — a recognizer
+        // retains its target, so targeting the field would cycle).
+        let swipe = UISwipeGestureRecognizer(
+            target: context.coordinator,
+            action: #selector(Coordinator.handleSwipeDown(_:))
+        )
+        swipe.direction = .down
+        swipe.cancelsTouchesInView = false
+        field.addGestureRecognizer(swipe)
+        // The shared dismiss callback (touch fallback above and the swipe
+        // recognizer both funnel here — a double report resigns twice and
+        // the second is a no-op past first responder, so no once-guard is
+        // needed). VoiceOver stands the gesture down; the resign is genuine
         // (delegate `didEnd` fires), so the end-echo gate latches it shut.
         field.onDownwardDrag = { [weak field] in
             guard !UIAccessibility.isVoiceOverRunning else { return }
@@ -191,6 +219,23 @@ struct PlannerComposerField: UIViewRepresentable {
         @objc
         func editingChanged(_ field: UITextField) {
             parent.text = field.text ?? ""
+        }
+
+        /// Discrete swipe-down dismiss (day-planner 25.3, issue #269.4):
+        /// the recognizer's verdict — direction-gated by UIKit, so taps,
+        /// typing, and horizontal selection drags never reach here. Stands
+        /// down under VoiceOver (single-finger swipes navigate there) and
+        /// preserves caret/selection (the recognizer never claims touches —
+        /// `cancelsTouchesInView` is off — so the field keeps its full touch
+        /// stream; only first-responder status changes). The resign is
+        /// genuine, so the end-echo gate latches it shut exactly like the
+        /// empty-Return and touch-fallback paths.
+        @objc
+        func handleSwipeDown(_ recognizer: UISwipeGestureRecognizer) {
+            guard recognizer.state == .recognized,
+                  let field = recognizer.view as? UITextField,
+                  !UIAccessibility.isVoiceOverRunning else { return }
+            field.resignFirstResponder()
         }
 
         /// Return dispatch (day-planner 18.3, sole dismiss path since

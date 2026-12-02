@@ -159,7 +159,12 @@ struct AppShellView: View {
         // replays its current value on subscribe — `dropFirst` would drop
         // that replay and lose the tap. Filtering out only the resting 0
         // keeps normal launches quiet while cold opens still fire.
+        // One-shot delivery: the request is consumed synchronously below, so
+        // a later re-subscription replays 0 and never re-fires the stale tap
+        // (cold-start yank: the user leaves Track, the shell re-subscribes
+        // in the first-sync / preload window, the stale counter yanks back).
         .onReceive(navigation.$trackRequestID.filter { $0 > 0 }) { _ in
+            navigation.consumeTrackRequest()
             vm.selectedTab = .track
         }
         // Island-Stop link (fix-terminated-stop-saved-face Spike D): the
@@ -176,7 +181,12 @@ struct AppShellView: View {
         // (preserve-running-notes-on-live-stop): a stale duplicate link
         // landing after a replacement run started must not stop the new run
         // while the prior resolution is pending.
+        // One-shot delivery (same replay hazard as the track observer): the
+        // request is consumed synchronously so a later re-subscription
+        // replays 0 — a stale replay would otherwise recompute `requestTime`
+        // and defeat the fence below, stopping a fresh run.
         .onReceive(navigation.$islandStopRequestID.filter { $0 > 0 }) { _ in
+            navigation.consumeIslandStopRequest()
             vm.selectedTab = .track
             Task {
                 let requestTime = Date()

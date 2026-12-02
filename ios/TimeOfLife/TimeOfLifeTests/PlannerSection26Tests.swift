@@ -42,7 +42,50 @@ struct PlannerSection26Tests {
         #expect(row.contains("minWidth: Theme.minTapArea"), "the 44pt target survives (§27)")
         #expect(row.contains("minHeight: Theme.minTapArea"), "the 44pt target survives (§27)")
         #expect(!row.contains("createVisualDiameter"), "the fixed compact visual is gone (§27)")
-        #expect(!row.contains(".font(.title3)"), "the oversized glyph is gone (§26.1)")
+        #expect(row.contains(".font(.title3.weight(.semibold))"), "the compose glyph is the §27 title3 semibold in the height-matched disc")
+    }
+
+    @Test("the composer field keeps its single-line height (issue #269.1)")
+    func composerFieldKeepsSingleLine() throws {
+        // SwiftUI layout is not unit-testable — this pins the structural
+        // consumption (the `fieldCapsule` precedent): the representable
+        // keeps its intrinsic single-line height instead of stretching to
+        // fill, so the capsule height depends only on font/Dynamic Type
+        // (with the `FieldCard` floor), never on text length. The Hold
+        // cluster probes prove the pixels.
+        let row = try featureSource(named: "PlannerComposerRow.swift")
+        #expect(
+            row.contains(".fixedSize(horizontal: false, vertical: true)"),
+            "the composer field keeps its ideal vertical size — long text scrolls inside instead of growing the capsule"
+        )
+        let field = try featureSource(named: "PlannerComposerField.swift")
+        #expect(
+            field.contains("setContentHuggingPriority(.required, for: .vertical)"),
+            "the UIKit-side vertical hugging pin stays (stretch to fill swallowed taps below the composer)"
+        )
+        #expect(
+            field.contains("setContentCompressionResistancePriority(.required, for: .vertical)"),
+            "the UIKit-side vertical compression pin stays"
+        )
+    }
+
+    @Test("the composer field owns a discrete down-swipe dismiss (issue #269.4)")
+    func composerSwipeDismissWiring() throws {
+        // The raw-touch fallback alone never fires (the loupe claims the
+        // touch, ending the sequence in `touchesCancelled`), so the field
+        // must own a real recognizer — pinned structurally here, proven
+        // end to end by the `testComposerSwipeDownDismisses` Hold probe.
+        let field = try featureSource(named: "PlannerComposerField.swift")
+        #expect(field.contains("UISwipeGestureRecognizer"), "the field owns a swipe recognizer, not touches alone")
+        #expect(field.contains("direction = .down"), "the recognizer gates on the downward direction")
+        #expect(
+            field.contains("cancelsTouchesInView = false"),
+            "the recognizer never claims touches — caret placement and selection survive"
+        )
+        #expect(
+            field.contains("handleSwipeDown"),
+            "the recognizer funnels into the discrete dismiss handler"
+        )
     }
 
     // MARK: - Helpers
