@@ -50,7 +50,13 @@ final class PlannerBlockedStartHoldTests: XCTestCase {
         delete.tap()
 
         let error = app.staticTexts["PlannerEditorDeleteError"]
-        XCTAssertTrue(error.exists)
+        // Bounded mount wait (not an immediate `exists`): the delete tap
+        // returns before the async delete round-trip + SwiftUI insert
+        // mount the error, so an immediate read races the mount green.
+        XCTAssertTrue(
+            error.waitForExistence(timeout: HoldHarnessFlow.elementTimeout),
+            "running delete error never mounted"
+        )
         XCTAssertTrue(error.waitForNonExistence(timeout: 6), "running delete error lingered")
         XCTAssertTrue(delete.exists, "running delete closed the editor")
     }

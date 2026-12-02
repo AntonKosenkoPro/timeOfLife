@@ -22,7 +22,15 @@ struct PlannerComposerNameLimitTests {
         await vm.submit()
         #expect(vm.snapshot.tasks.isEmpty, "overlong must not append")
         #expect(vm.draft.count == ActivityName.maxLength + 1, "draft kept")
-        #expect(vm.composerError == String(format: L10n.plannerNameTooLong.text, locale: .current, ActivityName.maxLength))
+        // Pinned through the explicit `en` bundle (the §19 `enString`
+        // precedent): building the expectation from `L10n` in the
+        // test-runner locale is identical-by-construction with the
+        // production formatting, so a copy regression would stay green.
+        #expect(vm.composerError == String(
+            format: try enString(for: "planner.nameTooLong"),
+            locale: Locale(identifier: "en"),
+            ActivityName.maxLength
+        ))
         #expect(recorded.events == [.reject])
         #expect(vm.scrollToTaskID == nil, "no reveal for an invalid submit")
     }
@@ -158,6 +166,18 @@ struct PlannerComposerNameLimitTests {
         URL(fileURLWithPath: NSTemporaryDirectory())
             .appendingPathComponent(UUID().uuidString)
             .appendingPathComponent(LocalStore.databaseFileName(userID: "planner-namelimit"))
+    }
+
+    /// Resolves a key through the explicit `en` bundle (the §19
+    /// `enString` precedent): exact-copy assertions that hold in any
+    /// test-runner locale.
+    private func enString(for key: String) throws -> String {
+        let path = try #require(
+            Bundle.main.path(forResource: "en", ofType: "lproj"),
+            "en.lproj missing in main bundle"
+        )
+        let bundle = try #require(Bundle(path: path))
+        return NSLocalizedString(key, bundle: bundle, comment: "")
     }
 
 }

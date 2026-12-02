@@ -182,6 +182,11 @@ struct PlannerSection19Tests {
         #expect(vm.deleteBlockedMessage != nil)
         vm.cancelEdit()
         #expect(vm.deleteBlockedMessage == nil)
+        // Past the cancelled timer's deadline: a cancel that cleared the
+        // message without cancelling the pending dismiss would still pass
+        // the immediate read above, so re-assert after the sleep.
+        try await Task.sleep(for: .milliseconds(300))
+        #expect(vm.deleteBlockedMessage == nil, "stale delete-blocked timer fired after cancel")
     }
 
     // MARK: - 19.3 Delete parity

@@ -62,10 +62,20 @@ struct AppNavigationStackTapRequestsTests {
         #expect(navigation.trackRequestID == 0)
         #expect(navigation.islandStopRequestID == 0)
         #expect(!navigation.claimTrackRequest(navigation.trackRequestID))
+        // The pre-reset Track request was fresh and unclaimed: a new
+        // Track subscriber after the reset must not observe it (the
+        // counter read above is 0 either way, so only a subscriber
+        // proves the discard).
+        var trackDeliveries = 0
+        let nextTrackSession = navigation.$trackRequestID.sink { id in
+            if navigation.claimTrackRequest(id) { trackDeliveries += 1 }
+        }
+        #expect(trackDeliveries == 0)
         let nextSession = subscribe()
         #expect(stops == 2)
         navigation.requestIslandStop()
         #expect(stops == 3)
         withExtendedLifetime(nextSession) {}
+        withExtendedLifetime(nextTrackSession) {}
     }
 }

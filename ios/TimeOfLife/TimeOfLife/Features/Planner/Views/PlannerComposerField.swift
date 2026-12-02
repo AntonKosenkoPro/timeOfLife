@@ -143,6 +143,43 @@ struct PlannerComposerField: UIViewRepresentable {
 
     final class Coordinator: NSObject, UITextFieldDelegate, UIGestureRecognizerDelegate {
         private var parent: PlannerComposerField
+        /// Selection snapshot at dismiss-pan begin (document-relative
+        /// integer offsets of `selectedTextRange`, nil when the field
+        /// exposes no range): a downward drag that moves the selection —
+        /// the long-press-for-loupe/word-select then drag-to-extend text
+        /// selection gesture — is not a dismiss pull. The pan exists for
+        /// deliberate quick downward pulls; text-selection drags report
+        /// the same downward translation through the simultaneous
+        /// recognizer, so without this the keyboard drops out from under
+        /// a selection (day-planner follow-up). Cleared on every terminal
+        /// pan state; a pan that never begins leaves no stale snapshot.
+        private var dismissPanSelection: (Int, Int)?
+
+        /// Document-relative integer offsets of the field's selected range
+        /// (the `UITextRange` pair itself is not `Equatable`).
+        private static func selectionOffsets(in field: UITextField) -> (Int, Int)? {
+            guard let range = field.selectedTextRange else { return nil }
+            return (
+                field.offset(from: field.beginningOfDocument, to: range.start),
+                field.offset(from: field.beginningOfDocument, to: range.end)
+            )
+        }
+
+        /// Whether two selection snapshots match (explicit element-wise
+        /// compare — tuple `==` does not generalize to the optional
+        /// snapshot pair). Internal like `isDownwardDismissDrag` so the
+        /// ignore verdict is unit-testable without a keyboard.
+        static func selectionMatches(_ lhs: (Int, Int)?, _ rhs: (Int, Int)?) -> Bool {
+            switch (lhs, rhs) {
+            case let (left?, right?):
+                return left.0 == right.0 && left.1 == right.1
+            case (nil, nil):
+                return true
+            default:
+                return false
+            }
+        }
+
         /// End-echo (day-planner 24.1): the last delegate-observed
         /// first-responder state — ground truth. A `FocusState` write is a
         /// focus-engine request, not a synchronous store set: the §22
@@ -170,15 +207,29 @@ struct PlannerComposerField: UIViewRepresentable {
         }
 
         /// Assess the whole drag on release so horizontal text gestures
-        /// stay native and reversing the drag does not dismiss.
+        /// stay native and reversing the drag does not dismiss. A drag
+        /// that moved the selection since pan begin (the selection
+        /// gesture above) is ignored — even when its overall translation
+        /// is dominantly downward.
         @objc
         func handleDismissPan(_ pan: UIPanGestureRecognizer) {
-            guard pan.state == .ended, let field = pan.view as? UITextField,
-                  field.isFirstResponder, field.markedTextRange == nil,
-                  !UIAccessibility.isVoiceOverRunning else { return }
-            let translation = pan.translation(in: field)
-            guard PlannerComposerField.isDownwardDismissDrag(from: .zero, to: translation) else { return }
-            field.resignFirstResponder()
+            guard let field = pan.view as? UITextField else { return }
+            switch pan.state {
+            case .began:
+                dismissPanSelection = Self.selectionOffsets(in: field)
+            case .cancelled, .failed:
+                dismissPanSelection = nil
+            case .ended:
+                defer { dismissPanSelection = nil }
+                guard field.isFirstResponder, field.markedTextRange == nil,
+                      !UIAccessibility.isVoiceOverRunning else { return }
+                if !Self.selectionMatches(dismissPanSelection, Self.selectionOffsets(in: field)) { return }
+                let translation = pan.translation(in: field)
+                guard PlannerComposerField.isDownwardDismissDrag(from: .zero, to: translation) else { return }
+                field.resignFirstResponder()
+            default:
+                break
+            }
         }
 
         /// Lets the dismiss pan coexist with the field's built-in text
