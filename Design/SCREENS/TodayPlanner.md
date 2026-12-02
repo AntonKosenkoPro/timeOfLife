@@ -123,9 +123,12 @@ Top-to-bottom order:
    adaptive glyph near the capsule trailing cap, accessible hit target,
    `accessibilityIdentifier`: `PlannerComposerClear`) empties the draft
    without dismissing the keyboard or losing focus. A downward swipe starting on the composer
-   dismisses discretely (no finger-tracking; stands down under
-   VoiceOver); Return on an empty draft dismisses too.
-   `accessibilityIdentifier`s: `PlannerComposerField`.
+   dismisses discretely (translation-gated pan — slow and fast drags alike,
+   no finger-tracking; stands down under VoiceOver, active selection, or
+   IME composition); Return on an empty draft dismisses too.
+   `accessibilityIdentifier`s: `PlannerComposerField` (a `UITextView`
+   locked to one laid-out line — iMessage parity: native bounce, loupe,
+   and caret behavior with horizontal scrolling instead of growth).
    Return submits without ever resigning first responder (no
    dismiss/reopen cycle of any duration); the composer never unmounts, so
    submitting never moves it and the keyboard stays open across repeated

@@ -67,24 +67,34 @@ struct PlannerSection26Tests {
             field.contains("setContentCompressionResistancePriority(.required, for: .vertical)"),
             "the UIKit-side vertical compression pin stays"
         )
+        #expect(
+            field.contains("maximumNumberOfLines = 1"),
+            "the text container locks a single laid-out line — long text scrolls instead of growing the capsule"
+        )
     }
 
-    @Test("the composer field owns a discrete down-swipe dismiss (issue #269.4)")
+    @Test("the composer field owns a discrete down-pan dismiss (issue #269.4)")
     func composerSwipeDismissWiring() throws {
         // The raw-touch fallback alone never fires (the loupe claims the
-        // touch, ending the sequence in `touchesCancelled`), so the field
-        // must own a real recognizer — pinned structurally here, proven
-        // end to end by the `testComposerSwipeDownDismisses` Hold probe.
+        // touch, ending the sequence in `touchesCancelled`), and a
+        // velocity-gated swipe only fires on fast flicks (the 1-in-5
+        // finding) — so the field must own a translation-gated pan
+        // recognizer, proven end to end by the Hold probes. Pinned
+        // structurally here.
         let field = try featureSource(named: "PlannerComposerField.swift")
-        #expect(field.contains("UISwipeGestureRecognizer"), "the field owns a swipe recognizer, not touches alone")
-        #expect(field.contains("direction = .down"), "the recognizer gates on the downward direction")
+        #expect(field.contains("UIPanGestureRecognizer"), "the field owns a pan recognizer, not touches or a swipe alone")
+        #expect(field.contains("maximumNumberOfTouches = 1"), "the pan tracks a single finger")
         #expect(
             field.contains("cancelsTouchesInView = false"),
             "the recognizer never claims touches — caret placement and selection survive"
         )
         #expect(
-            field.contains("handleSwipeDown"),
+            field.contains("handlePan"),
             "the recognizer funnels into the discrete dismiss handler"
+        )
+        #expect(
+            field.contains("shouldRecognizeSimultaneouslyWith"),
+            "the pan coexists with the text system's own recognizers"
         )
     }
 

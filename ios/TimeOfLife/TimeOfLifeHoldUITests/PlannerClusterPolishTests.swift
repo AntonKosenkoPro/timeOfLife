@@ -216,7 +216,7 @@ final class PlannerClusterPolishTests: XCTestCase {
             throw HoldHarnessError.blocker("PlannerProgressControl missing on Track; cannot open Today")
         }
         progress.tap()
-        let composer = app.textFields["PlannerComposerField"]
+        let composer = app.textViews["PlannerComposerField"]
         guard composer.waitForExistence(timeout: HoldHarnessFlow.elementTimeout) else {
             throw HoldHarnessError.blocker("PlannerComposerField missing on Today")
         }

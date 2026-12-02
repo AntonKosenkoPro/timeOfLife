@@ -125,7 +125,7 @@ final class PlannerKeyboardDismissTests: XCTestCase {
         Thread.sleep(forTimeInterval: settleSeconds)
         list.swipeDown()
         Thread.sleep(forTimeInterval: settleSeconds)
-        let composer = app.textFields["PlannerComposerField"]
+        let composer = app.textViews["PlannerComposerField"]
         composer.tap()
         guard app.keyboards.element.waitForExistence(timeout: HoldHarnessFlow.elementTimeout) else {
             throw HoldHarnessError.blocker("software keyboard never re-appeared before the pull")
@@ -276,7 +276,7 @@ final class PlannerKeyboardDismissTests: XCTestCase {
             throw HoldHarnessError.blocker("PlannerProgressControl missing on Track; cannot open Today")
         }
         progress.tap()
-        let composer = app.textFields["PlannerComposerField"]
+        let composer = app.textViews["PlannerComposerField"]
         guard composer.waitForExistence(timeout: HoldHarnessFlow.elementTimeout) else {
             throw HoldHarnessError.blocker("PlannerComposerField missing on Today")
         }

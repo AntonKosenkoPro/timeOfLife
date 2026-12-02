@@ -189,7 +189,7 @@ struct PlannerSection25Tests {
         #expect(!PlannerComposerField.isDownwardDismissDrag(from: .zero, to: CGPoint(x: 100, y: 0)))
         #expect(!PlannerComposerField.isDownwardDismissDrag(from: .zero, to: CGPoint(x: 40, y: 30)))
         // Boundary pins (issue #269.4 — the touch-fallback verdict feeds
-        // the same shared callback as the swipe recognizer): slop is strict
+        // the same shared callback as the pan recognizer): slop is strict
         // (24pt is not past it) and dominance is strict (an exact diagonal
         // never dismisses).
         #expect(!PlannerComposerField.isDownwardDismissDrag(from: .zero, to: CGPoint(x: 0, y: 24)))
@@ -210,12 +210,16 @@ struct PlannerSection25Tests {
         let echo = EchoRecorder()
         let center = NotificationCenter.default
         let tokens = [
-            center.addObserver(forName: UITextField.textDidBeginEditingNotification, object: ctx.field, queue: nil) { _ in echo.append(true) },
-            center.addObserver(forName: UITextField.textDidEndEditingNotification, object: ctx.field, queue: nil) { _ in echo.append(false) },
+            center.addObserver(forName: UITextView.textDidBeginEditingNotification, object: ctx.field, queue: nil) { _ in echo.append(true) },
+            center.addObserver(forName: UITextView.textDidEndEditingNotification, object: ctx.field, queue: nil) { _ in echo.append(false) },
         ]
         defer { tokens.forEach { NotificationCenter.default.removeObserver($0) } }
         // Real empty-Return dispatch: explicit resign, no submit.
-        let verdict = ctx.field.delegate?.textFieldShouldReturn?(ctx.field) ?? true
+        let verdict = ctx.field.delegate?.textView?(
+            ctx.field,
+            shouldChangeTextIn: NSRange(location: ctx.field.text.count, length: 0),
+            replacementText: "\n"
+        ) ?? true
         #expect(verdict == false, "empty-draft Return resigns explicitly (handled, no default)")
         _ = ctx.field.resignFirstResponder()
         try? await Task.sleep(nanoseconds: 200_000_000)
@@ -281,7 +285,7 @@ struct PlannerSection25Tests {
         host.view.layoutIfNeeded()
         let field = try #require(
             await composerField(in: host.view),
-            "composer UITextField never materialized"
+            "composer UITextView never materialized"
         )
         try? await Task.sleep(nanoseconds: 300_000_000)
         #expect(field.becomeFirstResponder())
@@ -312,10 +316,10 @@ struct PlannerSection25Tests {
         }
     }
 
-    /// Polls the hosted hierarchy for the composer `UITextField` (day-planner
+    /// Polls the hosted hierarchy for the composer `UITextView` (day-planner
     /// 7.1 probe precedent): SwiftUI materializes it asynchronously after
     /// the window goes key.
-    private func composerField(in root: UIView) async -> UITextField? {
+    private func composerField(in root: UIView) async -> UITextView? {
         let deadline = Date().addingTimeInterval(5)
         while Date() < deadline {
             if let found = findComposerField(in: root) { return found }
@@ -326,10 +330,10 @@ struct PlannerSection25Tests {
         return nil
     }
 
-    private func findComposerField(in view: UIView) -> UITextField? {
-        if let field = view as? UITextField,
-           field.accessibilityIdentifier == "PlannerComposerField" {
-            return field
+    private func findComposerField(in view: UIView) -> UITextView? {
+        if let view = view as? UITextView,
+           view.accessibilityIdentifier == "PlannerComposerField" {
+            return view
         }
         for subview in view.subviews {
             if let found = findComposerField(in: subview) { return found }
@@ -341,7 +345,7 @@ struct PlannerSection25Tests {
 /// Hosted composer keeping its window alive for the test's duration.
 private struct HostedPlanner {
     var vm: PlannerViewModel
-    var field: UITextField
+    var field: UITextView
     var window: UIWindow
     var host: UIViewController
 }

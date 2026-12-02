@@ -52,7 +52,7 @@ final class PlannerNotesHoldTests: XCTestCase {
             throw HoldHarnessError.blocker("PlannerProgressControl missing on Track; cannot open Today")
         }
         progress.tap()
-        guard app.textFields["PlannerComposerField"].waitForExistence(timeout: HoldHarnessFlow.elementTimeout) else {
+        guard app.textViews["PlannerComposerField"].waitForExistence(timeout: HoldHarnessFlow.elementTimeout) else {
             throw HoldHarnessError.blocker("PlannerComposerField missing on Today")
         }
     }

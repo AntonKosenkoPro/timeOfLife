@@ -120,21 +120,26 @@ struct PlannerSection18Tests {
     @Test("Return on an empty draft resigns the field itself")
     func emptyReturnDispatchResignsExplicitly() async throws {
         let ctx = try await makeHostedPlanner()
-        // Empty draft: the field resigns ITSELF at dispatch and reports
-        // handled (day-planner 24.1) — UITextField performs NO default
-        // resign on Return, so a `true` verdict alone leaves the keyboard
+        // Empty draft: the view resigns ITSELF at dispatch and reports
+        // handled (day-planner 24.1) — answering the Return newline with
+        // `false` performs NO default resign, so a `true` verdict alone
+        // leaves the keyboard
         // up (the Hold dismiss probe caught this on sim + device; hosted
         // tests masked it by resigning manually after the verdict). The
         // confirmation below observes the dispatch-driven end-editing with
         // no manual resign in between.
         await confirmation("empty Return dismisses the keyboard", expectedCount: 1) { confirm in
             let token = NotificationCenter.default.addObserver(
-                forName: UITextField.textDidEndEditingNotification,
+                forName: UITextView.textDidEndEditingNotification,
                 object: ctx.field,
                 queue: nil
             ) { _ in confirm() }
             defer { NotificationCenter.default.removeObserver(token) }
-            let verdict = ctx.field.delegate?.textFieldShouldReturn?(ctx.field) ?? true
+            let verdict = ctx.field.delegate?.textView?(
+                ctx.field,
+                shouldChangeTextIn: NSRange(location: ctx.field.text.count, length: 0),
+                replacementText: "\n"
+            ) ?? true
             #expect(verdict == false, "empty-draft Return is handled (explicit resign), not defaulted")
         }
     }
@@ -144,10 +149,10 @@ struct PlannerSection18Tests {
     @Test("empty Return clears the focus intent at dispatch")
     func emptyReturnClearsFocusIntent() throws {
         // Structural pin (day-planner 22.1): the resign branch of
-        // `textFieldShouldReturn` must clear the `FocusState` intent
+        // `textView(_:shouldChangeTextIn:)` must clear the `FocusState` intent
         // synchronously at dispatch. The become-only recovery in
         // `updateUIView` re-asserts first responder while the intent reads
-        // true — and `textFieldDidEndEditing` deliberately leaves it
+        // true — and `textViewDidEndEditing` deliberately leaves it
         // untouched (no end-echo) — so without this disarm the
         // resign-triggered update storm (editing mirror, keyboardWillHide,
         // chips unmount) can re-grab focus before SwiftUI reconciles the
@@ -166,17 +171,21 @@ struct PlannerSection18Tests {
     func emptyReturnStaysResignedAcrossUpdates() async throws {
         let ctx = try await makeHostedPlanner()
         #expect(ctx.field.isFirstResponder, "composer must hold focus")
-        // Real dispatch (same selector the keyboard invokes): the field
-        // resigns ITSELF and reports handled (day-planner 24.1 — there is
-        // no UIKit default resign to allow). The manual resign below is a
-        // no-op documenting the old shape.
-        let verdict = ctx.field.delegate?.textFieldShouldReturn?(ctx.field) ?? true
+        // Real dispatch (the Return newline, answered by the real
+        // delegate): the view resigns ITSELF and reports handled
+        // (day-planner 24.1 — there is no UIKit default resign to allow).
+        // The manual resign below is a no-op documenting the old shape.
+        let verdict = ctx.field.delegate?.textView?(
+            ctx.field,
+            shouldChangeTextIn: NSRange(location: ctx.field.text.count, length: 0),
+            replacementText: "\n"
+        ) ?? true
         #expect(verdict == false, "empty-draft Return resigns explicitly (handled, no default)")
         _ = ctx.field.resignFirstResponder()
         try? await Task.sleep(nanoseconds: 300_000_000)
         #expect(!ctx.field.isFirstResponder, "empty Return must resign")
         // Device sequence (day-planner 24.1 root cause, proven by the
-        // Hold dismiss probe): UITextField performs no default resign, so
+        // Hold dismiss probe): the view performs no default resign, so
         // without the explicit resign the keyboard never starts dismissing;
         // without the end-echo gate the resign-triggered update storm
         // (editing mirror, keyboardWillHide, chips unmount) can re-grab
@@ -315,7 +324,7 @@ struct PlannerSection18Tests {
         host.view.layoutIfNeeded()
         let field = try #require(
             await composerField(in: host.view),
-            "composer UITextField never materialized"
+            "composer UITextView never materialized"
         )
         try? await Task.sleep(nanoseconds: 300_000_000)
         #expect(field.becomeFirstResponder())
@@ -325,10 +334,10 @@ struct PlannerSection18Tests {
         return HostedPlanner(vm: vm, field: field, window: window, host: host)
     }
 
-    /// Polls the hosted hierarchy for the composer `UITextField` (day-planner
+    /// Polls the hosted hierarchy for the composer `UITextView` (day-planner
     /// 7.1 probe precedent): SwiftUI materializes it asynchronously after
     /// the window goes key.
-    private func composerField(in root: UIView) async -> UITextField? {
+    private func composerField(in root: UIView) async -> UITextView? {
         let deadline = Date().addingTimeInterval(5)
         while Date() < deadline {
             if let found = findComposerField(in: root) { return found }
@@ -339,12 +348,10 @@ struct PlannerSection18Tests {
         return nil
     }
 
-    private func findComposerField(in view: UIView) -> UITextField? {
-        let placeholder = L10n.plannerComposerPlaceholder.text
-        if let field = view as? UITextField,
-           field.accessibilityIdentifier == "PlannerComposerField"
-            || field.placeholder == placeholder {
-            return field
+    private func findComposerField(in view: UIView) -> UITextView? {
+        if let view = view as? UITextView,
+           view.accessibilityIdentifier == "PlannerComposerField" {
+            return view
         }
         for subview in view.subviews {
             if let found = findComposerField(in: subview) { return found }
@@ -356,7 +363,7 @@ struct PlannerSection18Tests {
 /// Hosted composer keeping its window alive for the test's duration.
 private struct HostedPlanner {
     var vm: PlannerViewModel
-    var field: UITextField
+    var field: UITextView
     var window: UIWindow
     var host: UIViewController
 }

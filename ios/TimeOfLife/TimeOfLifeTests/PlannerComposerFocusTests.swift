@@ -9,7 +9,8 @@ import UIKit
 /// Return resign is suppressed at dispatch (custom submit handling that
 /// never resigns), never repaired by refocusing afterwards. This suite
 /// hosts the REAL `PlannerView` in a key window and dispatches the REAL
-/// Return path (`UITextFieldDelegate.textFieldShouldReturn`, the same
+/// Return path (`UITextViewDelegate.textView(_:shouldChangeTextIn:)` answering
+/// the Return newline with `false`, the same
 /// selector the keyboard's return key invokes), then observes the complete
 /// async round-trip (draft-clear → chips-line swap → snapshot reload)
 /// with continuous first-responder sampling: ANY end-editing event — however
@@ -52,10 +53,14 @@ struct PlannerComposerFocusTests {
         let ctx = try await makeHostedComposer()
         ctx.field.insertText("Read")
         await pump()
-        // The keyboard's return key invokes this selector: `false` runs the
-        // custom submit without the default resign; `true` (or an absent
-        // delegate) resigns first — the 6.1 flicker.
-        let verdict = ctx.field.delegate?.textFieldShouldReturn?(ctx.field) ?? true
+        // The keyboard's return key inserts a newline, which the delegate
+        // answers with `false`: the custom submit runs without any resign;
+        // a `true` (or an absent delegate) would insert the newline.
+        let verdict = ctx.field.delegate?.textView?(
+            ctx.field,
+            shouldChangeTextIn: NSRange(location: ctx.field.text.count, length: 0),
+            replacementText: "\n"
+        ) ?? true
         await pump()
         #expect(verdict == false, "Return dispatch did not suppress the default resign")
     }
@@ -75,10 +80,15 @@ struct PlannerComposerFocusTests {
         await pump()
         endCounter.reset()
         beginCounter.reset()
-        // Real Return dispatch (same selector the keyboard invokes), then
-        // observe CONTINUOUSLY across the whole async round-trip: sampling
+        // Real Return dispatch (the newline the keyboard's return key
+        // inserts, answered by the real delegate), then observe
+        // CONTINUOUSLY across the whole async round-trip: sampling
         // only at settle would blind the probe to latency-dependent gaps.
-        _ = ctx.field.delegate?.textFieldShouldReturn?(ctx.field)
+        _ = ctx.field.delegate?.textView?(
+            ctx.field,
+            shouldChangeTextIn: NSRange(location: ctx.field.text.count, length: 0),
+            replacementText: "\n"
+        )
         var missedFocusSamples = 0
         var samples = 0
         let deadline = Date().addingTimeInterval(10)
@@ -132,7 +142,7 @@ struct PlannerComposerFocusTests {
         host.view.layoutIfNeeded()
         let field = try #require(
             await composerField(in: host.view),
-            "composer UITextField never materialized: \(describeTextFields(in: host.view))"
+            "composer UITextView never materialized: \(describeTextFields(in: host.view))"
         )
         // Settle: the shake-to-undo host (`ShakeFirstResponderHost`)
         // becomes first responder once when it enters the window — on
@@ -168,29 +178,29 @@ struct PlannerComposerFocusTests {
         try? await Task.sleep(nanoseconds: nanoseconds)
     }
 
-    /// Installs begin/end-editing observers on a composer field; the caller
+    /// Installs begin/end-editing observers on a composer view; the caller
     /// owns the returned tokens and removes them when done.
     private func observe(
-        _ field: UITextField,
+        _ field: UITextView,
         end: @escaping @Sendable () -> Void,
         begin: @escaping @Sendable () -> Void
     ) -> [NSObjectProtocol] {
         let center = NotificationCenter.default
         return [
             center.addObserver(
-                forName: UITextField.textDidEndEditingNotification,
+                forName: UITextView.textDidEndEditingNotification,
                 object: field, queue: .main
             ) { _ in end() },
             center.addObserver(
-                forName: UITextField.textDidBeginEditingNotification,
+                forName: UITextView.textDidBeginEditingNotification,
                 object: field, queue: .main
             ) { _ in begin() },
         ]
     }
 
-    /// Polls the hosted hierarchy for the composer `UITextField`: SwiftUI
+    /// Polls the hosted hierarchy for the composer `UITextView`: SwiftUI
     /// materializes it asynchronously after the window goes key.
-    private func composerField(in root: UIView) async -> UITextField? {
+    private func composerField(in root: UIView) async -> UITextView? {
         let deadline = Date().addingTimeInterval(5)
         while Date() < deadline {
             if let found = findComposerField(in: root) { return found }
@@ -201,17 +211,13 @@ struct PlannerComposerFocusTests {
         return nil
     }
 
-    private func findComposerField(in view: UIView) -> UITextField? {
-        // The composer carries its test identifier directly on the field;
-        // otherwise match the localized placeholder (resolved in the same
-        // locale the host renders, so this holds in all five locales).
-        // While no rename is active the composer is the only TextField
-        // mounted, so either signal identifies it.
-        let placeholder = L10n.plannerComposerPlaceholder.text
-        if let field = view as? UITextField,
-           field.accessibilityIdentifier == "PlannerComposerField"
-            || field.placeholder == placeholder {
-            return field
+    private func findComposerField(in view: UIView) -> UITextView? {
+        // The composer carries its test identifier directly on the view;
+        // while no sheet is open it is the only text view mounted, so the
+        // identifier alone identifies it.
+        if let view = view as? UITextView,
+           view.accessibilityIdentifier == "PlannerComposerField" {
+            return view
         }
         for subview in view.subviews {
             if let found = findComposerField(in: subview) { return found }
@@ -225,16 +231,13 @@ struct PlannerComposerFocusTests {
         var lines: [String] = []
         collectTextFields(in: view, into: &lines)
         if lines.isEmpty {
-            lines.append("no UITextField/UITextView mounted; root=\(type(of: view)) subviews=\(view.subviews.count)")
+            lines.append("no UITextView mounted; root=\(type(of: view)) subviews=\(view.subviews.count)")
         }
         return lines.joined(separator: "; ")
     }
 
     private func collectTextFields(in view: UIView, into lines: inout [String]) {
-        if let field = view as? UITextField {
-            lines.append("UITextField id=\(field.accessibilityIdentifier ?? "nil") placeholder=\(field.placeholder ?? "nil")")
-        }
-        if view is UITextView {
+        if let view = view as? UITextView {
             lines.append("UITextView id=\(view.accessibilityIdentifier ?? "nil")")
         }
         for subview in view.subviews { collectTextFields(in: subview, into: &lines) }
@@ -271,11 +274,11 @@ private final class EventCounter: @unchecked Sendable {
 /// the test's duration (ARC removes the window at the end).
 private final class HostedComposer {
     let vm: PlannerViewModel
-    let field: UITextField
+    let field: UITextView
     let window: UIWindow
     let host: UIViewController
 
-    init(vm: PlannerViewModel, field: UITextField, window: UIWindow, host: UIViewController) {
+    init(vm: PlannerViewModel, field: UITextView, window: UIWindow, host: UIViewController) {
         self.vm = vm
         self.field = field
         self.window = window

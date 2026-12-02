@@ -23,11 +23,12 @@ import UIKit
 /// half failed on parallel key windows (a harness bug — the suite was not
 /// `.serialized`), not on product behavior; both halves are deleted with
 /// the §23 file. The end-echo observes ACTUAL first-responder state
-/// instead: `textFieldDidEndEditing` latches a coordinator-owned gate and
+/// instead: `textViewDidEndEditing` latches a coordinator-owned gate and
 /// `updateUIView` honors it, so no update pass can re-acquire after ANY
 /// genuine resign (empty Return, drag, system) until a genuine begin
-/// unlatches it. A second, load-bearing finding: UITextField performs NO
-/// default resign on Return — the dispatch itself must resign explicitly
+/// unlatches it. A second, load-bearing finding: answering the Return
+/// newline with `false` performs NO default resign — the dispatch itself
+/// must resign explicitly
 /// (the Hold dismiss probe proved a bare `true` verdict leaves the
 /// keyboard up on sim and device). The unit probes below synthesize the
 /// device window deterministically (genuine resign + update pass while
@@ -48,20 +49,24 @@ struct PlannerSection24Tests {
         let beginCounter = EventCounter()
         let endCounter = EventCounter()
         let tokens = [
-            observe(ctx.field, UITextField.textDidBeginEditingNotification) { beginCounter.increment() },
-            observe(ctx.field, UITextField.textDidEndEditingNotification) { endCounter.increment() },
+            observe(ctx.field, UITextView.textDidBeginEditingNotification) { beginCounter.increment() },
+            observe(ctx.field, UITextView.textDidEndEditingNotification) { endCounter.increment() },
         ]
         defer { tokens.forEach { NotificationCenter.default.removeObserver($0) } }
-        // Real empty-Return dispatch through the REAL delegate: the field
+        // Real empty-Return dispatch through the REAL delegate: the view
         // resigns ITSELF and reports handled (no UIKit default resign
         // exists — a bare `true` verdict leaves the keyboard up), and
         // submits nothing.
-        let verdict = ctx.field.delegate?.textFieldShouldReturn?(ctx.field) ?? false
+        let verdict = ctx.field.delegate?.textView?(
+            ctx.field,
+            shouldChangeTextIn: NSRange(location: ctx.field.text.count, length: 0),
+            replacementText: "\n"
+        ) ?? false
         #expect(verdict == false, "empty-draft Return resigns explicitly (handled, no default)")
         #expect(control.returnCount == 0, "empty Return must not submit")
         // The resign itself fired INSIDE the dispatch (explicit resign at
         // dispatch — there is no UIKit default to wait for); this already
-        // fired the end-echo (`textFieldDidEndEditing`) for real. The
+        // fired the end-echo (`textViewDidEndEditing`) for real. The
         // manual resign below is a no-op that documents the old shape.
         _ = ctx.field.resignFirstResponder()
         #expect(!ctx.field.isFirstResponder, "empty Return must resign")
@@ -85,7 +90,11 @@ struct PlannerSection24Tests {
         // ...and a later genuine resign re-latches (the gate is not one-shot).
         control.prose = ""
         try? await Task.sleep(nanoseconds: 100_000_000)
-        let relatchVerdict = ctx.field.delegate?.textFieldShouldReturn?(ctx.field) ?? true
+        let relatchVerdict = ctx.field.delegate?.textView?(
+            ctx.field,
+            shouldChangeTextIn: NSRange(location: ctx.field.text.count, length: 0),
+            replacementText: "\n"
+        ) ?? true
         #expect(relatchVerdict == false, "empty Return resigns explicitly again (handled, no default)")
         _ = ctx.field.resignFirstResponder()
         #expect(endCounter.resigns == 2, "the re-latch resign must echo end-editing again")
@@ -102,7 +111,7 @@ struct PlannerSection24Tests {
     /// counts entering the storm (the gate re-latch path reuses this with
     /// the refocus begin + second resign already counted).
     private struct Storm {
-        var field: UITextField
+        var field: UITextView
         var host: UIViewController
         var control: HarnessControl
         var begun: EventCounter
@@ -145,14 +154,18 @@ struct PlannerSection24Tests {
         let beginCounter = EventCounter()
         let endCounter = EventCounter()
         let tokens = [
-            observe(ctx.field, UITextField.textDidBeginEditingNotification) { beginCounter.increment() },
-            observe(ctx.field, UITextField.textDidEndEditingNotification) { endCounter.increment() },
+            observe(ctx.field, UITextView.textDidBeginEditingNotification) { beginCounter.increment() },
+            observe(ctx.field, UITextView.textDidEndEditingNotification) { endCounter.increment() },
         ]
         defer { tokens.forEach { NotificationCenter.default.removeObserver($0) } }
-        // Real empty-Return dispatch through the REAL delegate: the field
+        // Real empty-Return dispatch through the REAL delegate: the view
         // resigns ITSELF and reports handled (see the harness test), which
         // rules out a false-verdict path for the programmatic empty draft.
-        let verdict = ctx.field.delegate?.textFieldShouldReturn?(ctx.field) ?? true
+        let verdict = ctx.field.delegate?.textView?(
+            ctx.field,
+            shouldChangeTextIn: NSRange(location: ctx.field.text.count, length: 0),
+            replacementText: "\n"
+        ) ?? true
         #expect(verdict == false, "empty-draft Return resigns explicitly (handled, no default)")
         _ = ctx.field.resignFirstResponder()
         #expect(!ctx.field.isFirstResponder, "empty Return must resign")
@@ -193,7 +206,7 @@ struct PlannerSection24Tests {
         #expect(ctx.vm.isSelectedChip(chip))
         let tasksBefore = ctx.vm.snapshot.tasks.count
         let beginCounter = EventCounter()
-        let tokens = [observe(ctx.field, UITextField.textDidBeginEditingNotification) { beginCounter.increment() }]
+        let tokens = [observe(ctx.field, UITextView.textDidBeginEditingNotification) { beginCounter.increment() }]
         defer { tokens.forEach { NotificationCenter.default.removeObserver($0) } }
         // The exact resign a scroll-view interactive dismiss performs (the
         // drag gesture itself is UIKit touch delivery — not unit-testable;
@@ -280,7 +293,7 @@ struct PlannerSection24Tests {
     }
 
     private struct HostedHarness {
-        var field: UITextField
+        var field: UITextView
         var window: UIWindow
         var host: UIViewController
     }
@@ -299,7 +312,7 @@ struct PlannerSection24Tests {
         host.view.layoutIfNeeded()
         let field = try #require(
             await composerField(in: host.view),
-            "harness UITextField never materialized"
+            "harness UITextView never materialized"
         )
         try? await Task.sleep(nanoseconds: 300_000_000)
         #expect(field.becomeFirstResponder())
@@ -339,7 +352,7 @@ struct PlannerSection24Tests {
         host.view.layoutIfNeeded()
         let field = try #require(
             await composerField(in: host.view),
-            "composer UITextField never materialized"
+            "composer UITextView never materialized"
         )
         try? await Task.sleep(nanoseconds: 300_000_000)
         #expect(field.becomeFirstResponder())
@@ -355,7 +368,7 @@ struct PlannerSection24Tests {
             .appendingPathComponent(LocalStore.databaseFileName(userID: "planner-s24"))
     }
 
-    private func composerField(in root: UIView) async -> UITextField? {
+    private func composerField(in root: UIView) async -> UITextView? {
         let deadline = Date().addingTimeInterval(5)
         while Date() < deadline {
             if let found = findComposerField(in: root) { return found }
@@ -366,10 +379,10 @@ struct PlannerSection24Tests {
         return nil
     }
 
-    private func findComposerField(in view: UIView) -> UITextField? {
-        if let field = view as? UITextField,
-           field.accessibilityIdentifier == "PlannerComposerField" {
-            return field
+    private func findComposerField(in view: UIView) -> UITextView? {
+        if let view = view as? UITextView,
+           view.accessibilityIdentifier == "PlannerComposerField" {
+            return view
         }
         for subview in view.subviews {
             if let found = findComposerField(in: subview) { return found }
@@ -377,10 +390,10 @@ struct PlannerSection24Tests {
         return nil
     }
 
-    /// Installs one editing-echo observer on a composer field; the caller
+    /// Installs one editing-echo observer on a composer view; the caller
     /// owns the returned token and removes it when done.
     private func observe(
-        _ field: UITextField,
+        _ field: UITextView,
         _ name: Notification.Name,
         count: @escaping @Sendable () -> Void
     ) -> NSObjectProtocol {
@@ -423,7 +436,7 @@ private final class EventCounter: @unchecked Sendable {
 /// Hosted planner keeping its window alive for the test's duration.
 private struct HostedPlanner {
     var vm: PlannerViewModel
-    var field: UITextField
+    var field: UITextView
     var window: UIWindow
     var host: UIViewController
 }

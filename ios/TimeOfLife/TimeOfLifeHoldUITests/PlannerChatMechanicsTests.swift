@@ -63,7 +63,7 @@ final class PlannerChatMechanicsTests: XCTestCase {
         _ = try openTodayComposer(in: app)
         let list = app.descendants(matching: .any)["PlannerTaskList"].firstMatch
         let chips = app.descendants(matching: .any)["PlannerChips"].firstMatch
-        let composer = app.textFields["PlannerComposerField"]
+        let composer = app.textViews["PlannerComposerField"]
         guard list.waitForExistence(timeout: HoldHarnessFlow.elementTimeout),
               chips.waitForExistence(timeout: HoldHarnessFlow.elementTimeout),
               composer.exists else {
@@ -132,7 +132,7 @@ final class PlannerChatMechanicsTests: XCTestCase {
             throw HoldHarnessError.blocker("PlannerProgressControl missing on Track; cannot open Today")
         }
         progress.tap()
-        let composer = app.textFields["PlannerComposerField"]
+        let composer = app.textViews["PlannerComposerField"]
         guard composer.waitForExistence(timeout: HoldHarnessFlow.elementTimeout) else {
             throw HoldHarnessError.blocker("PlannerComposerField missing on Today")
         }

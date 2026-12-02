@@ -56,9 +56,9 @@ enum PlannerComposerMetrics {
 /// mirrored from the field delegate (ground truth), not the focus flag
 /// (which only issues focus requests). Return on an empty draft dismisses
 /// the keyboard. A downward swipe starting on the composer dismisses
-/// discretely through the field's own swipe recognizer (day-planner 25.3,
-/// issue #269.4: discrete — no finger-tracking claim — with the raw-touch
-/// observation as fallback; the recognizer stands down under VoiceOver,
+/// discretely through the field's own pan recognizer (day-planner 25.3,
+/// issue #269.4, iMessage parity: translation-gated, so slow and fast
+/// drags alike dismiss; the recognizer stands down under VoiceOver,
 /// where single-finger swipes navigate). The composer never unmounts and no layout jumps; the
 /// representable keeps its stable identity inside the card, so
 /// first-responder survival is unchanged.
