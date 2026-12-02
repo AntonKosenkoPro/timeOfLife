@@ -13,7 +13,7 @@ set -e
 
 cd "$(dirname "$0")/.."
 
-XCODEGEN_PIN="2.46.0"
+XCODEGEN_PIN="2.49.0"
 
 if ! command -v xcodegen >/dev/null 2>&1; then
   echo "xcodegen not found — installing via Homebrew..."
