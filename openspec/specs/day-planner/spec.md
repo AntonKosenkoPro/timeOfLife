@@ -114,9 +114,34 @@ The Today page SHALL use one inline composer fixed at the bottom of the screen w
 - **WHEN** the user activates the compose control with an empty draft, or cancels the seeded create sheet
 - **THEN** the sheet opens blank (empty draft) or closes leaving the inline draft and any staged set intact; nothing submits in either path
 
+### Requirement: The inline task draft scrolls on one line
+The Today composer SHALL keep a single editable line at the selected Dynamic Type size. Text that exceeds the field width SHALL scroll horizontally inside the field so the insertion point remains visible, without widening or heightening the composer.
+
+#### Scenario: Long draft
+- **WHEN** typing, pasting, or selecting a suggestion fills the field beyond its width
+- **THEN** the overflow is reachable horizontally and the composer keeps its single-line layout
+
+### Requirement: Blocked-action messages expire
+The blocked-Start and running-task-delete messages SHALL dismiss with a fade five seconds after the most recent rejected attempt, unless the relevant error clears earlier.
+
+#### Scenario: A blocked action is attempted again
+- **WHEN** the user retries a blocked Start or running-task delete while its error is visible
+- **THEN** the renewed message remains visible for five seconds from the latest attempt and then fades without changing the task, timer, or navigation
+
+### Requirement: An overly long task name shows a visible submit error
+Submitting a Today inline-composer draft whose trimmed name exceeds the shared timer-name limit SHALL show an inline error with the limit and SHALL retain the draft without creating a task, starting a timer, or changing navigation or focus. The compose button SHALL show the same error instead of opening the sheet when the draft is over the limit. The error SHALL clear when the draft is corrected or cleared.
+
+#### Scenario: Submit an overly long task name
+- **WHEN** the user submits a Today draft whose trimmed name exceeds the shared timer-name limit
+- **THEN** a visible error appears, the draft is retained for editing, and no task is created, no timer starts, and navigation and focus are unchanged
+
+#### Scenario: Open the create sheet with an overly long draft
+- **WHEN** the user taps the compose button with a draft whose trimmed name exceeds the limit
+- **THEN** the same inline error appears without opening the sheet or changing the draft
+
 ### Requirement: An open task starts the existing timer
 
-Activating Start on an open task SHALL start that exact task in one tap when no timer is active and return to Track after a successful start. Starting a task SHALL copy its name, categories, and notes into the running draft; a task without categories SHALL fall back to the existing exact-text Recents inheritance for categories. While the run is active, category and notes edits SHALL converge live in both directions between the running draft and the linked task in the same chokepoint transaction; the locked timer name SHALL NOT change. Returning to Track after a successful start SHALL present the running timer immediately, with no further navigation required. The existing Track name and exact-text category inheritance rules SHALL apply. While a run is active, saving, or awaiting a Stop retry, the planner SHALL remain usable except for starting another task. A task rename SHALL NOT change the locked timer name.
+Activating Start on an open task SHALL start that exact task in one tap when no timer is active and return to Track after a successful start. Starting a task SHALL copy its name, categories, and notes into the running draft; a task without categories SHALL fall back to the existing exact-text Recents inheritance for categories. While the run is active, category and notes edits SHALL converge live in both directions between the running draft and the linked task in the same chokepoint transaction; the locked timer name SHALL NOT change. Returning to Track after a successful start SHALL present the running timer immediately, with no further navigation required. The existing Track name and exact-text category inheritance rules SHALL apply. While a run is active, saving, or awaiting a Stop retry, the planner SHALL remain usable except for starting another task. A task rename SHALL NOT change the locked timer name. The blocked-Start inline error SHALL read `Stop the timer first.` (with localized equivalents in all five locales).
 
 #### Scenario: Track retag reaches the planner
 - **WHEN** the user toggles categories while the linked timer runs
@@ -136,7 +161,7 @@ Activating Start on an open task SHALL start that exact task in one tap when no 
 
 #### Scenario: Start without replacing a timer
 - **WHEN** a task Start is tapped while another run is active
-- **THEN** no timer starts; an inline red error message stating a task cannot start while another runs (short form fitting the largest Dynamic Type without truncation) appears, shakes, and plays the reject haptic
+- **THEN** no timer starts; the row shows the short inline red error `Stop the timer first.`, shakes, and plays the reject haptic
 
 #### Scenario: Start one of two identically named tasks
 - **WHEN** an idle user starts one of two tasks with the same name and later successfully stops the timer

@@ -116,10 +116,15 @@ Top-to-bottom order:
    (`PlannerComposerField`, `L10n.plannerComposerPlaceholder`) wrapped in
    the shared `FieldCard` chrome (secondary background against the
    primary page, `minTapArea` minimum height, contrasting hairline
-   border in both appearances, glass surface on iOS 26+). No visible Add
-   button inside the card: Return submits (append at the end), and the
+   border in both appearances, glass surface on iOS 26+). The field
+   stays one line at the current Dynamic Type size. Overflow scrolls
+   horizontally inside the field so the insertion point remains visible.
+   There is no visible Add button: Return submits (append at the end), and the
    composer's Add accessibility action (`L10n.plannerAdd`) keeps the
-   VoiceOver submit path. A trailing clear button (Mail-style high-contrast
+   VoiceOver submit path. Submitting a draft whose trimmed name exceeds
+   the shared timer-name limit shows a visible error describing how to
+   correct it, retains the draft for editing, and creates no task,
+   starts no timer, and changes no navigation or focus. A trailing clear button (Mail-style high-contrast
    adaptive glyph near the capsule trailing cap, accessible hit target,
    `accessibilityIdentifier`: `PlannerComposerClear`) empties the draft
    without dismissing the keyboard or losing focus. A downward swipe starting on the composer
@@ -174,7 +179,8 @@ actions, announced through the name control's combined label.
   sheet — except for the running task, whose delete renders dimmed but
   stays tappable: the tap shows an explicit red error under it
   (`L10n.plannerDeleteRunning`, `PlannerEditorDeleteError`), shakes it,
-  and plays the reject haptic instead of deleting.
+  and plays the reject haptic instead of deleting. The error fades out
+  five seconds after the most recent rejected tap.
   (`PlannerName-<id>`; sheet: `PlannerEditorNameRow`,
   `PlannerEditorCategories`, `PlannerEditorNotesRow`,
   `PlannerEditorDeleteButton`, `PlannerEditorSaveButton`). The name control's VoiceOver label folds
@@ -194,10 +200,11 @@ actions, announced through the name control's combined label.
   shows the localized `In progress` label in the accent color
   (`L10n.plannerInProgress`, `PlannerInProgress-<id>`) instead — same
   footprint, no Start button. A visible Start under an active run renders
-  dimmed but stays tappable: the tap shows a short red error in the row
+  dimmed but stays tappable: the tap shows the short red error `Stop the timer first.` in the row
   (`L10n.plannerBlockedStart`, `PlannerBlockedStartError` — wrapping,
   never truncated), shakes it, and plays the reject haptic instead of
-  starting (a truly disabled control would swallow the tap).
+  starting (a truly disabled control would swallow the tap). The error
+  fades out five seconds after the most recent rejected tap.
 - Swipes (Mail-style icon+text pills): trailing-side Delete
   (`L10n.entryDeleteConfirm`, `trash`, danger tint, full-swipe deletes)
   into the durable undo buffer (no outbox row yet) — never for the
@@ -242,8 +249,10 @@ construction). `accessibilityIdentifier`: `PlannerProgressControl`.
 - [x] `PlannerViewModel` serializes reloads (`loadIfNeeded` + `invalidate`,
   Track precedent); tab-return, foreground return, time-zone change, and
   sync-cycle exit all funnel through it; no-op reloads publish nothing.
-- [x] Composer draft survives every reload; invalid/failed submissions
-  add nothing and keep the draft.
+- [x] Composer draft survives every reload; invalid/failed submissions add
+  nothing and keep the draft. An over-limit submit or compose-button tap
+  shows the name limit above the composer and keeps focus. The error
+  clears when the draft is shortened to the limit or cleared.
 - [x] New tasks append after the existing Today rows (allocate after the
   last visible key; `scrollToTaskID` scrolls the new row into view above
   the keyboard; focusing the composer scrolls to the bottom);
@@ -325,8 +334,9 @@ construction). `accessibilityIdentifier`: `PlannerProgressControl`.
   a downward drag reaching the keyboard dismisses interactively with
   cancel while upward scrolling always keeps it (direction-gated
   `.scrollDismissesKeyboard(.interactively)`).
-- [x] Tapping a Start while a run is active shows the row's inline red
-  error (`L10n.plannerBlockedStart`, shaking + reject haptic) instead of
+- [x] Tapping a Start while a run is active shows the row's short inline
+  red error `Stop the timer first.`
+  (`L10n.plannerBlockedStart`, shaking + reject haptic) instead of
   starting — no nav-bar subtitle, `planner.outsideRun` removed (pinned
   via `blockedStartTaskID` / `startShouldReject` /
   `rejectDisabledStart(for:)`).

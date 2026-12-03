@@ -152,14 +152,10 @@ struct AppShellView: View {
         .onReceive(NotificationCenter.default.publisher(for: DatabaseSuspension.didResumeNotification)) { _ in
             Task { await reloadTrack() }
         }
-        // Live Activity tap: a bumped counter selects Track without
-        // disturbing per-tab push state. `filter { $0 > 0 }` (not
-        // `dropFirst`): on a terminated cold open `onOpenURL` bumps the
-        // counter BEFORE the shell subscribes, and `$trackRequestID`
-        // replays its current value on subscribe — `dropFirst` would drop
-        // that replay and lose the tap. Filtering out only the resting 0
-        // keeps normal launches quiet while cold opens still fire.
-        .onReceive(navigation.$trackRequestID.filter { $0 > 0 }) { _ in
+        // A cold-open link can arrive before the shell subscribes.
+        // Claim the replayed ID once without disturbing per-tab push state.
+        .onReceive(navigation.$trackRequestID) { id in
+            guard navigation.claimTrackRequest(id) else { return }
             vm.selectedTab = .track
         }
         // Island-Stop link (fix-terminated-stop-saved-face Spike D): the
@@ -167,16 +163,12 @@ struct AppShellView: View {
         // IS the stop — select Track, reload (orders the cold-open case:
         // the draft lands before the stop reads it), then stop through the
         // exact in-app path. No running draft → `stop()` no-ops gracefully.
-        // `filter { $0 > 0 }` (not `dropFirst`): see the track observer
-        // above — `dropFirst` loses a terminated cold open because the bump
-        // happens before this subscription exists (device finding: first
-        // Island tap only opened the app, second tap stopped).
-        //
         // The stop is fenced to runs that predate the request
         // (preserve-running-notes-on-live-stop): a stale duplicate link
         // landing after a replacement run started must not stop the new run
         // while the prior resolution is pending.
-        .onReceive(navigation.$islandStopRequestID.filter { $0 > 0 }) { _ in
+        .onReceive(navigation.$islandStopRequestID) { id in
+            guard navigation.claimIslandStopRequest(id) else { return }
             vm.selectedTab = .track
             Task {
                 let requestTime = Date()

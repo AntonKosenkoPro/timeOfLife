@@ -5,7 +5,7 @@ import XCTest
 /// categories, no notes) while another run is active. The pre-fix error
 /// lived inside the chips/notes gate, so bare rows showed the reject
 /// haptic with no message. The oracle is the AX tree (the identifier +
-/// the localized copy); no timing is asserted.
+/// the localized copy), including disappearance while Today stays open.
 final class PlannerBlockedStartHoldTests: XCTestCase {
     func testBlockedStartErrorMountsForBareTask() throws {
         continueAfterFailure = false
@@ -30,9 +30,35 @@ final class PlannerBlockedStartHoldTests: XCTestCase {
         }
         HoldHarnessFlow.attach(XCUIScreen.main.screenshot(), named: "blocked-start", to: self)
         XCTAssertEqual(
-            error.label, "You can't start a task while another is running",
+            error.label, "Stop the timer first.",
             "the blocked error carries the reason (label=\(error.label))"
         )
+        XCTAssertTrue(error.waitForNonExistence(timeout: 6), "blocked Start error lingered")
+        XCTAssertTrue(app.buttons["PlannerStart-\(betaID)"].exists)
+    }
+
+    @MainActor
+    func testRunningDeleteErrorExpiresWithoutClosingEditor() throws {
+        let app = HoldHarnessFlow.launchApp(screen: "plannerWarm")
+        try openToday(in: app)
+        let alphaID = try rowID(label: "Warm Alpha", in: app)
+        app.buttons["PlannerStart-\(alphaID)"].tap()
+        try openToday(in: app)
+        app.buttons["PlannerName-\(alphaID)"].tap()
+        let delete = app.buttons["PlannerEditorDeleteButton"]
+        XCTAssertTrue(delete.waitForExistence(timeout: HoldHarnessFlow.elementTimeout))
+        delete.tap()
+
+        let error = app.staticTexts["PlannerEditorDeleteError"]
+        // Bounded mount wait (not an immediate `exists`): the delete tap
+        // returns before the async delete round-trip + SwiftUI insert
+        // mount the error, so an immediate read races the mount green.
+        XCTAssertTrue(
+            error.waitForExistence(timeout: HoldHarnessFlow.elementTimeout),
+            "running delete error never mounted"
+        )
+        XCTAssertTrue(error.waitForNonExistence(timeout: 6), "running delete error lingered")
+        XCTAssertTrue(delete.exists, "running delete closed the editor")
     }
 
     private func openToday(in app: XCUIApplication) throws {

@@ -55,13 +55,11 @@ enum PlannerComposerMetrics {
 /// keyboard or losing focus; its visibility follows the UIKit editing state
 /// mirrored from the field delegate (ground truth), not the focus flag
 /// (which only issues focus requests). Return on an empty draft dismisses
-/// the keyboard. A downward swipe starting on the composer dismisses
-/// discretely through the field's own pan recognizer (day-planner 25.3:
-/// no finger-tracking claim — a fixed field has nothing to track against;
-/// the recognizer stands down under VoiceOver, where single-finger swipes
-/// navigate). The composer never unmounts and no layout jumps; the
-/// representable keeps its stable identity inside the card, so
-/// first-responder survival is unchanged.
+/// the keyboard; Return (or the Add accessibility action) on an overlong
+/// draft keeps the keyboard and shows the field-adjacent inline error
+/// instead of submitting. A downward swipe starting on the composer
+/// dismisses through the field's pan recognizer (day-planner 25.3).
+/// The field retains its identity when the error appears or clears.
 struct PlannerComposerRow: View {
     @ObservedObject var vm: PlannerViewModel
     /// Focus intent (issue #82 precedent — the binding belongs on the
@@ -76,6 +74,20 @@ struct PlannerComposerRow: View {
     @State private var cardHeight: CGFloat = Theme.minTapArea
 
     var body: some View {
+        VStack(alignment: .leading, spacing: Theme.spacingExtraSmall) {
+            if let composerError = vm.composerError {
+                Text(composerError)
+                    .font(.footnote)
+                    .foregroundStyle(Theme.danger)
+                    .accessibilityIdentifier("PlannerComposerTooLongError")
+            }
+            composeControls
+        }
+        .padding(.horizontal, PlannerComposerMetrics.outerInset)
+        .padding(.vertical, PlannerComposerMetrics.verticalGap)
+    }
+
+    private var composeControls: some View {
         HStack(spacing: PlannerComposerMetrics.interItemSpacing) {
             Button {
                 vm.beginCreate()
@@ -131,7 +143,5 @@ struct PlannerComposerRow: View {
                 }
             )
         }
-        .padding(.horizontal, PlannerComposerMetrics.outerInset)
-        .padding(.vertical, PlannerComposerMetrics.verticalGap)
     }
 }

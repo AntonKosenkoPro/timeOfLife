@@ -173,6 +173,7 @@ struct PlannerTaskRow: View {
                                 }
                             }
                             .accessibilityIdentifier("PlannerBlockedStartError")
+                            .transition(.opacity)
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)

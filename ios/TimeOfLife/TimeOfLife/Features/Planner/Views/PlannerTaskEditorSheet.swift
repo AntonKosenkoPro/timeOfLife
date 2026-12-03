@@ -282,6 +282,7 @@ struct PlannerTaskEditorSheet: View {
                     .font(.footnote)
                     .foregroundStyle(Theme.danger)
                     .multilineTextAlignment(.center)
+                    .transition(.opacity)
                     .accessibilityIdentifier("PlannerEditorDeleteError")
             }
         }

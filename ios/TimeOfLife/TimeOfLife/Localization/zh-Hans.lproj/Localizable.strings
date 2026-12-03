@@ -361,5 +361,6 @@
 "planner.reopen" = "重新打开";
 "planner.noMatch" = "无匹配项";
 "planner.reorder" = "重新排序";
-"planner.blockedStart" = "已有任务在进行，无法开始";
+"planner.blockedStart" = "请先停止计时。";
+"planner.nameTooLong" = "名称太长（最多 %lld 个字符）。";
 "planner.deleteRunning" = "无法删除正在进行的任务";

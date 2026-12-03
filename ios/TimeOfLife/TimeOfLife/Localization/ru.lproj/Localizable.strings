@@ -363,5 +363,6 @@
 "planner.reopen" = "Вернуть";
 "planner.noMatch" = "Нет совпадений";
 "planner.reorder" = "Изменить порядок";
-"planner.blockedStart" = "Нельзя начать задачу, пока идёт другая";
+"planner.blockedStart" = "Сначала остановите таймер.";
+"planner.nameTooLong" = "Название слишком длинное (макс. %lld символов).";
 "planner.deleteRunning" = "Нельзя удалить выполняющуюся задачу";

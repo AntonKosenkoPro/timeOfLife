@@ -40,7 +40,13 @@ enum HoldHarnessFlow {
     static func launchApp(screen: String = "signedIn") -> XCUIApplication {
         let app = XCUIApplication()
         app.terminate()
+        // Single source of truth for the screen key: the app accepts both
+        // forms (`TimeOfLifeApp.uiTestingScreen` reads env first, then
+        // argv), and some toolchains do not deliver `launchEnvironment`
+        // to the app — so feed both from the same `screen` param. They can
+        // never diverge because there is only one param.
         app.launchEnvironment["UITEST_SCREEN"] = screen
+        app.launchArguments += ["UITEST_SCREEN=\(screen)"]
         app.launch()
         return app
     }
