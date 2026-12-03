@@ -104,12 +104,13 @@ jobs:
           print(max(cands)[1]["udid"])' "$NAME")
           echo "udid=$UDID" >> "$GITHUB_OUTPUT"
           # Boot NOW in the background so simulator startup overlaps the
-          # build. setsid detaches the boot from this step's process group
-          # so step-end cleanup cannot kill it; the test step addresses this
-          # exact device and waits if it is still booting — and xcodebuild
-          # boots it itself if this background boot ever fails.
+          # build. The Python daemonizer below detaches the boot into its
+          # own session (macOS has no setsid) so step-end cleanup cannot
+          # kill it; the test step addresses this exact device and waits if
+          # it is still booting — and xcodebuild boots it itself if this
+          # background boot ever fails.
           echo "pre-booting simulator $UDID (full log in Test summary)"
-          setsid nohup xcrun simctl boot "$UDID" > "${RUNNER_TEMP}/sim-boot.log" 2>&1 < /dev/null &
+          python3 -c 'import subprocess,sys; subprocess.Popen(["xcrun", "simctl", "boot", sys.argv[1]], start_new_session=True, stdout=open(sys.argv[2], "w"), stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL)' "$UDID" "${RUNNER_TEMP}/sim-boot.log"
 
       - name: Test Screenshot configuration
         # The TimeOfLife-Screenshot scheme exists so the ~900 lines of
