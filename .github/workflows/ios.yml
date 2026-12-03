@@ -459,7 +459,9 @@ jobs:
       - name: Prune DerivedData (main only)
         # Index + logs never help the next compile; drop them so the saved
         # entry stays close to the Build tree that actually speeds it up.
-        if: github.ref == 'refs/heads/main'
+        # always(): products are identical whether tests pass or fail, and a
+        # red lane is exactly when the next run needs the warm cache most.
+        if: always() && github.ref == 'refs/heads/main'
         run: |
           rm -rf ~/Library/Developer/Xcode/DerivedData/*/Index.noindex \
                  ~/Library/Developer/Xcode/DerivedData/*/Logs
@@ -467,11 +469,11 @@ jobs:
       - name: Save DerivedData (main only)
         # Run-unique suffix: every main push stores a fresh entry (LRU keeps
         # the newest), so saves never collide. PR runs restore-only.
-        if: github.ref == 'refs/heads/main'
+        if: always() && github.ref == 'refs/heads/main'
         uses: actions/cache/save@v4
         with:
           path: ~/Library/Developer/Xcode/DerivedData
-          key: ${{ steps.ddkey.outputs.key }}-${{ github.run_id }}
+          key: ${{ steps.ddkey.outputs.key }}-${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: Record Debug provenance
         # Binds this execution (tested merge, snapshot/policy hashes,
