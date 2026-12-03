@@ -41,6 +41,23 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Compute DerivedData cache key
+        # Stable across commits (toolchain + deps + project structure only)
+        # so weekly runs restore the latest main modules incrementally.
+        id: ddkey
+        run: |
+          XCODE_VER=$(xcodebuild -version | head -1 | awk '{print $2}')
+          DEPS_HASH=$(cat ios/TimeOfLife/TimeOfLife.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved ios/TimeOfLife/project.yml | shasum -a 256 | cut -d' ' -f1 | cut -c1-16)
+          echo "key=macos-15-dd-${XCODE_VER}-${DEPS_HASH}" >> "$GITHUB_OUTPUT"
+
+      - name: Restore DerivedData
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/Library/Developer/Xcode/DerivedData
+          key: ${{ steps.ddkey.outputs.key }}
+          restore-keys: |
+            macos-15-dd-
+
       - name: Install pinned xcodegen
         # xcodegen-only (swiftlint stays in lint-build-test): the pin is
         # fail-closed in ci_post_clone.sh (single source of truth). Same
@@ -73,21 +90,44 @@ jobs:
       - name: Build Screenshot configuration
         working-directory: ios/TimeOfLife
         run: |
-          set -o pipefail
+          # Raw output (no formatter pipe): xcpretty swallows Swift Testing
+          # progress and mislabels completion; the exit code propagates directly.
           xcodebuild -scheme TimeOfLife-Screenshot \
             -destination 'generic/platform=iOS Simulator' \
-            build | xcpretty
+            build
 
       - name: Resolve simulator destination
         id: sim
         working-directory: ios/TimeOfLife
         run: |
-          NAME=$(xcrun simctl list devices available -j | \
-            python3 -c 'import json,sys
+          SIM_JSON=$(xcrun simctl list devices available -j)
+          NAME=$(printf '%s' "$SIM_JSON" | python3 -c 'import json,sys
           ds=json.load(sys.stdin)["devices"]
           print(next(d["name"] for rt in ds for d in ds[rt]
                      if "iPhone" in d["name"] and d.get("isAvailable")))')
           echo "name=$NAME" >> "$GITHUB_OUTPUT"
+          # UDID of that same name on the latest runtime (mirrors the
+          # OS=latest destination below); boot it NOW in the background so
+          # simulator startup overlaps the build. The test step addresses
+          # this exact device and waits if it is still booting — and
+          # xcodebuild boots it itself if this background boot ever fails.
+          UDID=$(printf '%s' "$SIM_JSON" | python3 -c 'import json,sys,re
+          ds=json.load(sys.stdin)["devices"]
+          def ver(rt):
+              m=re.search(r"iOS-(\d+)[.-](\d+)", rt)
+              return tuple(map(int, m.groups())) if m else (0, 0)
+          cands=[(ver(rt), d) for rt in ds for d in ds[rt]
+                 if d["name"] == sys.argv[1] and d.get("isAvailable")]
+          print(max(cands)[1]["udid"])' "$NAME")
+          echo "udid=$UDID" >> "$GITHUB_OUTPUT"
+          # Boot NOW in the background so simulator startup overlaps the
+          # build. The Python daemonizer below detaches the boot into its
+          # own session (macOS has no setsid) so step-end cleanup cannot
+          # kill it; the test step addresses this exact device and waits if
+          # it is still booting — and xcodebuild boots it itself if this
+          # background boot ever fails.
+          echo "pre-booting simulator $UDID (full log in Test summary)"
+          python3 -c 'import subprocess,sys; subprocess.Popen(["xcrun", "simctl", "boot", sys.argv[1]], start_new_session=True, stdout=open(sys.argv[2], "w"), stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL)' "$UDID" "${RUNNER_TEMP}/sim-boot.log"
 
       - name: Test Screenshot configuration
         # The TimeOfLife-Screenshot scheme exists so the ~900 lines of
@@ -97,7 +137,42 @@ jobs:
         # nothing and never run anywhere.
         working-directory: ios/TimeOfLife
         run: |
-          set -o pipefail
+          # Raw output (no xcpretty): streams full Swift Testing ◇/✔ progress.
+          # Destination is the pre-booted device by UDID (resolved + booted
+          # in the step above); xcodebuild waits if it is still booting.
           xcodebuild -scheme TimeOfLife-Screenshot \
-            -destination "platform=iOS Simulator,name=${{ steps.sim.outputs.name }},OS=latest" \
-            test | xcpretty
+            -destination "platform=iOS Simulator,id=${{ steps.sim.outputs.udid }}" \
+            -resultBundlePath "${RUNNER_TEMP}/Screenshot.xcresult" \
+            test
+
+      - name: Test summary (counts + slowest suites/tests)
+        # The .xcresult tail replaces the summary role the xcpretty pipe
+        # played; raw xcodebuild already streamed per-test progress above.
+        if: always()
+        run: |
+          set -o pipefail
+          echo "--- pre-boot log (proves background boot survived the build) ---"
+          cat "${RUNNER_TEMP}/sim-boot.log" 2>/dev/null || echo "(no pre-boot log)"
+          BUNDLE="${RUNNER_TEMP}/Screenshot.xcresult"
+          [ -d "$BUNDLE" ] || { echo "no result bundle (build or test never ran)"; exit 0; }
+          xcrun xcresulttool get test-results summary --path "$BUNDLE"
+          xcrun xcresulttool get test-results tests --path "$BUNDLE" \
+            | python3 ios/TimeOfLife/scripts/summarize-xcresult.py "$BUNDLE"
+
+      - name: Prune DerivedData (main only)
+        # Index + logs never help the next compile; drop them so the saved
+        # entry stays close to the Build tree that actually speeds it up.
+        if: github.ref == 'refs/heads/main'
+        run: |
+          rm -rf ~/Library/Developer/Xcode/DerivedData/*/Index.noindex \
+                 ~/Library/Developer/Xcode/DerivedData/*/Logs
+
+      - name: Save DerivedData (main only)
+        # Run-unique suffix: every main push stores a fresh entry (LRU keeps
+        # the newest), so saves never collide. PR/weekly runs restore-only
+        # unless they run on main (weekly schedule does).
+        if: github.ref == 'refs/heads/main'
+        uses: actions/cache/save@v4
+        with:
+          path: ~/Library/Developer/Xcode/DerivedData
+          key: ${{ steps.ddkey.outputs.key }}-${{ github.run_id }}
