@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "report_only": true,
+  "proof_ttl_hours": 24,
+  "runner_class": "macos-15",
+  "tools": {
+    "xcodegen": {
+      "pin": "2.49.0",
+      "sha256": "ae5598b33a19ad1e23e775d6648f97375c3529c970905f489358a21055b65e53"
+    },
+    "swiftlint": {
+      "pin": "0.65.1",
+      "sha256": "3fb0202842701762880cc2cf04fc394398bab3f16a04dd76e000e02d07e32486"
+    }
+  },
+  "policy_paths": [
+    ".github/workflows/ios.yml",
+    ".github/scripts/ios_debug_reuse.py",
+    ".github/ios-debug-policy.json",
+    "ios/TimeOfLife/ci_scripts/"
+  ],
+  "snapshot_allowlist_prefixes": ["openspec/"],
+  "required_lane_steps": [
+    "Install pinned xcodegen + swiftlint",
+    "Generate Xcode project",
+    "SwiftLint",
+    "Release stamp harness",
+    "Build and test with warnings as errors"
+  ],
+  "environment": {
+    "equality_keys": ["xcode", "sim_runtime"],
+    "advisory_keys": ["image_version", "runner_name"],
+    "enforce_in_report_only": false,
+    "note": "The macos-15 pool is heterogeneous (observed image builds 20261130.0572.1 vs 20261123.0558.1 within 67 min on #270), so the image build number stays advisory while Xcode + simulator runtime define test semantics. Historical runs predate the provenance artifact and are unverified by construction."
+  }
+}

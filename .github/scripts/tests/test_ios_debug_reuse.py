@@ -1,0 +1,197 @@
+#!/usr/bin/env python3
+"""Unit tests for ios_debug_reuse.py (task 2.1/2.2).
+
+Runnable directly: `python3 .github/scripts/tests/test_ios_debug_reuse.py`
+(exit nonzero on failure — same convention as scripts/screenshots/tests/).
+Covers snapshot/policy comparison, lane classification, required steps,
+environment handling, and every fail-open negative in the delta spec.
+"""
+
+import datetime
+import os
+import sys
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", "scripts"))
+import ios_debug_reuse as r  # noqa: E402
+
+PASS, FAIL = 0, 0
+
+
+def check(name, cond, extra=""):
+    global PASS, FAIL
+    if cond:
+        PASS += 1
+        print("ok: %s" % name)
+    else:
+        FAIL += 1
+        print("FAIL: %s %s" % (name, extra))
+
+
+def utc(s):
+    return datetime.datetime.fromisoformat(s.replace("Z", "+00:00"))
+
+
+NOW = utc("2026-12-03T11:48:19Z")
+
+SUCCESS_STEPS = [{"name": n, "conclusion": "success"}
+                 for n in r.REQUIRED_LANE_STEPS]
+
+LEGACY_STEPS = [{"name": n, "conclusion": "success"} for n in
+                ("Install pinned xcodegen + swiftlint",
+                 "Generate Xcode project", "SwiftLint",
+                 "Release stamp harness", "Build with warnings as errors",
+                 "Test")]
+
+
+def base_current(**kw):
+    d = {"event_name": "pull_request", "ios_applicable": True, "fork": False,
+         "run_attempt": 1, "lookup_failed": False,
+         "repo": "AntonKosenkoPro/timeOfLife", "pr": 270,
+         "base_sha": "a93027de", "head_sha": "39853f04",
+         "policy_hash": "pol1", "changed_outside_allowed": [],
+         "prior_head_ancestor": {"1": True}, "policy_equal": {"1": True},
+         "current_env": {"xcode": "X1", "sim_runtime": "S1",
+                         "image_version": "img-new"}}
+    d.update(kw)
+    return d
+
+
+def cand(**kw):
+    d = {"run_id": 1, "attempt": 1, "job_id": 2, "status": "completed",
+         "conclusion": "success", "reused": False, "steps": list(SUCCESS_STEPS),
+         "updated_at": "2026-12-03T10:41:19Z", "head_sha": "b090101d",
+         "provenance": {"merge_sha": "m1", "base_sha": "a93027de",
+                        "head_sha": "b090101d", "snapshot_hash": "s1",
+                        "policy_hash": "pol1",
+                        "env": {"xcode": "X1", "sim_runtime": "S1",
+                                "image_version": "img-old"}}}
+    d.update(kw)
+    return d
+
+
+# --- snapshots -------------------------------------------------------------
+old = {"a/b.txt": ("100644", "x1"), "ios/f.swift": ("100644", "y1"),
+       "openspec/n.md": ("100644", "z1")}
+new = {"a/b.txt": ("100644", "x1"), "ios/f.swift": ("100644", "y2"),
+       "openspec/n.md": ("100644", "z2")}
+check("snapshot round-trip",
+      r.snapshot_from_ls_tree(["100644 blob x1\ta/b.txt",
+                               "040000 tree 00\tsomedir"]) == {"a/b.txt": ("100644", "x1")})
+check("snapshot hash stable",
+      r.snapshot_hash(old) == r.snapshot_hash(dict(old)))
+check("diff finds changed only", r.diff_snapshot_paths(old, new) == ["ios/f.swift", "openspec/n.md"])
+check("outside_allowed flags ios",
+      r.outside_allowed(["ios/f.swift", "openspec/n.md"]) == ["ios/f.swift"])
+check("outside_allowed empty for openspec-only",
+      r.outside_allowed(["openspec/n.md", "openspec/specs/x/spec.md"]) == [])
+
+# --- lane classification ----------------------------------------------------
+check("classify success", r.classify_lane("completed", "success") == "success-proof")
+check("classify skipped", r.classify_lane("completed", "skipped") == "skipped")
+check("classify failure blocks", r.classify_lane("completed", "failure") == "blocking")
+check("classify cancelled blocks", r.classify_lane("completed", "cancelled") == "blocking")
+check("classify in_progress unresolved", r.classify_lane("in_progress", None) == "unresolved")
+check("classify queued unresolved", r.classify_lane("queued", None) == "unresolved")
+check("required steps ok", r.required_steps_ok(SUCCESS_STEPS))
+new_success = [{"name": n, "conclusion": "success"} for n in
+               ("Install pinned xcodegen + swiftlint", "Generate Xcode project",
+                "SwiftLint", "Release stamp harness",
+                "Build and test with warnings as errors")]
+check("required steps ok (consolidated shape)",
+      r.required_steps_ok(new_success))
+check("required steps ok (legacy pair shape)",
+      r.required_steps_ok(LEGACY_STEPS))
+bad = list(SUCCESS_STEPS)
+bad[4] = {"name": "Build and test with warnings as errors",
+          "conclusion": "failure"}
+check("required steps catch Test failure", not r.required_steps_ok(bad))
+check("required steps catch missing lane", not r.required_steps_ok([]))
+
+# --- environment -------------------------------------------------------------
+check("env equal", r.env_status({"xcode": "X", "sim_runtime": "S"},
+                                {"xcode": "X", "sim_runtime": "S"}, False)[0] == "verified-equal")
+check("env xcode mismatch", r.env_status({"xcode": "X1", "sim_runtime": "S"},
+                                         {"xcode": "X2", "sim_runtime": "S"}, False)[0] == "mismatch")
+check("env missing is unverified",
+      r.env_status(None, {"xcode": "X", "sim_runtime": "S"}, False)[0] == "unverified")
+check("parse_time malformed is None", r.parse_time("not-a-time") is None)
+
+# --- decisions ---------------------------------------------------------------
+def decide(cur, cands, strict=False):
+    return r.evaluate(cur, cands, NOW, strict_env=strict)
+
+
+d, why, ev = decide(base_current(), [cand()])
+check("equivalent reuses (env verified)", d == "reuse" and why == "verified-equivalent-debug", (d, why))
+
+d, why, _ = decide(dict(base_current(), run_attempt=2), [cand()])
+check("manual rerun escapes to run", d == "run" and why == "manual-rerun", (d, why))
+
+d, why, _ = decide(dict(base_current(), lookup_failed=True), [cand()])
+check("lookup failure fail-opens to run", d == "run" and why == "lookup-failed", (d, why))
+
+d, why, ev = decide(base_current(), [cand(provenance={**cand()["provenance"], "env": None})])
+check("report-only reuses with unverified env + advisory",
+      d == "reuse" and ev.get("env_status") == "unverified" and "advisory" in ev, (d, why, ev))
+
+d, why, ev = decide(base_current(), [cand(provenance={**cand()["provenance"], "env": None})], strict=True)
+check("strict env blocks unverified", d == "run" and why == "unverified-environment", (d, why))
+
+d, why, ev = decide(base_current(), [cand(provenance={**cand()["provenance"],
+                                                     "env": {"xcode": "X2", "sim_runtime": "S1"}})])
+check("env change runs", d == "run" and why == "environment-change", (d, why))
+
+d, why, _ = decide(base_current(prior_head_ancestor={"1": False}), [cand()])
+check("head lineage runs", d == "run" and why == "head-lineage", (d, why))
+
+d, why, _ = decide(base_current(policy_equal={"1": False}), [cand()])
+check("policy change runs", d == "run" and why == "policy-change", (d, why))
+
+d, why, ev = decide(base_current(changed_outside_allowed=["ios/TimeOfLife/project.yml"]), [cand()])
+check("input change runs", d == "run" and why == "input-change", (d, why, ev))
+
+d, why, _ = decide(base_current(), [cand(updated_at="2026-12-02T10:41:19Z")])
+check("stale proof runs", d == "run" and why == "stale-proof", (d, why))
+
+d, why, _ = decide(base_current(), [cand(updated_at="garbage")])
+check("malformed timestamp runs", d == "run" and why == "stale-proof", (d, why))
+
+d, why, _ = decide(base_current(), [cand(steps=bad)])
+check("incomplete steps run", d == "run" and why == "steps-incomplete", (d, why))
+
+d, why, _ = decide(base_current(), [cand(provenance={**cand()["provenance"], "head_sha": "other"})])
+check("mismatched evidence runs", d == "run" and why == "mismatched-evidence", (d, why))
+
+d, why, _ = decide(base_current(), [cand(status="completed", conclusion="failure")])
+check("newer failure blocks", d == "run" and why == "newer-non-success-run", (d, why))
+
+d, why, _ = decide(base_current(), [cand(status="in_progress", conclusion=None)])
+check("newer in-progress blocks", d == "run" and why == "newer-unresolved-run", (d, why))
+
+d, why, _ = decide(base_current(), [cand(status="completed", conclusion="skipped")])
+check("skipped proof runs", d == "run" and why == "no-prior-proof", (d, why))
+
+d, why, _ = decide(base_current(), [cand(reused=True)])
+check("reused proof never refreshes", d == "run" and why == "no-prior-proof", (d, why))
+
+d, why, _ = decide(base_current(prior_head_ancestor={"9": True, "0": True},
+                                  policy_equal={"9": True, "0": True}),
+                    [cand(**{"run_id": 9, "status": "completed", "conclusion": "skipped"}),
+                     cand(**{"run_id": 0})])
+check("scan passes skips to older success", d == "reuse", (d, why))
+
+d, why, _ = decide(base_current(event_name="push"), [cand()])
+check("push always verifies", d == "run" and why == "push-always-verifies", (d, why))
+
+d, why, _ = decide(base_current(ios_applicable=False), [cand()])
+check("non-applicable PR", d == "not-applicable", (d, why))
+
+d, why, _ = decide(base_current(fork=True), [cand()])
+check("fork runs", d == "run" and why == "fork-head-repo", (d, why))
+
+d, why, _ = decide(base_current(), [])
+check("no candidates runs", d == "run" and why == "no-prior-proof", (d, why))
+
+print("---")
+print("pass=%d fail=%d" % (PASS, FAIL))
+sys.exit(1 if FAIL else 0)

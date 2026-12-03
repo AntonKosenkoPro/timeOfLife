@@ -198,6 +198,23 @@ task 6.6 acceptance: PENDING.
     Section 6 captures ran under that approval; section 7 montage stays
     deferred; final acceptance is task 6.6.
 
+## CI verification smoke check (`screenshot-verify`, outside the PR gate)
+
+The Screenshot build + full suite run in `.github/workflows/screenshot-verify.yml` —
+weekly on `main` (Monday 04:23 UTC) plus `workflow_dispatch` for the intended ref —
+with the same simulator isolation, pinned xcodegen install, warnings-as-errors
+protections, and suite coverage the PR lane used to carry. Status never blocks
+merges. The schedule and the dispatch listing take effect only once the workflow
+exists on `main` (no scheduled run is promised before the merge).
+
+- **Before a capture session:** dispatch `screenshot-verify` for the intended ref
+  (Actions → screenshot-verify → Run workflow) and require green before building
+  locally, or cite the latest weekly `main` run when the tree is clean. If the
+  workflow is not on `main` yet, skip this step and note it — do not treat the
+  absence as proof.
+- **After this change merges:** confirm one weekly run goes green on `main` (or
+  one manual dispatch for the merge commit) as the post-merge smoke check.
+
 ## Serialization and safety (standing rules)
 
 - One `xcodebuild` and one capture simulator at a time (see
