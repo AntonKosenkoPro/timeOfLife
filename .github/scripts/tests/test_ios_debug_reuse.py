@@ -337,6 +337,33 @@ try:
 except ValueError:
     check("empty equality_keys rejected", True)
 
+# --- round-4 findings ---------------------------------------------------------
+# 4787113963/4787113950: malformed --candidates/--ancestor-map/--policy-map
+# shapes exit 2 (documented internal error), never a raw AttributeError /
+# TypeError traceback (exit 1).
+for _label, _flag, _value in [
+        ("string-element candidates", "--candidates", '["x"]'),
+        ("non-dict-element candidates", "--candidates", '[1]'),
+        ("scalar ancestor map", "--ancestor-map", "5"),
+        ("scalar policy map", "--policy-map", '"yes"')]:
+    _rc = r.main(["--event", "pull_request", "--ios-applicable", "true",
+                  "--fork", "false", _flag, _value])
+    check("malformed %s exits 2, never traceback" % _label,
+          _rc == 2, _rc)
+
+# 4787114012: an internal evaluate() failure (malformed shape reaching the
+# selector past validation, e.g. non-list `steps`) exits 2 under the
+# documented internal-error contract instead of an unhandled traceback.
+_bad_cand = ('[{"run_id": 7, "attempt": 1, "job_id": 2, '
+             '"status": "completed", "conclusion": "success", '
+             '"reused": false, "steps": "oops", '
+             '"updated_at": "2026-12-03T10:41:19Z", "head_sha": "h", '
+             '"pr": null, "provenance": null}]')
+_rc = r.main(["--event", "pull_request", "--ios-applicable", "true",
+              "--fork", "false", "--candidates", _bad_cand])
+check("internal evaluate error exits 2, never traceback exit 1",
+      _rc == 2, _rc)
+
 print("---")
 print("pass=%d fail=%d" % (PASS, FAIL))
 sys.exit(1 if FAIL else 0)

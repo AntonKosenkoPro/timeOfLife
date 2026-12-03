@@ -138,7 +138,16 @@ jobs:
           set +e
           CURRENT_ENV="$(python3 .github/scripts/record_provenance.py --print-env 2>/dev/null)"
           if [ -z "$CURRENT_ENV" ]; then CURRENT_ENV="{}"; fi
-          printf 'json=%s\n' "$CURRENT_ENV" >> "$GITHUB_OUTPUT"
+          # Heredoc with a random per-run delimiter: GITHUB_OUTPUT parses
+          # plain `key=value` lines, so a multi-line (pretty-printed or
+          # newline-bearing) env JSON via printf would corrupt the output;
+          # the heredoc stays valid regardless of formatting.
+          DELIM="current-env-eof-$RANDOM-$RANDOM-$$"
+          {
+            echo "json<<$DELIM"
+            printf '%s\n' "$CURRENT_ENV"
+            echo "$DELIM"
+          } >> "$GITHUB_OUTPUT"
 
       - id: decide
         env:

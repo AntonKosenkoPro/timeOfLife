@@ -100,6 +100,34 @@ try:
 finally:
     p.sh = real_sh
 
+# --- round-4 finding 4787113940: live probe without --sim-name -------------
+# auto-detects the lane simulator so both sides agree -------------------------
+try:
+    p.sh = fake_sh({
+        "xcodebuild -version": "Xcode 16.4\nBuild version 16F6\n",
+        "xcrun simctl list devices -j": json.dumps(DEVICES),
+        "xcrun simctl list runtimes -j": json.dumps(RUNTIMES),
+    })
+    lane_env = p.observe_env("iPhone 16")
+    probe_env = p.observe_env()
+    check("live probe without --sim-name auto-detects the lane simulator",
+          probe_env["sim_name"] == "iPhone 16"
+          and probe_env["sim_runtime"] == "iOS 18.6", probe_env)
+    check("probe and lane record agree (verified-equal once enforced)",
+          r.env_status(lane_env, probe_env)[0] == "verified-equal",
+          (lane_env, probe_env))
+    p.sh = fake_sh({
+        "xcodebuild -version": "Xcode 16.4\nBuild version 16F6\n",
+        "xcrun simctl list devices -j": json.dumps({"devices": {}}),
+        "xcrun simctl list runtimes -j": json.dumps(RUNTIMES),
+    })
+    empty_probe = p.observe_env()
+    check("no available simulator stays null (fail-open, never crash)",
+          empty_probe["sim_runtime"] is None
+          and empty_probe["sim_name"] is None, empty_probe)
+finally:
+    p.sh = real_sh
+
 # --- --print-env CLI (finding-D wiring) ------------------------------------------
 proc = subprocess.run(
     [sys.executable, os.path.join(HERE, "..", "record_provenance.py"),

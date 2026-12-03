@@ -520,8 +520,12 @@ def main(argv=None):
         ancestor = json.loads(args.ancestor_map)
         policy_map = json.loads(args.policy_map)
         now = parse_time(args.now) if args.now else datetime.datetime.now(datetime.timezone.utc)
-        if not isinstance(candidates, list):
-            raise ValueError("candidates must be a JSON list")
+        if (not isinstance(candidates, list)
+                or not all(isinstance(c, dict) for c in candidates)
+                or not isinstance(ancestor, dict)
+                or not isinstance(policy_map, dict)):
+            raise ValueError("candidates/ancestor/policy maps must be "
+                             "JSON list/object shapes")
     except ValueError as exc:
         print("ios-debug-reuse: internal error: %s" % exc, file=sys.stderr)
         return 2
@@ -553,18 +557,16 @@ def main(argv=None):
         "current_env": current_env,
     }
     # run_id keys may be ints in JSON: normalize candidate lookup by str().
-    norm_candidates = []
-    for cand in candidates:
-        cand = dict(cand)
-        norm_candidates.append(cand)
-    current["prior_head_ancestor"] = {
-        str(k): v for k, v in ancestor.items()}
-    current["policy_equal"] = {str(k): v for k, v in policy_map.items()}
+    norm_candidates = [dict(cand) for cand in candidates]
 
-    decision, reason, evidence = evaluate(
-        current, norm_candidates, now,
-        strict_env=(args.strict_env or policy.get("strict_env", False)),
-        policy=policy)
+    try:
+        decision, reason, evidence = evaluate(
+            current, norm_candidates, now,
+            strict_env=(args.strict_env or policy.get("strict_env", False)),
+            policy=policy)
+    except Exception as exc:
+        print("ios-debug-reuse: internal error: %s" % exc, file=sys.stderr)
+        return 2
     if decision not in DECISIONS:
         print("ios-debug-reuse: internal error: unknown decision %r" % (decision,),
               file=sys.stderr)

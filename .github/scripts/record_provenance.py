@@ -82,22 +82,42 @@ def observe_env(sim_name=""):
             xcode = line
             break
     sim_runtime = ""
+    detected_name = sim_name
     try:
         devices = json.loads(sh("xcrun", "simctl", "list", "devices", "-j")
                              or "{}").get("devices", {})
-        for runtime, devs in devices.items():
-            for d in devs:
-                if d.get("name") == sim_name and d.get("isAvailable"):
-                    sim_runtime = runtime
+        wanted = sim_name
+        if not wanted:
+            # Live probe without a lane simulator name (the decision job
+            # invokes --print-env with no --sim-name): auto-detect the same
+            # simulator the lane resolves — first available iPhone in
+            # simctl order, mirroring the workflow `sim` step — so the
+            # equality keys (xcode, sim_runtime) can verify equal on a
+            # macOS runner. No simctl (Ubuntu) leaves the fields None
+            # (fail-open: unverified -> run).
+            for runtime, devs in devices.items():
+                for d in (devs or []):
+                    if ("iPhone" in (d.get("name") or "")
+                            and d.get("isAvailable")):
+                        sim_runtime = runtime
+                        wanted = detected_name = d.get("name")
+                        break
+                if sim_runtime:
                     break
-            if sim_runtime:
-                break
-    except (ValueError, AttributeError):
+        if wanted and not sim_runtime:
+            for runtime, devs in devices.items():
+                for d in (devs or []):
+                    if d.get("name") == wanted and d.get("isAvailable"):
+                        sim_runtime = runtime
+                        break
+                if sim_runtime:
+                    break
+    except (ValueError, AttributeError, TypeError):
         pass
     return {
         "xcode": xcode or None,
         "sim_runtime": resolve_runtime_name(sim_runtime) or None,
-        "sim_name": sim_name or None,
+        "sim_name": detected_name or None,
         "image_version": os.environ.get("ImageVersion"),
         "image_os": os.environ.get("ImageOS"),
         "runner_name": os.environ.get("RUNNER_NAME"),
@@ -111,7 +131,8 @@ def main(argv=None):
                     help="provenance file path (not required with --print-env)")
     ap.add_argument("--print-env", action="store_true",
                     help="print only the observed environment JSON to stdout "
-                         "(for --current-env wiring); writes no file")
+                         "(for --current-env wiring); without --sim-name the "
+                         "simulator is auto-detected when available; writes no file")
     args = ap.parse_args(argv)
 
     env = observe_env(args.sim_name)
