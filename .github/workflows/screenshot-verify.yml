@@ -103,7 +103,13 @@ jobs:
                  if d["name"] == sys.argv[1] and d.get("isAvailable")]
           print(max(cands)[1]["udid"])' "$NAME")
           echo "udid=$UDID" >> "$GITHUB_OUTPUT"
-          nohup xcrun simctl boot "$UDID" > "${RUNNER_TEMP}/sim-boot.log" 2>&1 &
+          # Boot NOW in the background so simulator startup overlaps the
+          # build. setsid detaches the boot from this step's process group
+          # so step-end cleanup cannot kill it; the test step addresses this
+          # exact device and waits if it is still booting — and xcodebuild
+          # boots it itself if this background boot ever fails.
+          echo "pre-booting simulator $UDID (full log in Test summary)"
+          setsid nohup xcrun simctl boot "$UDID" > "${RUNNER_TEMP}/sim-boot.log" 2>&1 < /dev/null &
 
       - name: Test Screenshot configuration
         # The TimeOfLife-Screenshot scheme exists so the ~900 lines of
@@ -127,6 +133,8 @@ jobs:
         if: always()
         run: |
           set -o pipefail
+          echo "--- pre-boot log (proves background boot survived the build) ---"
+          cat "${RUNNER_TEMP}/sim-boot.log" 2>/dev/null || echo "(no pre-boot log)"
           BUNDLE="${RUNNER_TEMP}/Screenshot.xcresult"
           [ -d "$BUNDLE" ] || { echo "no result bundle (build or test never ran)"; exit 0; }
           xcrun xcresulttool get test-results summary --path "$BUNDLE"
