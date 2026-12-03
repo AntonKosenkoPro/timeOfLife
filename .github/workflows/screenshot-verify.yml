@@ -41,6 +41,23 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Compute DerivedData cache key
+        # Stable across commits (toolchain + deps + project structure only)
+        # so weekly runs restore the latest main modules incrementally.
+        id: ddkey
+        run: |
+          XCODE_VER=$(xcodebuild -version | head -1 | awk '{print $2}')
+          DEPS_HASH=$(cat ios/TimeOfLife/TimeOfLife.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved ios/TimeOfLife/project.yml | shasum -a 256 | cut -d' ' -f1 | cut -c1-16)
+          echo "key=macos-15-dd-${XCODE_VER}-${DEPS_HASH}" >> "$GITHUB_OUTPUT"
+
+      - name: Restore DerivedData
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/Library/Developer/Xcode/DerivedData
+          key: ${{ steps.ddkey.outputs.key }}
+          restore-keys: |
+            macos-15-dd-
+
       - name: Install pinned xcodegen
         # xcodegen-only (swiftlint stays in lint-build-test): the pin is
         # fail-closed in ci_post_clone.sh (single source of truth). Same
@@ -141,3 +158,21 @@ jobs:
           xcrun xcresulttool get test-results summary --path "$BUNDLE"
           xcrun xcresulttool get test-results tests --path "$BUNDLE" \
             | python3 ios/TimeOfLife/scripts/summarize-xcresult.py "$BUNDLE"
+
+      - name: Prune DerivedData (main only)
+        # Index + logs never help the next compile; drop them so the saved
+        # entry stays close to the Build tree that actually speeds it up.
+        if: github.ref == 'refs/heads/main'
+        run: |
+          rm -rf ~/Library/Developer/Xcode/DerivedData/*/Index.noindex \
+                 ~/Library/Developer/Xcode/DerivedData/*/Logs
+
+      - name: Save DerivedData (main only)
+        # Run-unique suffix: every main push stores a fresh entry (LRU keeps
+        # the newest), so saves never collide. PR/weekly runs restore-only
+        # unless they run on main (weekly schedule does).
+        if: github.ref == 'refs/heads/main'
+        uses: actions/cache/save@v4
+        with:
+          path: ~/Library/Developer/Xcode/DerivedData
+          key: ${{ steps.ddkey.outputs.key }}-${{ github.run_id }}
