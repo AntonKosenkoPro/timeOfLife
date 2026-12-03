@@ -10,20 +10,15 @@ import XCTest
 /// pre-fix translation-only pan, passes with the guard. Opt-in only
 /// (TimeOfLife-HoldHarness scheme): never runs in CI.
 final class PlannerSelectionDragTests: XCTestCase {
+    /// Settle ceiling for the post-drag keyboard verdict (bounded absence
+    /// probe, not a fixed sleep: fails fast when the keyboard drops,
+    /// settles when it stays).
+    private let dragSettleTimeout: TimeInterval = 2.0
+
     @MainActor
     func testSelectionDragKeepsKeyboard() throws {
         continueAfterFailure = false
-        // NOTE: `HoldHarnessFlow.launchApp` sets only `launchEnvironment`,
-        // which this toolchain (Xcode 27.2 / iOS 27.2 sim) does not deliver
-        // to the app — runs land on the signed-out welcome screen. The app
-        // also accepts the same screen as a launch ARGUMENT
-        // (`TimeOfLifeApp.uiTestingScreen()`), so pass it that way here;
-        // the shared helper is left untouched.
-        let app = XCUIApplication()
-        app.terminate()
-        app.launchEnvironment["UITEST_SCREEN"] = "plannerWarm"
-        app.launchArguments += ["UITEST_SCREEN=plannerWarm"]
-        app.launch()
+        let app = HoldHarnessFlow.launchApp(screen: "plannerWarm")
         let composer = try openTodayComposer(in: app)
         composer.typeText("Keep this draft selection")
         guard app.keyboards.element.waitForExistence(timeout: HoldHarnessFlow.elementTimeout) else {
@@ -32,21 +27,26 @@ final class PlannerSelectionDragTests: XCTestCase {
         // Establish a genuine word selection first: a bare press-drag never
         // engages the text-selection path in this environment (no snapshot
         // difference, nothing to guard), so double-tap to select the word
-        // under the caret — the drag below then extends it.
+        // under the caret — the drag below then extends it. The edit menu
+        // proves a selection was actually established: without it the drag
+        // below is a plain pan and the test would pass vacuously (passing
+        // pre-fix too, with nothing for the guard to protect).
         composer.doubleTap()
-        Thread.sleep(forTimeInterval: 1.0)
+        guard app.menuItems.firstMatch.waitForExistence(timeout: HoldHarnessFlow.elementTimeout) else {
+            throw HoldHarnessError.blocker("word selection never established (no edit menu) — no drag verdict possible")
+        }
         HoldHarnessFlow.attach(XCUIScreen.main.screenshot(), named: "selection-established", to: self)
         guard app.keyboards.element.exists else {
             throw HoldHarnessError.blocker("keyboard lost establishing the word selection — no drag verdict possible")
         }
         // Selection drag: press into the selected word, drag downward to
-        // extend, release.
+        // extend, release. Bounded absence probe, not a fixed sleep.
         let start = composer.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
         let end = start.withOffset(CGVector(dx: 0, dy: 64))
         start.press(forDuration: 0.3, thenDragTo: end)
-        Thread.sleep(forTimeInterval: 1.0)
+        let dismissed = app.keyboards.element.waitForNonExistence(timeout: dragSettleTimeout)
         HoldHarnessFlow.attach(XCUIScreen.main.screenshot(), named: "selection-drag", to: self)
-        XCTAssertTrue(app.keyboards.element.exists, "selection drag dismissed the keyboard")
+        XCTAssertFalse(dismissed, "selection drag dismissed the keyboard")
         XCTAssertEqual(composer.value as? String, "Keep this draft selection", "selection drag altered the draft")
     }
 

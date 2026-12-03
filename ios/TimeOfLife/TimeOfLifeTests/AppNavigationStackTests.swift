@@ -58,14 +58,20 @@ struct AppNavigationStackTapRequestsTests {
 
         navigation.requestTrack()
         navigation.requestIslandStop()
+        let preResetTrack = navigation.trackRequestID
+        let preResetStop = navigation.islandStopRequestID
         navigation.resetTapRequests()
-        #expect(navigation.trackRequestID == 0)
-        #expect(navigation.islandStopRequestID == 0)
-        #expect(!navigation.claimTrackRequest(navigation.trackRequestID))
+        // Reset discards without reusing IDs: counters stay monotonic and
+        // the pending requests are marked consumed. A stale pre-reset
+        // delivery claimed after the reset must not poison the next link.
+        #expect(navigation.trackRequestID == preResetTrack)
+        #expect(navigation.islandStopRequestID == preResetStop)
+        #expect(!navigation.claimTrackRequest(preResetTrack))
+        #expect(!navigation.claimIslandStopRequest(preResetStop))
         // The pre-reset Track request was fresh and unclaimed: a new
-        // Track subscriber after the reset must not observe it (the
-        // counter read above is 0 either way, so only a subscriber
-        // proves the discard).
+        // Track subscriber after the reset must not observe it (only a
+        // subscriber proves the discard — the counters above are
+        // unchanged by design).
         var trackDeliveries = 0
         let nextTrackSession = navigation.$trackRequestID.sink { id in
             if navigation.claimTrackRequest(id) { trackDeliveries += 1 }
@@ -77,5 +83,27 @@ struct AppNavigationStackTapRequestsTests {
         #expect(stops == 3)
         withExtendedLifetime(nextSession) {}
         withExtendedLifetime(nextTrackSession) {}
+    }
+
+    @Test("A stale pre-reset delivery claimed post-reset does not block the next link")
+    func resetIsMonotonicAcrossStaleDelivery() {
+        // Regression for the zeroing replay hole: with counters reset to 0,
+        // a stale pre-reset delivery claimed after the reset set the marker
+        // to 1, and the next genuine link reused ID 1 — silently dropped.
+        let navigation = AppNavigationStack()
+        var deliveries = 0
+        let live = navigation.$trackRequestID.sink { id in
+            if navigation.claimTrackRequest(id) { deliveries += 1 }
+        }
+        navigation.requestTrack()
+        #expect(deliveries == 1)
+        navigation.resetTapRequests()
+        // Stale redelivery of the pre-reset request, arriving late (a queued
+        // onReceive from the dying shell): already consumed, never re-claimed.
+        #expect(!navigation.claimTrackRequest(1))
+        #expect(deliveries == 1)
+        navigation.requestTrack()
+        #expect(deliveries == 2)
+        withExtendedLifetime(live) {}
     }
 }

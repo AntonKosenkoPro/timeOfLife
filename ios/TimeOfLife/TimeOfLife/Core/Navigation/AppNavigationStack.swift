@@ -52,11 +52,13 @@ final class AppNavigationStack: ObservableObject {
     }
 
     /// Discards pending links on sign-out so the next account cannot handle them.
+    /// Monotonic: counters are never zeroed — the consumed markers advance to
+    /// the current values instead. Zeroing would reuse IDs, so a stale
+    /// pre-reset delivery claimed post-reset would poison the marker and the
+    /// next genuine link (reusing the same ID) would be silently dropped.
     func resetTapRequests() {
-        trackRequestID = 0
-        islandStopRequestID = 0
-        consumedTrackRequestID = 0
-        consumedIslandStopRequestID = 0
+        consumedTrackRequestID = trackRequestID
+        consumedIslandStopRequestID = islandStopRequestID
     }
 }
 

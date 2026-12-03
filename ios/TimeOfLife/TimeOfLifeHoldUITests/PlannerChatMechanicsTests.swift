@@ -147,7 +147,11 @@ final class PlannerChatMechanicsTests: XCTestCase {
         continueAfterFailure = false
         let app = HoldHarnessFlow.launchApp(screen: "plannerWarm")
         let composer = try openTodayComposer(in: app)
-        let draft = String(repeating: "abcde ", count: 10) + "ab"
+        // Clearly over the 60-char composer limit (ActivityName.maxLength):
+        // a 2-char margin cannot tell a boundary regression from a
+        // miscounted fixture, so this draft exceeds it by an order of
+        // magnitude instead of sitting at the edge.
+        let draft = String(repeating: "abcde ", count: 20) + "ab"
         let initialCount = taskRowCount(in: app)
         composer.typeText(draft)
         let error = app.staticTexts["PlannerComposerTooLongError"]
