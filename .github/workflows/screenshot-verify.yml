@@ -87,14 +87,14 @@ jobs:
         working-directory: ios/TimeOfLife
         run: xcodegen generate
 
-      - name: Build Screenshot configuration
+      - name: Build Screenshot configuration for testing
+        # -quiet for the same reason as the main lane: suppress build
+        # chatter at the source, single compile shared with the test step.
         working-directory: ios/TimeOfLife
         run: |
-          # Raw output (no formatter pipe): xcpretty swallows Swift Testing
-          # progress and mislabels completion; the exit code propagates directly.
           xcodebuild -scheme TimeOfLife-Screenshot \
             -destination 'generic/platform=iOS Simulator' \
-            build
+            build-for-testing -quiet
 
       - name: Resolve simulator destination
         id: sim
@@ -143,7 +143,7 @@ jobs:
           xcodebuild -scheme TimeOfLife-Screenshot \
             -destination "platform=iOS Simulator,id=${{ steps.sim.outputs.udid }}" \
             -resultBundlePath "${RUNNER_TEMP}/Screenshot.xcresult" \
-            test
+            test-without-building
 
       - name: Test summary (counts + slowest suites/tests)
         # The .xcresult tail replaces the summary role the xcpretty pipe
