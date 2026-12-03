@@ -292,6 +292,17 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Cache SPM checkouts
+        # Cold runners re-clone GRDB + Sentry every run (tens of seconds of
+        # the setup phase). The cache holds pure sources keyed by the
+        # tracked Package.resolved; actions/cache saves it on miss.
+        uses: actions/cache@v4
+        with:
+          path: ~/Library/Caches/org.swift.swiftpm
+          key: ${{ runner.os }}-spm-${{ hashFiles('ios/TimeOfLife/TimeOfLife.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
+          restore-keys: |
+            ${{ runner.os }}-spm-
+
       - name: Install pinned xcodegen + swiftlint
         # Both tools are fail-closed pinned in the Cloud scripts; an unpinned
         # brew install would let the PR gate drift from the release gate the
