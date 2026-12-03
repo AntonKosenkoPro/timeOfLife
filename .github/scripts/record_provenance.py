@@ -9,6 +9,7 @@ when the environment cannot be fully observed — a missing record only means
 future follow-ups fail open to `run`, never a silent skip.
 
 Usage: python3 .github/scripts/record_provenance.py --sim-name NAME --out PATH
+       python3 .github/scripts/record_provenance.py --print-env  # env JSON only
 """
 
 import argparse
@@ -35,22 +36,40 @@ def sh(*cmd):
     return p.stdout
 
 
-def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--sim-name", default="")
-    ap.add_argument("--out", required=True)
-    args = ap.parse_args()
+def resolve_runtime_name(identifier):
+    """Map a simctl runtime identifier to its human-readable runtime name.
 
-    ls_tree = sh("git", "ls-tree", "-r", "HEAD").splitlines()
+    `simctl list devices -j` keys runtimes by identifier
+    (e.g. ``com.apple.CoreSimulator.SimRuntime.iOS-18-6``) while humans and
+    `simctl list runtimes -j` report the name (e.g. ``iOS 18.6``). Both the
+    recorded provenance and the live current-env go through this function,
+    so either representation compares equal as long as it is consistent —
+    but the resolved name is the stable, readable record. Falls back to the
+    identifier when the runtimes list is unavailable or has no match.
+    """
+    if not identifier:
+        return identifier
     try:
-        snap = snapshot_from_ls_tree(ls_tree)
-    except ValueError as exc:
-        print("::warning::provenance snapshot failed: %s" % exc)
-        snap = {}
-    merge_sha = sh("git", "rev-parse", "HEAD").strip() or None
-    base_sha = sh("git", "rev-parse", "HEAD^1").strip() or None
-    head_sha = sh("git", "rev-parse", "HEAD^2").strip() or None
+        payload = json.loads(
+            sh("xcrun", "simctl", "list", "runtimes", "-j") or "{}")
+    except ValueError:
+        return identifier
+    runtimes = payload.get("runtimes") or []
+    if not isinstance(runtimes, list):
+        return identifier
+    for rt in runtimes:
+        if isinstance(rt, dict) and rt.get("identifier") == identifier:
+            return rt.get("name") or identifier
+    return identifier
 
+
+def observe_env(sim_name=""):
+    """Best-effort snapshot of the verification environment (Xcode, simulator).
+
+    Missing tools (e.g. an Ubuntu decision runner with no Xcode/simctl)
+    yield None fields; the selector treats that as unverified and fail-opens
+    to `run`, never a skip.
+    """
     xcode = ""
     for line in sh("xcodebuild", "-version").splitlines():
         line = line.strip()
@@ -63,13 +82,49 @@ def main():
                              or "{}").get("devices", {})
         for runtime, devs in devices.items():
             for d in devs:
-                if d.get("name") == args.sim_name and d.get("isAvailable"):
+                if d.get("name") == sim_name and d.get("isAvailable"):
                     sim_runtime = runtime
                     break
             if sim_runtime:
                 break
     except (ValueError, AttributeError):
         pass
+    return {
+        "xcode": xcode or None,
+        "sim_runtime": resolve_runtime_name(sim_runtime) or None,
+        "sim_name": sim_name or None,
+        "image_version": os.environ.get("ImageVersion"),
+        "image_os": os.environ.get("ImageOS"),
+        "runner_name": os.environ.get("RUNNER_NAME"),
+    }
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--sim-name", default="")
+    ap.add_argument("--out", default="",
+                    help="provenance file path (not required with --print-env)")
+    ap.add_argument("--print-env", action="store_true",
+                    help="print only the observed environment JSON to stdout "
+                         "(for --current-env wiring); writes no file")
+    args = ap.parse_args(argv)
+
+    env = observe_env(args.sim_name)
+    if args.print_env:
+        print(json.dumps(env, sort_keys=True))
+        return 0
+    if not args.out:
+        ap.error("--out is required without --print-env")
+
+    ls_tree = sh("git", "ls-tree", "-r", "HEAD").splitlines()
+    try:
+        snap = snapshot_from_ls_tree(ls_tree)
+    except ValueError as exc:
+        print("::warning::provenance snapshot failed: %s" % exc)
+        snap = {}
+    merge_sha = sh("git", "rev-parse", "HEAD").strip() or None
+    base_sha = sh("git", "rev-parse", "HEAD^1").strip() or None
+    head_sha = sh("git", "rev-parse", "HEAD^2").strip() or None
 
     record = {
         "version": 1,
@@ -78,14 +133,7 @@ def main():
         "head_sha": head_sha,
         "snapshot_hash": snapshot_hash(snap) if snap else None,
         "policy_hash": policy_hash_for_snap(snap) if snap else None,
-        "env": {
-            "xcode": xcode or None,
-            "sim_runtime": sim_runtime or None,
-            "sim_name": args.sim_name or None,
-            "image_version": os.environ.get("ImageVersion"),
-            "image_os": os.environ.get("ImageOS"),
-            "runner_name": os.environ.get("RUNNER_NAME"),
-        },
+        "env": env,
     }
     with open(args.out, "w") as fh:
         json.dump(record, fh, indent=1, sort_keys=True)

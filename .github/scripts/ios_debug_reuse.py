@@ -203,7 +203,7 @@ def parse_time(value):
     return dt
 
 
-def env_status(provenance_env, current_env, strict):
+def env_status(provenance_env, current_env):
     """Compare recorded vs current verification environment.
 
     Equality requires the same Xcode build and simulator runtime; the image
@@ -212,7 +212,8 @@ def env_status(provenance_env, current_env, strict):
     20261123.0558.1 within 67 minutes, so pinning the image build would make
     reuse nearly unreachable while Xcode+simulator define test semantics).
     Missing provenance (historical runs predate the artifact) is unverified:
-    advisory in report-only mode, blocking once reuse is enforced.
+    advisory in report-only mode, blocking once reuse is enforced (the
+    caller applies strictness — this helper only classifies evidence).
     """
     if not provenance_env:
         return ("unverified", "no prior environment record (pre-artifact run)")
@@ -245,7 +246,7 @@ def evaluate(current, candidates, now, strict_env=False, policy=None):
              merge_sha/base_sha/head_sha/snapshot_hash/policy_hash/env).
     policy: live selector knobs from load_policy() (proof_ttl_hours,
              required_lane_steps); None keeps module defaults (fixtures).
-    Returns (decision, reason, evidence).
+    Returns (decision, reason, evidence); decision is always a DECISIONS member.
     """
     if current.get("event_name") != "pull_request":
         return ("run", "push-always-verifies",
@@ -333,7 +334,7 @@ def evaluate(current, candidates, now, strict_env=False, policy=None):
             return ("run", "stale-proof",
                     {"run_id": run_id, "updated_at": cand.get("updated_at"),
                      "note": "proof older than %s h or undated" % ttl_hours})
-        env = env_status(prov.get("env"), current.get("current_env"), strict_env)
+        env = env_status(prov.get("env"), current.get("current_env"))
         evidence = {"run_id": run_id, "attempt": cand.get("attempt"),
                     "job_id": cand.get("job_id"),
                     "prior_head": cand.get("head_sha"),
@@ -459,13 +460,21 @@ def main(argv=None):
         candidates = json.loads(args.candidates)
         ancestor = json.loads(args.ancestor_map)
         policy_map = json.loads(args.policy_map)
-        current_env = json.loads(args.current_env or "{}") or None
         now = parse_time(args.now) if args.now else datetime.datetime.now(datetime.timezone.utc)
         if not isinstance(candidates, list):
             raise ValueError("candidates must be a JSON list")
     except ValueError as exc:
         print("ios-debug-reuse: internal error: %s" % exc, file=sys.stderr)
         return 2
+    try:
+        current_env = json.loads(args.current_env or "{}") or None
+    except ValueError:
+        # Fail-open: a garbled environment record must never fail the gate
+        # or (worse) read as a match — it degrades to unverified, and the
+        # selector runs afresh (or reuses report-only with an advisory).
+        print("ios-debug-reuse: warning: unparseable --current-env; "
+              "treating as unverified", file=sys.stderr)
+        current_env = None
 
     changed = [p for p in args.changed_outside_allowed.split("\n") if p]
     current = {
@@ -497,6 +506,10 @@ def main(argv=None):
         current, norm_candidates, now,
         strict_env=(args.strict_env or policy.get("strict_env", False)),
         policy=policy)
+    if decision not in DECISIONS:
+        print("ios-debug-reuse: internal error: unknown decision %r" % (decision,),
+              file=sys.stderr)
+        return 2
     out_lines = ["decision=%s" % decision, "reason=%s" % reason,
                  "evidence=%s" % json.dumps(evidence, sort_keys=True)]
     out_path = os.environ.get("GITHUB_OUTPUT")

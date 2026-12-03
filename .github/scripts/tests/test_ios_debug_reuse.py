@@ -110,11 +110,19 @@ check("required steps catch missing lane", not r.required_steps_ok([]))
 
 # --- environment -------------------------------------------------------------
 check("env equal", r.env_status({"xcode": "X", "sim_runtime": "S"},
-                                {"xcode": "X", "sim_runtime": "S"}, False)[0] == "verified-equal")
+                                {"xcode": "X", "sim_runtime": "S"})[0] == "verified-equal")
 check("env xcode mismatch", r.env_status({"xcode": "X1", "sim_runtime": "S"},
-                                         {"xcode": "X2", "sim_runtime": "S"}, False)[0] == "mismatch")
+                                         {"xcode": "X2", "sim_runtime": "S"})[0] == "mismatch")
 check("env missing is unverified",
-      r.env_status(None, {"xcode": "X", "sim_runtime": "S"}, False)[0] == "unverified")
+      r.env_status(None, {"xcode": "X", "sim_runtime": "S"})[0] == "unverified")
+# Finding C regression: identical full-shape provenance environments (as
+# record_provenance.observe_env() emits, extra keys included) must verify.
+_PROV_ENV = {"xcode": "Xcode 16.4", "sim_runtime": "iOS 18.5",
+             "sim_name": "iPhone 16",
+             "image_version": "20261130.0572.1", "image_os": "macos-15",
+             "runner_name": "macos-15-x"}
+check("provenance-vs-current-env equality succeeds for identical environments",
+      r.env_status(dict(_PROV_ENV), dict(_PROV_ENV))[0] == "verified-equal")
 check("parse_time malformed is None", r.parse_time("not-a-time") is None)
 
 # --- decisions ---------------------------------------------------------------
@@ -256,6 +264,22 @@ with _tempfile.NamedTemporaryFile("w", suffix=".json",
 check("report_only=false fails closed (activation is a separate change)",
       r.main(["--event", "pull_request", "--ios-applicable", "true",
               "--fork", "false", "--policy-file", enforced_path]) == 2)
+
+# --- review findings ----------------------------------------------------------
+# Finding A: every emitted decision is a DECISIONS member (main validates).
+for _d, _why, _ev in [
+        r.evaluate(base_current(), [cand()], NOW),
+        r.evaluate(base_current(), [], NOW),
+        r.evaluate(base_current(ios_applicable=False), [cand()], NOW)]:
+    check("decision %r is a DECISIONS member" % (_d,),
+          _d in r.DECISIONS, (_d, _why))
+# Finding D (selector side): a garbled --current-env fail-opens to run
+# (unverified), never an internal error.
+_rc = r.main(["--event", "pull_request", "--ios-applicable", "true",
+              "--fork", "false", "--candidates", "[]",
+              "--current-env", "{not-json"])
+check("unparseable --current-env fail-opens to run, never exit 2",
+      _rc == 0, _rc)
 
 print("---")
 print("pass=%d fail=%d" % (PASS, FAIL))

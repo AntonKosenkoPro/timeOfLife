@@ -125,6 +125,21 @@ jobs:
         with:
           fetch-depth: 0
 
+      - id: current-env
+        # Best-effort observation of THIS runner's toolchain with the same
+        # provenance mechanism that records lane environments
+        # (record_provenance.py --print-env emits the env JSON only).
+        # Ubuntu decision runners have no Xcode/simctl, so the fields are
+        # null and the selector fail-opens to `unverified` (never a skip);
+        # once the decision observes a macOS toolchain the provenance
+        # comparison is exact and stale Xcode/runtime drift yields
+        # `environment-change` instead of silent reuse.
+        run: |
+          set +e
+          CURRENT_ENV="$(python3 .github/scripts/record_provenance.py --print-env 2>/dev/null)"
+          if [ -z "$CURRENT_ENV" ]; then CURRENT_ENV="{}"; fi
+          printf 'json=%s\n' "$CURRENT_ENV" >> "$GITHUB_OUTPUT"
+
       - id: decide
         env:
           GH_TOKEN: ${{ github.token }}
@@ -138,6 +153,7 @@ jobs:
           REPO: ${{ github.repository }}
           RUN_ID: ${{ github.run_id }}
           RUN_ATTEMPT: ${{ github.run_attempt }}
+          CURRENT_ENV: ${{ steps.current-env.outputs.json }}
         run: |
           set -u
           # Push and non-PR events always verify (push/release never consume
@@ -232,7 +248,7 @@ jobs:
             --base-sha "${BASE_SHA:-}" --head-sha "${HEAD_SHA:-}" \
             --changed-outside-allowed "$CHANGED" \
             --ancestor-map "$ANCESTOR" --policy-map "$POLICY" \
-            --candidates "$CANDIDATES" --current-env '{}' \
+            --candidates "$CANDIDATES" --current-env "$CURRENT_ENV" \
             --run-attempt "${RUN_ATTEMPT:-1}" \
             --lookup-failed "$LOOKUP_FAILED"
 
