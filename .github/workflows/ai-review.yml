@@ -195,8 +195,8 @@ jobs:
                 budgetSource = `auto (${changedLines} lines)`;
               }
             }
-            let model = (params.model || 'deepseek-v4.1-flash').toLowerCase();
-            if (!/^[a-z0-9._:/-]+$/.test(model)) return fail(`Invalid model '${params.model}'. Use an OpenCode Go model ID (e.g. deepseek-v4.1-flash, glm-5.3-flash).`);
+            let model = (params.model || 'hy4-flash').toLowerCase();
+            if (!/^[a-z0-9._:/-]+$/.test(model)) return fail(`Invalid model '${params.model}'. Use an OpenCode Go model ID (e.g. hy4-flash, glm-5.3-flash).`);
             let think = (params.think || 'max').toLowerCase();
             if (!['max', 'medium', 'off'].includes(think)) return fail(`Invalid think '${params.think}'. (maps to reasoning_effort max|medium|minimal)`);
             let full = (params.full || 'false').toLowerCase();
@@ -230,15 +230,15 @@ jobs:
         continue-on-error: true
         uses: alibaba/open-code-review@v1.12.9
         with:
-          # OpenCode Go — OpenAI-compatible endpoint. Model IDs are Go catalog IDs (deepseek-v4.1-flash, glm-5.3-flash, ...).
+          # OpenCode Go — OpenAI-compatible endpoint. Model IDs are Go catalog IDs (hy4-flash, glm-5.3-flash, ...).
           llm_url: https://opencode.ai/inference/go/openai/v1
           llm_auth_token: ${{ secrets.OPENCODE_GO_API_KEY }}
           # Go requires x-opencode-session for routing (else 400 MissingSessionID
           # on every call); run-scoped value keeps prompt-cache routing stable.
           llm_extra_headers: 'x-opencode-session=${{ github.run_id }}-${{ github.run_attempt }}'
           # Any OpenCode Go model ID (endpoint fixed; parse step validates
-          # charset, trusted roles only). CI default is deepseek-v4.1-flash;
-          # e.g. `/review model=glm-5.3-flash` for the previous default.
+          # charset, trusted roles only). CI default is hy4-flash;
+          # e.g. `/review model=glm-5.3-flash` for the alternate.
           llm_model: ${{ env.REVIEW_MODEL }}
           # openai protocol (explicit; supersedes the required llm_use_anthropic boolean)
           llm_protocol: openai
@@ -248,10 +248,12 @@ jobs:
           llm_reasoning_effort: ${{ env.REASONING_EFFORT }}
           llm_timeout: '600'
           review_task_timeout: '15'
-          # Sized for the Go concurrency cap (20 per model): at the cap for
-          # maximum review parallelism; peak-hour downward adjustments may
-          # 429 individual file tasks (fail-open: they report failed).
-          review_concurrency: '20'
+          # Sized for hy4-flash headroom (60 concurrent file tasks):
+          # hy4-flash measured clean to 100 concurrent heavy gens
+          # (wall flat ~26-29s), so 60 leaves headroom; peak-hour
+          # downward adjustments may 429 individual file tasks
+          # (fail-open: they report failed).
+          review_concurrency: '60'
           # Default review effort low (one per-file round).
           # Overridable per-run via `/review effort=medium` or `effort=high`.
           effort: ${{ env.EFFORT }}
