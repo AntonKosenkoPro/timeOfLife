@@ -393,10 +393,23 @@ jobs:
         # generic Build step (2.7–3.4m on #270 runs 525/526).
         working-directory: ios/TimeOfLife
         run: |
-          set -o pipefail
+          # Raw output (no xcpretty): streams full Swift Testing ◇/✔ progress.
           xcodebuild -scheme TimeOfLife \
             -destination "platform=iOS Simulator,name=${{ steps.sim.outputs.name }},OS=latest" \
-            test | xcpretty
+            -resultBundlePath "${RUNNER_TEMP}/Test.xcresult" \
+            test
+
+      - name: Test summary (counts + slowest suites/tests)
+        # The .xcresult tail replaces the summary role the xcpretty pipe
+        # played; raw xcodebuild already streamed per-test progress above.
+        if: always()
+        run: |
+          set -o pipefail
+          BUNDLE="${RUNNER_TEMP}/Test.xcresult"
+          [ -d "$BUNDLE" ] || { echo "no result bundle (build or test never ran)"; exit 0; }
+          xcrun xcresulttool get test-results summary --path "$BUNDLE"
+          xcrun xcresulttool get test-results tests --path "$BUNDLE" \
+            | python3 ios/TimeOfLife/scripts/summarize-xcresult.py
 
       - name: Record Debug provenance
         # Binds this execution (tested merge, snapshot/policy hashes,

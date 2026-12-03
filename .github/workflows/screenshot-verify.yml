@@ -73,10 +73,11 @@ jobs:
       - name: Build Screenshot configuration
         working-directory: ios/TimeOfLife
         run: |
-          set -o pipefail
+          # Raw output (no formatter pipe): xcpretty swallows Swift Testing
+          # progress and mislabels completion; the exit code propagates directly.
           xcodebuild -scheme TimeOfLife-Screenshot \
             -destination 'generic/platform=iOS Simulator' \
-            build | xcpretty
+            build
 
       - name: Resolve simulator destination
         id: sim
@@ -97,7 +98,20 @@ jobs:
         # nothing and never run anywhere.
         working-directory: ios/TimeOfLife
         run: |
-          set -o pipefail
+          # Raw output (no xcpretty): streams full Swift Testing ◇/✔ progress.
           xcodebuild -scheme TimeOfLife-Screenshot \
             -destination "platform=iOS Simulator,name=${{ steps.sim.outputs.name }},OS=latest" \
-            test | xcpretty
+            -resultBundlePath "${RUNNER_TEMP}/Screenshot.xcresult" \
+            test
+
+      - name: Test summary (counts + slowest suites/tests)
+        # The .xcresult tail replaces the summary role the xcpretty pipe
+        # played; raw xcodebuild already streamed per-test progress above.
+        if: always()
+        run: |
+          set -o pipefail
+          BUNDLE="${RUNNER_TEMP}/Screenshot.xcresult"
+          [ -d "$BUNDLE" ] || { echo "no result bundle (build or test never ran)"; exit 0; }
+          xcrun xcresulttool get test-results summary --path "$BUNDLE"
+          xcrun xcresulttool get test-results tests --path "$BUNDLE" \
+            | python3 ios/TimeOfLife/scripts/summarize-xcresult.py
