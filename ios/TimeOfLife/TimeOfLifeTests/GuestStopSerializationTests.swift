@@ -26,6 +26,7 @@ struct GuestStopSerializationTests {
             self.base = base
             self.accountID = accountID
         }
+        @MainActor
         func settleHandoff() async {
             await store.closeAccount()
             try? await store.openAccount(userID: accountID, in: base)

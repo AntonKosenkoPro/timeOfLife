@@ -6,70 +6,121 @@ import Foundation
 /// Email must carry the same visual weight as Sign in with Apple (same
 /// button size and emphasis), ordered Apple first, email second, guest
 /// unchanged. Without a view-introspection harness these tests pin the
-/// source structure (PrimaryButton + identifiers + order) and the geometry
-/// contract both buttons share.
+/// construction sites that install the rendered controls (the
+/// `AppleSignInButton {` call site, the `accessibilityId:` argument the
+/// component forwards to the tree, the guest's installed identifier) with
+/// exactly-once occurrence checks plus source order, and the geometry
+/// parity both buttons resolve to.
 @Suite("Welcome auth actions — equal weight")
 struct WelcomeAuthActionsTests {
 
     /// Both prominent buttons share the 54 pt filled geometry: the native
     /// Apple control is framed at 54 pt and `PrimaryButton` mirrors it.
+    /// Fails if either side changes height independently.
     @Test("email PrimaryButton matches the Apple button height")
-    func emailButtonMatchesAppleHeight() {
-        #expect(PrimaryButton.minHeight == 54)
+    func emailButtonMatchesAppleHeight() throws {
+        let appleSource = try viewsSource(named: "AppleSignInButton.swift", in: "AppleSignIn")
+        #expect(appleSource.contains(".frame(height: 54)"),
+                "Apple button must keep its 54 pt frame")
+        #expect(PrimaryButton.minHeight == 54,
+                "email PrimaryButton must mirror the Apple button's 54 pt height")
     }
 
     @Test("Welcome renders email as a PrimaryButton with its identifier")
     func welcomeEmailIsPrimaryButton() throws {
-        let source = try viewsSource(named: "WelcomeView.swift")
+        let source = try viewsSource(named: "WelcomeView.swift", in: "Auth/Views")
         #expect(source.contains("PrimaryButton("),
                 "Welcome email action must use PrimaryButton for equal weight")
-        #expect(source.contains("WelcomeContinueWithEmailButton"))
-        #expect(source.contains("L10n.welcomeContinueWithEmail.text"))
+        #expect(occurrenceCount(of: "accessibilityId: \"WelcomeContinueWithEmailButton\"", in: source) == 1,
+                "email button identifier must be installed exactly once")
         #expect(source.contains("navigation.push(.emailEntry)"),
                 "email action must still push the email entry route")
+        // The constructor arg must reach the tree: PrimaryButton forwards
+        // it to the accessibility identifier (checked at the component).
+        let primarySource = try componentSource(named: "PrimaryButton.swift")
+        #expect(primarySource.contains(".accessibilityIdentifier(accessibilityId)"),
+                "PrimaryButton must forward accessibilityId to the rendered tree")
     }
 
     @Test("Welcome keeps Apple first, email second, guest last")
     func welcomeActionOrder() throws {
-        let source = try viewsSource(named: "WelcomeView.swift")
-        let apple = try #require(source.range(of: "AppleSignInButton"),
-                                 "Apple button missing from Welcome")
-        let email = try #require(source.range(of: "WelcomeContinueWithEmailButton"),
-                                 "email button missing from Welcome")
-        let guest = try #require(source.range(of: "WelcomeContinueAsGuestButton"),
-                                 "guest button missing from Welcome")
-        #expect(apple.lowerBound < email.lowerBound,
+        let source = try viewsSource(named: "WelcomeView.swift", in: "Auth/Views")
+        let apple = try #require(renderedPosition(of: "AppleSignInButton {", in: source),
+                                 "Apple button construction missing from Welcome")
+        let email = try #require(renderedPosition(of: "accessibilityId: \"WelcomeContinueWithEmailButton\"", in: source),
+                                  "email button identifier missing from Welcome")
+        let guest = try #require(renderedPosition(of: "\"WelcomeContinueAsGuestButton\"", in: source),
+                                  "guest button identifier missing from Welcome")
+        #expect(apple < email,
                 "Sign in with Apple must come before Continue with Email")
-        #expect(email.lowerBound < guest.lowerBound,
+        #expect(email < guest,
                 "Continue with Email must come before Continue without an account")
     }
 
     @Test("EnableSync keeps the same equal-weight email pairing")
     func enableSyncEmailIsPrimaryButton() throws {
-        let source = try viewsSource(named: "EnableSyncSheet.swift")
+        let source = try viewsSource(named: "EnableSyncSheet.swift", in: "Auth/Views")
         #expect(source.contains("PrimaryButton("),
                 "EnableSync email action must match Welcome's equal weight")
-        #expect(source.contains("EnableSyncContinueWithEmailButton"))
-        let apple = try #require(source.range(of: "AppleSignInButton"),
-                                 "Apple button missing from EnableSync")
-        let email = try #require(source.range(of: "EnableSyncContinueWithEmailButton"),
-                                 "email button missing from EnableSync")
-        #expect(apple.lowerBound < email.lowerBound,
+        #expect(occurrenceCount(of: "accessibilityId: \"EnableSyncContinueWithEmailButton\"", in: source) == 1,
+                "EnableSync email identifier must be installed exactly once")
+        let apple = try #require(renderedPosition(of: "AppleSignInButton {", in: source),
+                                  "Apple button construction missing from EnableSync")
+        let email = try #require(renderedPosition(of: "accessibilityId: \"EnableSyncContinueWithEmailButton\"", in: source),
+                                  "email button identifier missing from EnableSync")
+        #expect(apple < email,
                 "EnableSync must also order Apple before email")
     }
 
     // MARK: - Helpers
 
-    /// Reads a view source file relative to this test file:
-    /// `TimeOfLifeTests/*.swift` → `TimeOfLife/Features/Auth/Views/<name>`.
+    /// Reads a view source file relative to this test file.
+    /// `#filePath` is a compile-time source path (valid wherever the tests
+    /// build), with an ancestor-directory search as fallback for relocated
+    /// checkouts.
     private func viewsSource(
+        named file: String,
+        in subdir: String,
+        testFile: String = #filePath
+    ) throws -> String {
+        var dir = URL(fileURLWithPath: testFile).deletingLastPathComponent()
+        for _ in 0..<8 {
+            let candidate = dir
+                .deletingLastPathComponent()
+                .appendingPathComponent("TimeOfLife/Features/\(subdir)/\(file)")
+            if FileManager.default.fileExists(atPath: candidate.path) {
+                return try String(contentsOf: candidate, encoding: .utf8)
+            }
+            dir = dir.deletingLastPathComponent()
+        }
+        throw CocoaError(.fileNoSuchFile)
+    }
+
+    /// Reads a shared component source (`TimeOfLife/Core/Design/...`).
+    private func componentSource(
         named file: String,
         testFile: String = #filePath
     ) throws -> String {
-        let testsDir = URL(fileURLWithPath: testFile).deletingLastPathComponent()
-        let sourceURL = testsDir
-            .deletingLastPathComponent()
-            .appendingPathComponent("TimeOfLife/Features/Auth/Views/\(file)")
-        return try String(contentsOf: sourceURL, encoding: .utf8)
+        var dir = URL(fileURLWithPath: testFile).deletingLastPathComponent()
+        for _ in 0..<8 {
+            let candidate = dir
+                .deletingLastPathComponent()
+                .appendingPathComponent("TimeOfLife/Core/Design/Components/\(file)")
+            if FileManager.default.fileExists(atPath: candidate.path) {
+                return try String(contentsOf: candidate, encoding: .utf8)
+            }
+            dir = dir.deletingLastPathComponent()
+        }
+        throw CocoaError(.fileNoSuchFile)
+    }
+
+    /// The construction site of a rendered control (call site with its
+    /// body brace), not a comment or string mention.
+    private func renderedPosition(of token: String, in source: String) -> String.Index? {
+        source.range(of: token)?.lowerBound
+    }
+
+    private func occurrenceCount(of token: String, in source: String) -> Int {
+        source.components(separatedBy: token).count - 1
     }
 }

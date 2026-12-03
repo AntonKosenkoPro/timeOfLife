@@ -70,6 +70,11 @@ struct EnableSyncSheet: View {
         .accessibilityIdentifier("EnableSyncSheet")
     }
 
+    // The enrollment root intentionally shows no "preparing" progress of
+    // its own: signing in dismisses the sheet, and the gate's adoption
+    // overlay (preparing/committing/failed + retry) owns progress from
+    // there. An in-flight Apple sign-in surfaces through `welcomeVM`
+    // (`isLoading` disables both actions; `errorMessage` banners below).
     private var enrollmentRoot: some View {
         ScrollView {
             VStack(spacing: Theme.spacingLarge) {

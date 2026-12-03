@@ -12,8 +12,8 @@ import Foundation
 struct SignOutToWelcomeTests {
 
     @Test("explicit sign-out clears the account dataset and binds no guest")
-    func signOutClearsAccountDatasetWithNoGuest() async {
-        let container = makeContainer()
+    func signOutClearsAccountDatasetWithNoGuest() async throws {
+        let container = try makeContainer()
         container.activeDataset = .account("u1")
 
         await container.signOut()
@@ -26,8 +26,8 @@ struct SignOutToWelcomeTests {
     }
 
     @Test("Continue without an account binds a fresh guest dataset")
-    func chooseGuestBindsFreshGuest() {
-        let container = makeContainer()
+    func chooseGuestBindsFreshGuest() throws {
+        let container = try makeContainer()
 
         let id = container.chooseGuest()
 
@@ -36,8 +36,8 @@ struct SignOutToWelcomeTests {
     }
 
     @Test("sign-out keeps an already-active guest dataset")
-    func signOutKeepsActiveGuest() async {
-        let container = makeContainer()
+    func signOutKeepsActiveGuest() async throws {
+        let container = try makeContainer()
         let guestID = container.chooseGuest()
 
         await container.signOut()
@@ -48,7 +48,7 @@ struct SignOutToWelcomeTests {
 
     @Test("sign-out preserves the dormant account file for re-login")
     func signOutPreservesAccountFile() async throws {
-        let container = makeContainer()
+        let container = try makeContainer()
         let userID = "sow-" + UUID().uuidString.lowercased()
         _ = await container.prepareAccountStore(userID: userID)
         let fileURL = LocalStore.databaseURL(userID: userID)
@@ -77,11 +77,11 @@ struct SignOutToWelcomeTests {
 
     // MARK: - Helpers (mirroring SignInLifecycleTests)
 
-    private func makeContainer() -> AppContainer {
-        let url = URL(string: "https://example.com")!
+    private func makeContainer() throws -> AppContainer {
+        let url = try #require(URL(string: "https://example.com"))
         let repository = FakeAuthRepository()
         let keychain = InMemoryKeychainStore()
-        let cache = SessionCache(defaults: UserDefaults(suiteName: UUID().uuidString)!)
+        let cache = SessionCache(defaults: try #require(UserDefaults(suiteName: UUID().uuidString)))
         let sessionStore = SessionStore()
         let localStore = LocalStore()
         let connectivity = MockConnectivity(connected: true)

@@ -493,13 +493,7 @@ final class AccountDeletionCoordinator: ObservableObject {
             return false
         }
         if isTargetActive {
-            // End only the deleted account's Live Activity immediately —
-            // no Saved face, no entry, no outbox row. Never when a guest
-            // dataset is bound: cleanup must not touch the guest run or
-            // its Live Activity (optional-account-sync).
-            if !(await localStore.isGuestBound) {
-                await timerService.discardTimerDraftForDeletedAccount()
-            }
+            await discardDeletedAccountDraft()
         }
         do {
             try await localStore.eraseAccount(userID: accountID, in: fileBaseURL)
@@ -523,6 +517,19 @@ final class AccountDeletionCoordinator: ObservableObject {
         if monitoredAccountID == accountID { monitoredAccountID = nil }
         appleObserver.stop()
         return true
+    }
+
+    /// Ends only the deleted account's Live Activity immediately — no Saved
+    /// face, no entry, no outbox row. The skip is keyed on draft ownership,
+    /// not the guest binding: a bound guest with an active run keeps its
+    /// draft (cleanup must not steal it), while an idle bound guest still
+    /// gets its orphaned end (the deleted account's lingering activity).
+    private func discardDeletedAccountDraft() async {
+        if !(await localStore.isGuestBound) {
+            await timerService.discardTimerDraftForDeletedAccount()
+        } else if (try? await localStore.timerDraft()) == nil {
+            await timerService.endOrphanedActivities()
+        }
     }
 
     /// Clears only the deleted account's owned session artifacts: the

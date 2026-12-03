@@ -236,9 +236,10 @@ final class AppContainer: ObservableObject {
         )
         // The handoff commit needs the account lifecycle (rebind, retire,
         // publish, activate) — assigned post-init to avoid a self-capture
-        // during initialization.
+        // during initialization. Throwing: a failed rebind rejects the
+        // commit so enrollment records `.failed`, not `.done`.
         container.adoption.onCommit = { [weak container] adoption, accountID in
-            await container?.completeAdoption(adoption, accountID: accountID)
+            try await container?.completeAdoption(adoption, accountID: accountID)
         }
         return container
     }
@@ -441,13 +442,33 @@ final class AppContainer: ObservableObject {
         navigation.resetTapRequests()
     }
 
+    /// Discards an unbindable guest dataset (guest bind-failure escape
+    /// hatch in the gate): deletes the corrupt file when present, retires
+    /// the choice, clears the bind error, and binds nothing — the gate
+    /// returns to Welcome. Never throws: a failed removal still retires
+    /// the choice, so a corrupt file can never strand the gate. Only
+    /// touches the named guest dataset; dormant account files are intact.
+    func discardFailedGuestDataset(_ datasetID: String) async {
+        try? LocalStore.eraseGuest(datasetID: datasetID)
+        guestDatasets.retire()
+        if case let .guest(active) = activeDataset, active == datasetID {
+            activeDataset = nil
+        }
+        localStoreOpenError = nil
+        navigation.path = []
+        navigation.resetTapRequests()
+    }
+
     // MARK: - Guest datasets (optional-account-sync)
 
     /// Chooses a fresh guest dataset (Welcome's "Continue without an
     /// account" action only): persists the choice and publishes it as the
     /// active dataset. The caller binds it via `prepareGuestStore`.
+    /// Idempotent while a guest is already active: a double-tap returns
+    /// the existing choice instead of orphaning a fresh file per tap.
     @discardableResult
     func chooseGuest() -> String {
+        if case let .guest(id) = activeDataset { return id }
         let id = guestDatasets.chooseNewGuest()
         activeDataset = .guest(id)
         return id
@@ -514,17 +535,26 @@ final class AppContainer: ObservableObject {
     /// normal sync. Idempotent across crash recovery: the destination
     /// receipt makes the import a no-op on re-entry, and missing guest
     /// files are success.
-    func completeAdoption(_ adoption: GuestAdoptionImport, accountID: String) async {
+    ///
+    /// Throwing: the import already committed (receipt durable), so a
+    /// failed rebind surfaces through the gate instead of stranding the
+    /// shell — the dataset is cleared (never the dead guest: its file is
+    /// retired) and enrollment records `.failed`. Recovery re-opens the
+    /// account file, which already holds the committed import.
+    func completeAdoption(_ adoption: GuestAdoptionImport, accountID: String) async throws {
         await localStore.closeAccount()
         do {
             try await localStore.openAccount(userID: accountID)
         } catch {
-            // The import committed (receipt durable): surface the bind
-            // failure through the gate instead of stranding the shell.
-            // Recovery re-runs adoption, which resumes from the receipt.
+            // The main store is cleanly unbound and no dataset is
+            // published: the signed-in gate falls back to the account bind
+            // hold (with its sign-out escape), which retries the rebind.
+            // Never leave `.guest` published here — the guest file is
+            // retired, so that shell could neither read nor write.
+            activeDataset = nil
             localStoreOpenError = error
             Self.logger.error("Adoption rebind failed: \(String(describing: error), privacy: .public)")
-            return
+            throw error
         }
         do {
             try LocalStore.eraseGuest(datasetID: adoption.guestDatasetID)
@@ -547,7 +577,10 @@ final class AppContainer: ObservableObject {
             return
         }
         activeDataset = .account(accountID)
-        NotificationCenter.default.post(name: .activeDatasetChanged, object: nil)
+        // The observer (`RootView` fast-path) reads the account id from
+        // `object`: post it (never nil) so the commit mounts the account
+        // shell directly instead of re-running the bind hold.
+        NotificationCenter.default.post(name: .activeDatasetChanged, object: accountID)
         syncController.activate(userID: accountID)
         Task { [weak self] in
             guard let self else { return }

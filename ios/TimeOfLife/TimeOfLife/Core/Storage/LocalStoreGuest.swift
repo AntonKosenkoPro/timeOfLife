@@ -497,12 +497,14 @@ extension LocalStore {
         }
     }
 
-    /// Writes the transferred run as the destination's active draft.
+    /// Writes the transferred run as the destination's active draft,
+    /// preserving the snapshot's status verbatim (never silently
+    /// promoting a non-running draft to `running` across the handoff).
     private static func writeTimerDraftRow(_ db: Database, draft: RunningTimerDraft) throws {
         try db.execute(
             sql: """
                 INSERT INTO timer_state (id, activity_text, category_ids, notes, started_at, status, planner_task_id)
-                VALUES ('singleton', ?, ?, ?, ?, 'running', ?)
+                VALUES ('singleton', ?, ?, ?, ?, ?, ?)
                 ON CONFLICT(id) DO UPDATE SET
                     activity_text = excluded.activity_text,
                     category_ids = excluded.category_ids,
@@ -516,6 +518,7 @@ extension LocalStore {
                 deduplicate(draft.categoryIDs).joined(separator: ","),
                 draft.notes,
                 draft.startedAt,
+                draft.status,
                 draft.plannerTaskID,
             ]
         )
@@ -560,13 +563,14 @@ extension LocalStore {
             try db.execute(
                 sql: """
                     INSERT INTO timer_state (id, activity_text, category_ids, notes, started_at, status, planner_task_id)
-                    VALUES ('singleton', ?, ?, ?, ?, 'running', ?)
+                    VALUES ('singleton', ?, ?, ?, ?, ?, ?)
                     """,
                 arguments: [
                     dormant.activityText,
                     Self.deduplicate(dormant.categoryIDs).joined(separator: ","),
                     dormant.notes,
                     dormant.startedAt,
+                    dormant.status,
                     dormant.plannerTaskID,
                 ]
             )

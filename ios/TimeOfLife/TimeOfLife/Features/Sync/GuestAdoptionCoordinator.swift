@@ -50,8 +50,11 @@ final class GuestAdoptionCoordinator: ObservableObject, AdoptionHandoffGate {
     /// account, retire the guest, publish the account) — owned by the
     /// composition root, which holds the account lifecycle. Receives the
     /// adoption and the destination account id. Must be set before
-    /// `enroll`; tests set it directly.
-    var onCommit: (@MainActor (GuestAdoptionImport, String) async -> Void)?
+    /// `enroll`; tests set it directly. Throwing: a failed rebind (or
+    /// retire) rejects the commit so `enroll` records `.failed` instead of
+    /// `.done` — the gate then offers retry/recovery instead of stranding
+    /// a dead guest shell.
+    var onCommit: (@MainActor (GuestAdoptionImport, String) async throws -> Void)?
 
     /// - Parameters:
     ///   - makeStaging: fresh unbound `LocalStore` for destination staging.
@@ -120,9 +123,12 @@ final class GuestAdoptionCoordinator: ObservableObject, AdoptionHandoffGate {
             await staging.closeAccount()
             // A cancel before the claim leaves the guest untouched; a
             // CancellationError after the claim cannot occur (no
-            // cancellation check runs between claim and commit), and
-            // `cancel()` itself no-ops once committing — the retired guest
-            // can only move forward through the receipt.
+            // cancellation check runs between claim and commit, and the
+            // queue/store awaits in between are not cancellation-aware),
+            // and `cancel()` itself no-ops once committing — the retired
+            // guest can only move forward through the receipt. The
+            // `.committing` arm below is therefore defensive-only (kept so
+            // a future cancellation checkpoint cannot strand the fence up).
             if case .preparing = phase {
                 phase = .idle
                 pendingAccountID = nil
@@ -163,11 +169,14 @@ final class GuestAdoptionCoordinator: ObservableObject, AdoptionHandoffGate {
         try await staging.openAccount(userID: accountID, in: stagingBaseURL)
         let stagingSync = makeStagingSync(staging, accountID)
         stagingSync.activate(userID: accountID)
+        // Always parked, including on a `syncNow` throw (or task
+        // cancellation): without this a background cycle keeps running
+        // against a store the `catch` below then closes.
+        defer { stagingSync.deactivate() }
         await stagingSync.syncNow(userID: accountID)
         // Capture before deactivating: `deactivate()` parks the
         // controller `.inactive`, which would hide a failed first sync.
         let stagingStatus = stagingSync.status
-        stagingSync.deactivate()
         if case .error = stagingStatus {
             throw AdoptionError.preflightFailed
         }
@@ -192,7 +201,7 @@ final class GuestAdoptionCoordinator: ObservableObject, AdoptionHandoffGate {
         let adoption = GuestAdoptionImport(snapshot: snapshot, categoryMapping: mapping)
         try await staging.importGuestAdoption(adoption)
         await staging.closeAccount()
-        await onCommit?(adoption, accountID)
+        try await onCommit?(adoption, accountID)
     }
 
     /// Validates an enrollment request: no other enrollment in flight, a

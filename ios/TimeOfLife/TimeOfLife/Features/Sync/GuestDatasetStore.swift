@@ -23,7 +23,13 @@ final class GuestDatasetStore: ObservableObject {
         // Nil defaults (tests, previews, ad-hoc graphs) get an ephemeral
         // suite: the guest choice must never leak into the shared App Group
         // outside the production graph, which passes its suite explicitly.
-        let resolved = defaults ?? UserDefaults(suiteName: "test-\(UUID().uuidString)")!
+        // A nil suite creation (invalid/reserved name, sandbox limits)
+        // falls back to `.standard` instead of crashing: dataset ids are
+        // random local UUIDs, never credentials, so an ephemeral fallback
+        // only risks re-choosing, never data loss.
+        let resolved = defaults
+            ?? UserDefaults(suiteName: "test-\(UUID().uuidString)")
+            ?? UserDefaults.standard
         self.defaults = resolved
         self.generateID = generateID
         self.currentGuestDatasetID = resolved.string(forKey: Self.datasetIDKey)

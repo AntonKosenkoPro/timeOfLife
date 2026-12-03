@@ -315,9 +315,12 @@ struct RootView: View {
                     }
             } else {
                 if container.localStoreOpenError != nil {
-                    // Guest bind failure: offer a retry and an explicit
-                    // fresh start (the corrupt file is deleted only here,
-                    // by choice — never as a side effect).
+                    // Guest bind failure: Retry re-runs the bind, and
+                    // Delete local data discards the corrupt file and
+                    // returns to Welcome — a persistently unopenable guest
+                    // file must never strand the gate with no way out
+                    // (unlike the account branch, no sign-out escape
+                    // exists here: there is no session to sign out of).
                     VStack(spacing: 12) {
                         Text(L10n.errorLocalPersistence.text)
                             .font(.footnote)
@@ -328,6 +331,10 @@ struct RootView: View {
                             beginGuest(datasetID: guestID)
                         }
                         .accessibilityIdentifier("GateGuestRetryButton")
+                        Button(L10n.guestDeleteLocalData.text, role: .destructive) {
+                            Task { await container.discardFailedGuestDataset(guestID) }
+                        }
+                        .accessibilityIdentifier("GateGuestStartOverButton")
                     }
                     .padding()
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -394,6 +401,10 @@ struct RootView: View {
             if Task.isCancelled { return }
             guard case let .signedIn(current) = session.state, current.id == userID else { return }
             boundUserID = userID
+            // The account shell is mounted: no stale guest reveal may
+            // survive beside it (covers the missed-commit-notification
+            // path — the fast-path already clears these on commit).
+            boundGuestID = nil
             // Crash-reporting identity (observability Stage 0): opaque
             // account id only, never email.
             SentryReporter.setUserID(userID)

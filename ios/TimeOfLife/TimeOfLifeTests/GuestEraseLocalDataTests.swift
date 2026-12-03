@@ -25,8 +25,8 @@ struct GuestEraseLocalDataTests {
     private func makeHarness(
         guestID: String = "gtest-" + UUID().uuidString.lowercased(),
         adoption: GuestAdoptionCoordinator? = nil
-    ) -> Harness {
-        let built = makeContainer(guestID: guestID, adoption: adoption)
+    ) throws -> Harness {
+        let built = try makeContainer(guestID: guestID, adoption: adoption)
         let base = URL(fileURLWithPath: NSTemporaryDirectory())
             .appendingPathComponent(UUID().uuidString)
         try? FileManager.default.createDirectory(at: base, withIntermediateDirectories: true)
@@ -40,19 +40,20 @@ struct GuestEraseLocalDataTests {
     private func makeContainer(
         guestID: String,
         adoption: GuestAdoptionCoordinator?
-    ) -> (container: AppContainer, guestDatasets: GuestDatasetStore,
+    ) throws -> (container: AppContainer, guestDatasets: GuestDatasetStore,
           adoption: GuestAdoptionCoordinator, sessionStore: SessionStore) {
-        let url = URL(string: "https://example.com")!
+        let url = try #require(URL(string: "https://example.com"))
         let repository = FakeAuthRepository()
         let keychain = InMemoryKeychainStore()
-        let cache = SessionCache(defaults: UserDefaults(suiteName: UUID().uuidString)!)
+        let cache = SessionCache(defaults: try #require(UserDefaults(suiteName: UUID().uuidString)))
         let sessionStore = SessionStore()
         let localStore = LocalStore()
         let connectivity = MockConnectivity(connected: true)
         let authService = AuthService(
             repository: repository, keychain: keychain, cache: cache, sessionStore: sessionStore
         )
-        let guestDatasets = GuestDatasetStore(defaults: UserDefaults(suiteName: UUID().uuidString)!) {
+        let guestDefaults = UserDefaults(suiteName: UUID().uuidString)
+        let guestDatasets = GuestDatasetStore(defaults: guestDefaults) {
             guestID
         }
         let coordinator = adoption ?? GuestAdoptionCoordinator(
@@ -126,7 +127,7 @@ struct GuestEraseLocalDataTests {
 
     @Test("guest erase removes the guest file and returns to Welcome")
     func guestEraseRemovesFileAndBindsNothing() async throws {
-        let h = makeHarness()
+        let h = try makeHarness()
         try await bindGuest(h)
         let custom = makeCategory(name: "Band practice")
         _ = try await h.container.localStore.createCategory(custom)
@@ -169,7 +170,7 @@ struct GuestEraseLocalDataTests {
 
     @Test("sign-out without erase preserves the guest file and dataset")
     func noErasePreservesGuestData() async throws {
-        let h = makeHarness()
+        let h = try makeHarness()
         try await bindGuest(h)
         _ = try await h.container.localStore.createEntry(makeEntry(id: "ge-keep", text: "Kept"))
         #expect(FileManager.default.fileExists(atPath: guestDBPath(h)))
@@ -188,7 +189,7 @@ struct GuestEraseLocalDataTests {
 
     @Test("account erase removes only the account file, guest untouched")
     func accountEraseLeavesGuestAlone() async throws {
-        let h = makeHarness()
+        let h = try makeHarness()
         let accountID = "ae-" + UUID().uuidString.lowercased()
         try await h.container.localStore.openAccount(userID: accountID, in: h.base)
         _ = try await h.container.localStore.createEntry(makeEntry(id: "ae-1", text: "Account entry"))
@@ -224,7 +225,7 @@ struct GuestEraseLocalDataTests {
 
     @Test("erase is refused while the dataset is retired for handoff")
     func eraseRefusedWhileRetired() async throws {
-        let h = makeHarness()
+        let h = try makeHarness()
         try await bindGuest(h)
         _ = try await h.container.localStore.createEntry(makeEntry(id: "ge-handoff", text: "Jam"))
 
@@ -273,7 +274,7 @@ struct GuestEraseLocalDataTests {
             }
         )
         adoption.onCommit = { _, _ in }
-        let h = makeHarness(adoption: adoption)
+        let h = try makeHarness(adoption: adoption)
         try await bindGuest(h)
         _ = try await h.container.localStore.createEntry(makeEntry(id: "ge-prep", text: "Jam"))
         let stagingBase = h.base.appendingPathComponent("staging")

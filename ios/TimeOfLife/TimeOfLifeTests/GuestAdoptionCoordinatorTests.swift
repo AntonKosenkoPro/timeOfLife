@@ -64,7 +64,7 @@ struct GuestAdoptionCoordinatorTests {
 
     private func makeCoordinator(
         remote: CatalogSending = EmptyCatalog(),
-        onCommit: ((GuestAdoptionImport, String) -> Void)? = nil
+        onCommit: (@MainActor (GuestAdoptionImport, String) async throws -> Void)? = nil
     ) -> GuestAdoptionCoordinator {
         func stagingSync(_ staging: LocalStore, _ accountID: String) -> SyncController {
             SyncController(

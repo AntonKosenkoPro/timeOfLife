@@ -20,7 +20,11 @@ import LifioLiveActivityCore
 /// dataset instead of failing or double-writing.
 protocol AdoptionHandoffGate: Sendable {
     /// Waits until no handoff commit is in flight (returns immediately
-    /// when idle or when the handoff was cancelled).
+    /// when idle or when the handoff was cancelled). MainActor-bound: the
+    /// flag + waiter state lives on the coordinator's isolation, so only
+    /// MainActor callers may settle — enforced by the compiler, not by
+    /// convention.
+    @MainActor
     func settleHandoff() async
 }
 
@@ -249,6 +253,15 @@ final class TimerService: ObservableObject {
             // previews) has no commit to wait for, so the fence cannot
             // lift: surface the error instead of retrying blind against
             // a fence that is still up.
+            //
+            // The fence exists only post-claim, and the claim sets the
+            // gate flag in the same MainActor turn — so at this catch the
+            // commit is always in flight (or just finished and the waiters
+            // resume after the rebind): `settleHandoff` cannot no-op
+            // through the staging window, which never fences. A `.notBound`
+            // from the retry (rebind failed between settle and retry) is
+            // intentionally unmapped: the store is genuinely unbound and
+            // the caller surfaces it as a retryable unknown.
             guard let gate = handoffGate else { throw error }
             await gate.settleHandoff()
             let remapped = try await remappedForCurrentDataset(categoryIDs)

@@ -229,9 +229,12 @@ final class TrackViewModel: ObservableObject {
             }
             // A dormant account draft (adoption stashed a conflicting
             // destination run) surfaces as an explicit resume affordance —
-            // only with no active run behind it, never auto-started.
+            // only with no active run behind it, never auto-started. A
+            // throwing read (suspension, queue failure) propagates to the
+            // suspension/`needsReload` handling below — it must never
+            // collapse into "no dormant draft" and hide the affordance.
             if snapshot.draft == nil,
-               let dormant = try? await service.store.dormantTimerDraft(),
+               let dormant = try await service.store.dormantTimerDraft(),
                !dormant.activityText.isEmpty {
                 dormantResumeTitle = String(format: L10n.trackResumeDormant.text, dormant.activityText)
             } else {
@@ -761,6 +764,20 @@ final class TrackViewModel: ObservableObject {
         )
     }
 
+    /// Whether the receipt's dataset still owns this store: a store failure
+    /// must never silently drop the pending notes review. Suspension keeps
+    /// the review (the reload/confirm paths re-validate); any other
+    /// failure falls back to the direct binding comparison so a torn-down
+    /// account still drops it instead of retaining text for a dead file.
+    private func ownsReceiptDataset(receipt: TimerService.StopReceipt) async -> Bool {
+        do {
+            return try await service.store.ownsDataset(receipt.accountUserID)
+        } catch {
+            if DatabaseSuspension.isSuspensionError(error) { return true }
+            return await service.store.boundUserID == receipt.accountUserID
+        }
+    }
+
     /// Retains the unconfirmed running-notes text against the exact completed
     /// entry when the editor held changes at stop time. Clean sessions (no
     /// editor, unchanged or already-confirmed text) resolve with no decision.
@@ -775,7 +792,7 @@ final class TrackViewModel: ObservableObject {
         guard let stopping = stoppingNotes,
               stopping.current != confirmedNotes,
               stopping.runStartedAt == receipt.runStartedAt,
-              (try? await service.store.ownsDataset(receipt.accountUserID)) == true
+              await ownsReceiptDataset(receipt: receipt)
         else { return }
         pendingReview = PendingNotesReview(
             entryID: receipt.entryID,
@@ -809,10 +826,22 @@ final class TrackViewModel: ObservableObject {
         // never leave a phantom resume button over a consumed draft.
         dormantResumeTitle = nil
         do {
-            guard try await service.store.resumeDormantTimerDraft() else { return }
+            // A `false` (a run started or the dormant draft vanished
+            // between load and tap) leaves the dormant draft behind, so
+            // re-derive instead of stranding an affordance-free idle
+            // screen: the reload republishes the button when appropriate.
+            guard try await service.store.resumeDormantTimerDraft() else {
+                invalidate()
+                await loadIfNeeded()
+                return
+            }
             invalidate()
             await loadIfNeeded()
         } catch {
+            // The write threw (the dormant draft was NOT consumed — the
+            // resume is atomic), so re-derive: the next load republishes
+            // the button instead of leaving a stale-idle screen.
+            invalidate()
             errorMessage = L10n.text(in: .default, code: "error.unknown")
         }
     }
