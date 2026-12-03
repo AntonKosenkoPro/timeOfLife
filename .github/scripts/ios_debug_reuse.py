@@ -16,8 +16,9 @@ An unavailable reuse lookup selects `run`; only an internal selector error
 (exit 2: bad arguments, unreadable policy) fails the gate.
 
 Selector knobs (proof TTL, snapshot allowlist, required lane steps, policy
-paths) load live from `.github/ios-debug-policy.json` via `load_policy()`;
-tool pins and the runner class stay owned by the CI scripts (see design.md).
+paths, environment equality/advisory keys) load live from
+`.github/ios-debug-policy.json` via `load_policy()`; tool pins and the
+runner class stay owned by the CI scripts (see design.md).
 """
 
 import argparse
@@ -31,6 +32,16 @@ DECISIONS = ("run", "reuse", "not-applicable")
 
 # Proof expires with the rolling hosted image (design decision 2).
 PROOF_TTL_HOURS = 24
+
+# Verification environment: equality requires the same Xcode build and
+# simulator runtime; the image build number stays advisory (the macos-15
+# pool is heterogeneous — runs 525/526 of #270 landed on image builds
+# 20261130.0572.1 vs 20261123.0558.1 within 67 minutes, so pinning the
+# image build would make reuse nearly unreachable while Xcode+simulator
+# define test semantics). The versioned policy JSON may override both
+# lists (see load_policy); these are the defaults it mirrors.
+DEFAULT_ENV_EQUALITY_KEYS = ("xcode", "sim_runtime")
+DEFAULT_ENV_ADVISORY_KEYS = ("image_version", "runner_name")
 
 # Tree paths that may change without invalidating Debug verification.
 # An archive-only OpenSpec update is the eligible case (replay #270).
@@ -203,32 +214,45 @@ def parse_time(value):
     return dt
 
 
-def env_status(provenance_env, current_env):
+def env_status(provenance_env, current_env, equality_keys=None,
+               advisory_keys=None):
     """Compare recorded vs current verification environment.
 
-    Equality requires the same Xcode build and simulator runtime; the image
-    build number is recorded but advisory (the macos-15 pool is heterogeneous:
+    Equality requires every key in `equality_keys` (default
+    DEFAULT_ENV_EQUALITY_KEYS: Xcode build + simulator runtime); the image
+    build number stays advisory (the macos-15 pool is heterogeneous:
     runs 525/526 of #270 landed on image builds 20261130.0572.1 vs
     20261123.0558.1 within 67 minutes, so pinning the image build would make
     reuse nearly unreachable while Xcode+simulator define test semantics).
-    Missing provenance (historical runs predate the artifact) is unverified:
-    advisory in report-only mode, blocking once reuse is enforced (the
-    caller applies strictness — this helper only classifies evidence).
+    Advisory drift (default DEFAULT_ENV_ADVISORY_KEYS) is reported in the
+    detail but never blocks reuse. Missing provenance (historical runs
+    predate the artifact) is unverified: advisory in report-only mode,
+    blocking once reuse is enforced (the caller applies strictness — this
+    helper only classifies evidence).
     """
+    eq = (tuple(equality_keys) if equality_keys is not None
+          else DEFAULT_ENV_EQUALITY_KEYS)
+    adv = (tuple(advisory_keys) if advisory_keys is not None
+           else DEFAULT_ENV_ADVISORY_KEYS)
     if not provenance_env:
         return ("unverified", "no prior environment record (pre-artifact run)")
     if not current_env:
         return ("unverified", "no current environment record")
-    for key in ("xcode", "sim_runtime"):
+    for key in eq:
         old, new = provenance_env.get(key), current_env.get(key)
         if not old or not new:
             return ("unverified", "environment record incomplete (%s)" % key)
         if old != new:
             detail = "environment changed (%s: %r -> %r)" % (key, old, new)
             return ("mismatch", detail)
-    return ("verified-equal", "xcode=%s sim_runtime=%s image=%s" % (
+    detail = "xcode=%s sim_runtime=%s image=%s" % (
         provenance_env.get("xcode"), provenance_env.get("sim_runtime"),
-        provenance_env.get("image_version", "?")))
+        provenance_env.get("image_version", "?"))
+    drift = ["%s: %r -> %r" % (k, provenance_env.get(k), current_env.get(k))
+             for k in adv if provenance_env.get(k) != current_env.get(k)]
+    if drift:
+        detail += "; advisory drift (%s)" % "; ".join(drift)
+    return ("verified-equal", detail)
 
 
 def evaluate(current, candidates, now, strict_env=False, policy=None):
@@ -245,12 +269,16 @@ def evaluate(current, candidates, now, strict_env=False, policy=None):
              provenance (dict|None with
              merge_sha/base_sha/head_sha/snapshot_hash/policy_hash/env).
     policy: live selector knobs from load_policy() (proof_ttl_hours,
-             required_lane_steps); None keeps module defaults (fixtures).
+              required_lane_steps, policy_paths, environment_equality_keys,
+              environment_advisory_keys); None keeps module defaults
+              (fixtures).
     Returns (decision, reason, evidence); decision is always a DECISIONS member.
     """
     if current.get("event_name") != "pull_request":
         return ("run", "push-always-verifies",
                 {"note": "push/release verification never consumes PR results"})
+    if not current.get("ios_applicable", False):
+        return ("not-applicable", "no-ios-inputs", {})
     try:
         if int(current.get("run_attempt") or 1) > 1:
             return ("run", "manual-rerun",
@@ -258,8 +286,6 @@ def evaluate(current, candidates, now, strict_env=False, policy=None):
                      "note": "full manual rerun always verifies afresh"})
     except (TypeError, ValueError):
         pass
-    if not current.get("ios_applicable", False):
-        return ("not-applicable", "no-ios-inputs", {})
     if current.get("fork"):
         return ("run", "fork-head-repo",
                 {"note": "fork PRs never reuse same-repo results"})
@@ -272,6 +298,10 @@ def evaluate(current, candidates, now, strict_env=False, policy=None):
     pol = policy or {}
     ttl_hours = pol.get("proof_ttl_hours", PROOF_TTL_HOURS)
     required = pol.get("required_lane_steps", REQUIRED_LANE_STEPS)
+    equality_keys = pol.get("environment_equality_keys",
+                            DEFAULT_ENV_EQUALITY_KEYS)
+    advisory_keys = pol.get("environment_advisory_keys",
+                            DEFAULT_ENV_ADVISORY_KEYS)
 
     for cand in candidates:
         run_id = cand.get("run_id")
@@ -314,7 +344,19 @@ def evaluate(current, candidates, now, strict_env=False, policy=None):
             return ("run", "head-lineage",
                     {"run_id": run_id,
                      "note": "prior head is not an ancestor of current head"})
-        if not (current.get("policy_equal") or {}).get(key, False):
+        policy_map = current.get("policy_equal") or {}
+        if key in policy_map:
+            policy_ok = bool(policy_map.get(key))
+        else:
+            # Fallback when the per-candidate map lacks an entry: compare
+            # the live --policy-hash (current tree over the
+            # policy-configured paths) against the recorded provenance
+            # hash. Both empty/None fail closed to a policy change.
+            cur_hash = current.get("policy_hash")
+            prov_hash = prov.get("policy_hash")
+            policy_ok = bool(cur_hash and prov_hash
+                             and cur_hash == prov_hash)
+        if not policy_ok:
             return ("run", "policy-change",
                     {"run_id": run_id,
                      "note": "workflow/selector/pins/harness changed"})
@@ -334,7 +376,8 @@ def evaluate(current, candidates, now, strict_env=False, policy=None):
             return ("run", "stale-proof",
                     {"run_id": run_id, "updated_at": cand.get("updated_at"),
                      "note": "proof older than %s h or undated" % ttl_hours})
-        env = env_status(prov.get("env"), current.get("current_env"))
+        env = env_status(prov.get("env"), current.get("current_env"),
+                         equality_keys, advisory_keys)
         evidence = {"run_id": run_id, "attempt": cand.get("attempt"),
                     "job_id": cand.get("job_id"),
                     "prior_head": cand.get("head_sha"),
@@ -369,6 +412,8 @@ def default_policy():
         "snapshot_allowlist_prefixes": list(ALLOWED_DIFF_PREFIXES),
         "required_lane_steps": list(REQUIRED_LANE_STEPS),
         "policy_paths": list(POLICY_PATHS),
+        "environment_equality_keys": list(DEFAULT_ENV_EQUALITY_KEYS),
+        "environment_advisory_keys": list(DEFAULT_ENV_ADVISORY_KEYS),
         "report_only": True,
         "strict_env": False,
     }
@@ -378,12 +423,12 @@ def load_policy(path=None):
     """Load selector knobs from the versioned Debug policy JSON.
 
     `.github/ios-debug-policy.json` is the single source of truth for proof
-    TTL, the snapshot allowlist, required lane steps and policy paths; the
-    environment strictness follows `environment.enforce_in_report_only`.
-    Tool pins and the runner class stay owned by the CI scripts (design.md).
-    Raises ValueError/OSError on unreadable or invalid input — the caller
-    fails the gate, since an unverified policy cannot produce reusable
-    evidence.
+    TTL, the snapshot allowlist, required lane steps, policy paths, and the
+    environment equality/advisory keys; the environment strictness follows
+    `environment.enforce_in_report_only`. Tool pins and the runner class
+    stay owned by the CI scripts (design.md). Raises ValueError/OSError on
+    unreadable or invalid input — the caller fails the gate, since an
+    unverified policy cannot produce reusable evidence.
     """
     raw = load_json(path or POLICY_DEFAULT_PATH)
     if not isinstance(raw, dict):
@@ -412,6 +457,20 @@ def load_policy(path=None):
     if not isinstance(env, dict):
         raise ValueError("policy environment must be an object")
     policy["strict_env"] = bool(env.get("enforce_in_report_only", False))
+    if "equality_keys" in env:
+        vals = env["equality_keys"]
+        if (not isinstance(vals, list) or not vals
+                or any(not isinstance(v, str) or not v for v in vals)):
+            raise ValueError("policy environment.equality_keys must be a "
+                             "non-empty string list")
+        policy["environment_equality_keys"] = list(vals)
+    if "advisory_keys" in env:
+        vals = env["advisory_keys"]
+        if (not isinstance(vals, list)
+                or any(not isinstance(v, str) or not v for v in vals)):
+            raise ValueError("policy environment.advisory_keys must be a "
+                             "string list")
+        policy["environment_advisory_keys"] = list(vals)
     return policy
 
 

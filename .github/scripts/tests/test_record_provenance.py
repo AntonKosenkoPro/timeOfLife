@@ -66,6 +66,12 @@ try:
     p.sh = fake_sh({"xcrun simctl list runtimes -j": "garbage{"})
     check("malformed runtimes list falls back to identifier",
           p.resolve_runtime_name(IDENT) == IDENT)
+    p.sh = fake_sh({"xcrun simctl list runtimes -j": "[]"})
+    check("non-dict (list) runtimes payload falls back to identifier",
+          p.resolve_runtime_name(IDENT) == IDENT)
+    p.sh = fake_sh({"xcrun simctl list runtimes -j": "null"})
+    check("null runtimes payload falls back to identifier",
+          p.resolve_runtime_name(IDENT) == IDENT)
 finally:
     p.sh = real_sh
 

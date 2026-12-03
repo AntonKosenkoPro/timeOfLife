@@ -281,6 +281,62 @@ _rc = r.main(["--event", "pull_request", "--ios-applicable", "true",
 check("unparseable --current-env fail-opens to run, never exit 2",
       _rc == 0, _rc)
 
+# --- round-3 findings ---------------------------------------------------------
+# Finding 1: a manual rerun of a PR with no iOS inputs stays
+# not-applicable — the gate rejects run against a skipped lane.
+d, why, _ = decide(dict(base_current(), ios_applicable=False, run_attempt=2),
+                   [cand()])
+check("non-applicable rerun stays not-applicable, not run",
+      d == "not-applicable" and why == "no-ios-inputs", (d, why))
+
+# Finding 2: the policy file drives every knob live (no dead config).
+check("bundled policy mirrors env key defaults",
+      bundled["environment_equality_keys"] == list(r.DEFAULT_ENV_EQUALITY_KEYS)
+      and bundled["environment_advisory_keys"] == list(r.DEFAULT_ENV_ADVISORY_KEYS))
+snap_a = dict(snap_with_policy)
+snap_b = dict(snap_with_policy,
+              **{".github/workflows/ios.yml": ("100644", "w2")})
+check("policy hash invalidates on workflow drift",
+      r.policy_hash_for_snap(snap_a, bundled["policy_paths"])
+      != r.policy_hash_for_snap(snap_b, bundled["policy_paths"]))
+check("edited policy list changes invalidation (narrowed list ignores "
+      "workflow drift)",
+      r.policy_hash_for_snap(snap_a, ["ios/TimeOfLife/ci_scripts/"])
+      == r.policy_hash_for_snap(snap_b, ["ios/TimeOfLife/ci_scripts/"]))
+
+with _tempfile.NamedTemporaryFile("w", suffix=".json",
+                                  delete=False) as fh:
+    _json.dump({"environment": {"equality_keys": ["xcode", "sim_runtime",
+                                                 "image_version"]}}, fh)
+    img_keys_path = fh.name
+img_pol = r.load_policy(img_keys_path)
+d, why, _ = r.evaluate(base_current(), [cand()], NOW, policy=img_pol)
+check("configured equality keys drive invalidation (image drift blocks)",
+      d == "run" and why == "environment-change", (d, why))
+
+d, why, ev = decide(base_current(), [cand()])
+check("advisory drift reported without blocking reuse",
+      d == "reuse" and "advisory drift (image_version" in ev.get("env_detail", ""),
+      (d, why, ev))
+
+d, why, _ = r.evaluate(base_current(policy_equal={}), [cand()], NOW)
+check("policy-hash fallback proceeds when map lacks the entry",
+      d == "reuse" and why == "verified-equivalent-debug", (d, why))
+d, why, _ = r.evaluate(base_current(policy_equal={}, policy_hash="other"),
+                       [cand()], NOW)
+check("policy-hash mismatch blocks when map lacks the entry",
+      d == "run" and why == "policy-change", (d, why))
+
+with _tempfile.NamedTemporaryFile("w", suffix=".json",
+                                  delete=False) as fh:
+    _json.dump({"environment": {"equality_keys": []}}, fh)
+    bad_env_path = fh.name
+try:
+    r.load_policy(bad_env_path)
+    check("empty equality_keys rejected", False, "no ValueError")
+except ValueError:
+    check("empty equality_keys rejected", True)
+
 print("---")
 print("pass=%d fail=%d" % (PASS, FAIL))
 sys.exit(1 if FAIL else 0)

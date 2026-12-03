@@ -20,6 +20,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from ios_debug_reuse import (  # noqa: E402
+    load_policy,
     policy_hash_for_snap,
     snapshot_from_ls_tree,
     snapshot_hash,
@@ -53,6 +54,10 @@ def resolve_runtime_name(identifier):
         payload = json.loads(
             sh("xcrun", "simctl", "list", "runtimes", "-j") or "{}")
     except ValueError:
+        return identifier
+    if not isinstance(payload, dict):
+        # simctl printed valid JSON of the wrong shape (e.g. `[]`, `null`):
+        # not a runtimes map, so nothing can resolve.
         return identifier
     runtimes = payload.get("runtimes") or []
     if not isinstance(runtimes, list):
@@ -126,13 +131,23 @@ def main(argv=None):
     base_sha = sh("git", "rev-parse", "HEAD^1").strip() or None
     head_sha = sh("git", "rev-parse", "HEAD^2").strip() or None
 
+    # Policy paths are the versioned source of truth (design.md): hash the
+    # configured list, falling back to the selector defaults when the
+    # policy file is unreadable (fail-open: a missing record only means
+    # future follow-ups run afresh).
+    try:
+        policy_paths = load_policy().get("policy_paths")
+    except (ValueError, OSError) as exc:
+        print("::warning::provenance policy fallback: %s" % exc)
+        policy_paths = None
+
     record = {
         "version": 1,
         "merge_sha": merge_sha,
         "base_sha": base_sha,
         "head_sha": head_sha,
         "snapshot_hash": snapshot_hash(snap) if snap else None,
-        "policy_hash": policy_hash_for_snap(snap) if snap else None,
+        "policy_hash": policy_hash_for_snap(snap, policy_paths) if snap else None,
         "env": env,
     }
     with open(args.out, "w") as fh:
