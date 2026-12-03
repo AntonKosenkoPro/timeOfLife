@@ -248,10 +248,12 @@ jobs:
           llm_reasoning_effort: ${{ env.REASONING_EFFORT }}
           llm_timeout: '600'
           review_task_timeout: '15'
-          # Sized for the Go concurrency cap (20 per model): at the cap for
-          # maximum review parallelism; peak-hour downward adjustments may
-          # 429 individual file tasks (fail-open: they report failed).
-          review_concurrency: '20'
+          # Sized for hy4-flash headroom (60 concurrent file tasks):
+          # hy4-flash measured clean to 100 concurrent heavy gens
+          # (wall flat ~26-29s), so 60 leaves headroom; peak-hour
+          # downward adjustments may 429 individual file tasks
+          # (fail-open: they report failed).
+          review_concurrency: '60'
           # Default review effort low (one per-file round).
           # Overridable per-run via `/review effort=medium` or `effort=high`.
           effort: ${{ env.EFFORT }}
