@@ -1,0 +1,103 @@
+name: screenshot-verify
+
+# Screenshot configuration verification, OUTSIDE the PR critical path
+# (speed-up-pr-checks). The Screenshot build + suite cost ~14 min of macOS
+# time on ordinary PRs (measured 14m01s on #270 run 47099440753) while only
+# guarding the rarely used capture configuration — so PRs no longer schedule
+# this lane. Status here never blocks merges; App Store capture and human
+# approval stay local-only (see docs/screenshot-capture.md).
+#
+# NOTE: `schedule` and the `workflow_dispatch` listing only take effect once
+# this file exists on the default branch (`main`): scheduled runs fire on the
+# latest `main` commit, and manual dispatch offers the selected ref.
+on:
+  schedule:
+    # Weekly, off-hour Monday 04:23 UTC (avoids hour-start load; scheduled
+    # workflows run in UTC on the default branch only).
+    - cron: '23 4 * * 1'
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+# A weekly run and a manual dispatch never cancel each other; two dispatches
+# on the same ref serialize instead of doubling macOS minutes.
+concurrency:
+  group: screenshot-verify-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  # Moved verbatim from `ios.yml` (speed-up-pr-checks): the Screenshot config
+  # compiles product code with SCREENSHOT_CAPTURE, which the Debug build does
+  # NOT compile (only the Screenshot config defines the flag — project.yml).
+  # Same simulator isolation (owned available iPhone, one at a time), same
+  # pinned xcodegen install asserts (fail-closed pin + digest, prefix-tree
+  # layout, drift check — the Screenshot generate cannot drift from the
+  # release gate), same warnings-as-errors build protections (per-target
+  # settings in project.yml), same full Screenshot suite coverage.
+  screenshot-build-test:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install pinned xcodegen
+        # xcodegen-only (swiftlint stays in lint-build-test): the pin is
+        # fail-closed in ci_post_clone.sh (single source of truth). Same
+        # digest + prefix-tree install asserts as the main lane so the
+        # Screenshot generate cannot drift from the release gate.
+        run: |
+          XCODEGEN_PIN="$(grep -m1 '^XCODEGEN_PIN="' ios/TimeOfLife/ci_scripts/ci_post_clone.sh | cut -d'"' -f2 || true)"
+          [ -n "$XCODEGEN_PIN" ] || { echo "::error::cannot read XCODEGEN_PIN from ci_post_clone.sh — refusing to install an unpinned xcodegen"; exit 1; }
+          XCODEGEN_ZIP_SHA256="ae5598b33a19ad1e23e775d6648f97375c3529c970905f489358a21055b65e53"
+          curl -fsSL --retry 5 --retry-delay 2 --retry-all-errors "https://github.com/yonaskolb/XcodeGen/releases/download/${XCODEGEN_PIN}/xcodegen.zip" -o "${RUNNER_TEMP}/xcodegen.zip"
+          echo "${XCODEGEN_ZIP_SHA256}  ${RUNNER_TEMP}/xcodegen.zip" | shasum -a 256 -c - || \
+            { echo "::error::xcodegen.zip digest mismatch for pin ${XCODEGEN_PIN} — if the pin was bumped, update XCODEGEN_ZIP_SHA256 (see docs/ci.md pin table)"; exit 1; }
+          rm -rf "${RUNNER_TEMP}/xcodegen" && mkdir -p "${RUNNER_TEMP}/xcodegen"
+          unzip -o -q "${RUNNER_TEMP}/xcodegen.zip" -d "${RUNNER_TEMP}/xcodegen"
+          BIN="$(find "${RUNNER_TEMP}/xcodegen" -path '*/bin/xcodegen' -type f -print -quit)"
+          [ -n "$BIN" ] || { echo "::error::xcodegen binary not found in release archive"; exit 1; }
+          XG_ROOT="$(dirname "$(dirname "$BIN")")"
+          [ -d "$XG_ROOT/share/xcodegen" ] || { echo "::error::xcodegen share/xcodegen presets missing from release archive"; exit 1; }
+          sudo install -m 755 "$BIN" /usr/local/bin/xcodegen
+          sudo rm -rf /usr/local/share/xcodegen
+          sudo mkdir -p /usr/local/share && sudo cp -R "$XG_ROOT/share/xcodegen" /usr/local/share/
+          test "$(/usr/local/bin/xcodegen --version | grep -m1 -o '[0-9][0-9.]*' | head -n1)" = "$XCODEGEN_PIN" || \
+            { echo "::error::xcodegen drift: got $(/usr/local/bin/xcodegen --version), want $XCODEGEN_PIN"; exit 1; }
+          echo "/usr/local/bin" >> "$GITHUB_PATH"
+
+      - name: Generate Xcode project
+        working-directory: ios/TimeOfLife
+        run: xcodegen generate
+
+      - name: Build Screenshot configuration
+        working-directory: ios/TimeOfLife
+        run: |
+          set -o pipefail
+          xcodebuild -scheme TimeOfLife-Screenshot \
+            -destination 'generic/platform=iOS Simulator' \
+            build | xcpretty
+
+      - name: Resolve simulator destination
+        id: sim
+        working-directory: ios/TimeOfLife
+        run: |
+          NAME=$(xcrun simctl list devices available -j | \
+            python3 -c 'import json,sys
+          ds=json.load(sys.stdin)["devices"]
+          print(next(d["name"] for rt in ds for d in ds[rt]
+                     if "iPhone" in d["name"] and d.get("isAvailable")))')
+          echo "name=$NAME" >> "$GITHUB_OUTPUT"
+
+      - name: Test Screenshot configuration
+        # The TimeOfLife-Screenshot scheme exists so the ~900 lines of
+        # #if SCREENSHOT_CAPTURE tests (CaptureClockSeamTests,
+        # ScreenshotCaptureTests, ScreenshotCleanupActivityTests, …) compile
+        # to something and actually execute — under Debug they compile to
+        # nothing and never run anywhere.
+        working-directory: ios/TimeOfLife
+        run: |
+          set -o pipefail
+          xcodebuild -scheme TimeOfLife-Screenshot \
+            -destination "platform=iOS Simulator,name=${{ steps.sim.outputs.name }},OS=latest" \
+            test | xcpretty

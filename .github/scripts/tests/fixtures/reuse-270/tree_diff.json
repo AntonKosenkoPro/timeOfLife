@@ -1,0 +1,128 @@
+{
+ "merge_before": "a5f53f0772c2e8e1b0ca944ce290940c37dcdebd",
+ "merge_after": "c256d509fd5e8ab900b202ef9b571db271224df4",
+ "blobs_before": 1641,
+ "blobs_after": 1641,
+ "snapshot_before": "5d68550dd2c4c57a2019351d7e431d475619dca7bdf625bc74b4b2bf1ac4f727",
+ "snapshot_after": "aa10537f3ee7304ca1ff15d5a0058a209c54086fcf131e9c9e80df79edebb3a8",
+ "changed": [
+  {
+   "path": "openspec/changes/archive/2026-12-03-fix-planner-follow-ups/.openspec.yaml",
+   "before": null,
+   "after": [
+    "100644",
+    "eb2b21e77c25412ab4040b1be3bbc3d3a255db61"
+   ]
+  },
+  {
+   "path": "openspec/changes/archive/2026-12-03-fix-planner-follow-ups/design.md",
+   "before": null,
+   "after": [
+    "100644",
+    "b74cbaf131a59cdb47afe64ec17f2472e8a5b4e2"
+   ]
+  },
+  {
+   "path": "openspec/changes/archive/2026-12-03-fix-planner-follow-ups/proposal.md",
+   "before": null,
+   "after": [
+    "100644",
+    "fe18522fbe19a77a1689b33f279d9a32e1f33c00"
+   ]
+  },
+  {
+   "path": "openspec/changes/archive/2026-12-03-fix-planner-follow-ups/specs/app-shell/spec.md",
+   "before": null,
+   "after": [
+    "100644",
+    "6649c10c950304d139532e897228aa9e4c8ff99c"
+   ]
+  },
+  {
+   "path": "openspec/changes/archive/2026-12-03-fix-planner-follow-ups/specs/day-planner/spec.md",
+   "before": null,
+   "after": [
+    "100644",
+    "8d65d00d9e74b0dbec3a9e3544cca91c9a379928"
+   ]
+  },
+  {
+   "path": "openspec/changes/archive/2026-12-03-fix-planner-follow-ups/tasks.md",
+   "before": null,
+   "after": [
+    "100644",
+    "ec830c2d53f21f0aed29628c0a94d1930913d208"
+   ]
+  },
+  {
+   "path": "openspec/changes/fix-planner-follow-ups/.openspec.yaml",
+   "before": [
+    "100644",
+    "eb2b21e77c25412ab4040b1be3bbc3d3a255db61"
+   ],
+   "after": null
+  },
+  {
+   "path": "openspec/changes/fix-planner-follow-ups/design.md",
+   "before": [
+    "100644",
+    "b74cbaf131a59cdb47afe64ec17f2472e8a5b4e2"
+   ],
+   "after": null
+  },
+  {
+   "path": "openspec/changes/fix-planner-follow-ups/proposal.md",
+   "before": [
+    "100644",
+    "fe18522fbe19a77a1689b33f279d9a32e1f33c00"
+   ],
+   "after": null
+  },
+  {
+   "path": "openspec/changes/fix-planner-follow-ups/specs/app-shell/spec.md",
+   "before": [
+    "100644",
+    "6649c10c950304d139532e897228aa9e4c8ff99c"
+   ],
+   "after": null
+  },
+  {
+   "path": "openspec/changes/fix-planner-follow-ups/specs/day-planner/spec.md",
+   "before": [
+    "100644",
+    "8d65d00d9e74b0dbec3a9e3544cca91c9a379928"
+   ],
+   "after": null
+  },
+  {
+   "path": "openspec/changes/fix-planner-follow-ups/tasks.md",
+   "before": [
+    "100644",
+    "ec830c2d53f21f0aed29628c0a94d1930913d208"
+   ],
+   "after": null
+  },
+  {
+   "path": "openspec/specs/app-shell/spec.md",
+   "before": [
+    "100644",
+    "82f329345fbeeddfccd928ba5dc40aac48ce98bd"
+   ],
+   "after": [
+    "100644",
+    "631e7d62420912950395039022aad8b1fb46f69c"
+   ]
+  },
+  {
+   "path": "openspec/specs/day-planner/spec.md",
+   "before": [
+    "100644",
+    "5e50af952bf54c179c54465569f3e832a3b29b83"
+   ],
+   "after": [
+    "100644",
+    "510c55663eb97ad455717b57b301d934428f9582"
+   ]
+  }
+ ]
+}
