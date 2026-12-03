@@ -199,7 +199,7 @@ jobs:
                 LCONC="$(printf '%s' "$LANE" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("conclusion") or "")')"
                 LJOB="$(printf '%s' "$LANE" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("id") or 0)')"
                 # shellcheck disable=SC2086
-                ENTRY="$(python3 -c 'import json; print(json.dumps({"run_id": int(sys.argv[1]), "attempt": int(sys.argv[2]), "job_id": int(sys.argv[3]), "status": sys.argv[4] or None, "conclusion": sys.argv[5] or None, "reused": False, "steps": json.loads(sys.argv[6]), "updated_at": sys.argv[7], "head_sha": sys.argv[8], "provenance": json.loads(sys.argv[9]) if sys.argv[9] not in ("null","") else None}))' "$RID" "$ATTEMPT" "$LJOB" "$LSTATUS" "$LCONC" "$STEPS" "$UPDATED" "$PHEAD" "$PROV")"
+                ENTRY="$(python3 -c 'import json,sys; print(json.dumps({"run_id": int(sys.argv[1]), "attempt": int(sys.argv[2]), "job_id": int(sys.argv[3]), "status": sys.argv[4] or None, "conclusion": sys.argv[5] or None, "reused": False, "steps": json.loads(sys.argv[6]), "updated_at": sys.argv[7], "head_sha": sys.argv[8], "provenance": json.loads(sys.argv[9]) if sys.argv[9] not in ("null","") else None}))' "$RID" "$ATTEMPT" "$LJOB" "$LSTATUS" "$LCONC" "$STEPS" "$UPDATED" "$PHEAD" "$PROV")"
                 CAND_JSON="$CAND_JSON
                 $ENTRY"
                 ANCESTOR="$(printf '%s' "$ANCESTOR" | python3 -c 'import json,sys; d=json.loads(sys.argv[1]); d[sys.argv[2]]=(sys.argv[3]=="true"); print(json.dumps(d))' "$ANCESTOR" "$RID" "$A")"
