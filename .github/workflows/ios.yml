@@ -426,7 +426,7 @@ jobs:
           [ -d "$BUNDLE" ] || { echo "no result bundle (build or test never ran)"; exit 0; }
           xcrun xcresulttool get test-results summary --path "$BUNDLE"
           xcrun xcresulttool get test-results tests --path "$BUNDLE" \
-            | python3 ios/TimeOfLife/scripts/summarize-xcresult.py
+            | python3 ios/TimeOfLife/scripts/summarize-xcresult.py "$BUNDLE"
 
       - name: Record Debug provenance
         # Binds this execution (tested merge, snapshot/policy hashes,
