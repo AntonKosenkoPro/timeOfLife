@@ -117,7 +117,7 @@ candidate = {"run_id": run_before["id"], "attempt": run_before["run_attempt"],
              "job_id": lane["id"] if "id" in lane else 144178600535,
              "status": "completed", "conclusion": "success", "reused": False,
              "steps": lane["steps"], "updated_at": run_before["updated_at"],
-             "head_sha": prior_head, "provenance": provenance}
+             "head_sha": prior_head, "pr": 270, "provenance": provenance}
 
 check("proof fresh (%.1fh < 24h)" % freshness, freshness < 24)
 decision, reason, evidence = r.evaluate(current, [candidate], now)

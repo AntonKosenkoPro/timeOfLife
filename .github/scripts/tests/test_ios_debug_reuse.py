@@ -60,6 +60,7 @@ def cand(**kw):
     d = {"run_id": 1, "attempt": 1, "job_id": 2, "status": "completed",
          "conclusion": "success", "reused": False, "steps": list(SUCCESS_STEPS),
          "updated_at": "2026-12-03T10:41:19Z", "head_sha": "b090101d",
+         "pr": 270,
          "provenance": {"merge_sha": "m1", "base_sha": "a93027de",
                         "head_sha": "b090101d", "snapshot_hash": "s1",
                         "policy_hash": "pol1",
@@ -191,6 +192,70 @@ check("fork runs", d == "run" and why == "fork-head-repo", (d, why))
 
 d, why, _ = decide(base_current(), [])
 check("no candidates runs", d == "run" and why == "no-prior-proof", (d, why))
+
+# --- same-PR binding ----------------------------------------------------------
+d, why, _ = decide(base_current(), [cand(pr=271)])
+check("different PR never reuses", d == "run" and why == "different-pr", (d, why))
+
+d, why, _ = decide(base_current(pr=273), [cand(pr=270)])
+check("same branch/base from another PR never reuses",
+      d == "run" and why == "different-pr", (d, why))
+
+legacy = cand()
+del legacy["pr"]
+d, why, _ = decide(base_current(), [legacy])
+check("candidate without PR fails open to run",
+      d == "run" and why == "different-pr", (d, why))
+
+# --- policy file is the live source of truth ----------------------------------
+bundled = r.load_policy()
+check("bundled policy mirrors selector defaults",
+      bundled["proof_ttl_hours"] == r.PROOF_TTL_HOURS
+      and bundled["snapshot_allowlist_prefixes"] == list(r.ALLOWED_DIFF_PREFIXES)
+      and bundled["required_lane_steps"] == list(r.REQUIRED_LANE_STEPS)
+      and bundled["policy_paths"] == list(r.POLICY_PATHS))
+check("default helpers match bundled policy",
+      r.outside_allowed(["ios/f.swift"],
+                        bundled["snapshot_allowlist_prefixes"]) == ["ios/f.swift"]
+      and r.required_steps_ok(SUCCESS_STEPS,
+                              bundled["required_lane_steps"]))
+snap_with_policy = dict(old)
+snap_with_policy[".github/workflows/ios.yml"] = ("100644", "w1")
+check("policy paths drive policy hash",
+      r.policy_hash_for_snap(snap_with_policy,
+                             bundled["policy_paths"])
+      != r.policy_hash_for_snap(snap_with_policy, ["ios/"]))
+
+import json as _json
+import tempfile as _tempfile
+
+with _tempfile.NamedTemporaryFile("w", suffix=".json",
+                                  delete=False) as fh:
+    _json.dump({"proof_ttl_hours": 1}, fh)
+    short_ttl_path = fh.name
+short_ttl = r.load_policy(short_ttl_path)
+d, why, _ = decide(base_current(), [cand()], strict=False)
+check("default TTL still reuses fresh proof", d == "reuse", (d, why))
+d, why, _ = r.evaluate(base_current(), [cand()], NOW, policy=short_ttl)
+check("policy TTL drives staleness", d == "run" and why == "stale-proof",
+      (d, why))
+
+with _tempfile.NamedTemporaryFile("w", suffix=".json",
+                                  delete=False) as fh:
+    _json.dump({"snapshot_allowlist_prefixes": ["ios/", "openspec/"]}, fh)
+    wide_allow_path = fh.name
+wide_allow = r.load_policy(wide_allow_path)
+check("policy allowlist drives outside_allowed",
+      r.outside_allowed(["ios/f.swift", "openspec/n.md"],
+                        wide_allow["snapshot_allowlist_prefixes"]) == [])
+
+with _tempfile.NamedTemporaryFile("w", suffix=".json",
+                                  delete=False) as fh:
+    _json.dump({"report_only": False}, fh)
+    enforced_path = fh.name
+check("report_only=false fails closed (activation is a separate change)",
+      r.main(["--event", "pull_request", "--ios-applicable", "true",
+              "--fork", "false", "--policy-file", enforced_path]) == 2)
 
 print("---")
 print("pass=%d fail=%d" % (PASS, FAIL))

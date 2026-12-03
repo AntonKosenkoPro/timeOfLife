@@ -57,12 +57,11 @@ def main():
         if line.startswith("Xcode"):
             xcode = line
             break
-    sim_runtime, runtimes = "", []
+    sim_runtime = ""
     try:
         devices = json.loads(sh("xcrun", "simctl", "list", "devices", "-j")
                              or "{}").get("devices", {})
         for runtime, devs in devices.items():
-            runtimes.append(runtime)
             for d in devs:
                 if d.get("name") == args.sim_name and d.get("isAvailable"):
                     sim_runtime = runtime

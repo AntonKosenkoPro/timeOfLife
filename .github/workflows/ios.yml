@@ -184,7 +184,7 @@ jobs:
                 else
                   P=false
                 fi
-                OUTSIDE="$(git diff --name-only "$PHEAD" "$HEAD_SHA" 2>/dev/null | python3 -c 'import sys; sys.path.insert(0, ".github/scripts"); from ios_debug_reuse import outside_allowed; print("\n".join(outside_allowed([l.rstrip("\n") for l in sys.stdin if l.strip()])))' 2>/dev/null || echo "__LOOKUP_FAILED__")"
+                OUTSIDE="$(git diff --name-only "$PHEAD" "$HEAD_SHA" 2>/dev/null | python3 -c 'import sys; sys.path.insert(0, ".github/scripts"); from ios_debug_reuse import load_policy, outside_allowed; print("\n".join(outside_allowed([l.rstrip("\n") for l in sys.stdin if l.strip()], load_policy()["snapshot_allowlist_prefixes"])))' 2>/dev/null || echo "__LOOKUP_FAILED__")"
                 if [ "$OUTSIDE" = "__LOOKUP_FAILED__" ]; then OUTSIDE=""; LOOKUP_FAILED=true; fi
                 # Provenance artifact (uploaded by the lane since this change;
                 # absent for older runs -> environment unverified).
@@ -198,8 +198,11 @@ jobs:
                 LSTATUS="$(printf '%s' "$LANE" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("status") or "")')"
                 LCONC="$(printf '%s' "$LANE" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("conclusion") or "")')"
                 LJOB="$(printf '%s' "$LANE" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("id") or 0)')"
+                # Same-PR binding (evaluate() compares pr): the run's first
+                # associated PR, empty when the API omits it (fail-open run).
+                PPR="$(printf '%s' "$R" | python3 -c 'import json,sys; d=json.load(sys.stdin); prs=d.get("pull_requests") or []; n=prs[0].get("number") if prs else ""; print(n if n else "")' 2>/dev/null || true)"
                 # shellcheck disable=SC2086
-                ENTRY="$(python3 -c 'import json,sys; print(json.dumps({"run_id": int(sys.argv[1]), "attempt": int(sys.argv[2]), "job_id": int(sys.argv[3]), "status": sys.argv[4] or None, "conclusion": sys.argv[5] or None, "reused": False, "steps": json.loads(sys.argv[6]), "updated_at": sys.argv[7], "head_sha": sys.argv[8], "provenance": json.loads(sys.argv[9]) if sys.argv[9] not in ("null","") else None}))' "$RID" "$ATTEMPT" "$LJOB" "$LSTATUS" "$LCONC" "$STEPS" "$UPDATED" "$PHEAD" "$PROV")"
+                ENTRY="$(python3 -c 'import json,sys; print(json.dumps({"run_id": int(sys.argv[1]), "attempt": int(sys.argv[2]), "job_id": int(sys.argv[3]), "status": sys.argv[4] or None, "conclusion": sys.argv[5] or None, "reused": False, "steps": json.loads(sys.argv[6]), "updated_at": sys.argv[7], "head_sha": sys.argv[8], "pr": (int(sys.argv[10]) if sys.argv[10] else None), "provenance": json.loads(sys.argv[9]) if sys.argv[9] not in ("null","") else None}))' "$RID" "$ATTEMPT" "$LJOB" "$LSTATUS" "$LCONC" "$STEPS" "$UPDATED" "$PHEAD" "$PROV" "$PPR")"
                 CAND_JSON="$CAND_JSON
                 $ENTRY"
                 ANCESTOR="$(printf '%s' "$ANCESTOR" | python3 -c 'import json,sys; d=json.loads(sys.argv[1]); d[sys.argv[2]]=(sys.argv[3]=="true"); print(json.dumps(d))' "$ANCESTOR" "$RID" "$A")"
@@ -435,7 +438,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - run: |
+      - env:
+          # PR-controlled file paths land in `evidence`: never interpolate
+          # the output inside shell quotes (a crafted filename could break
+          # out) — pass it via the environment and reference "$EVIDENCE".
+          EVIDENCE: ${{ needs.debug-decision.outputs.evidence }}
+        run: |
           if [ "${{ needs.changes.result }}" != "success" ]; then
             echo "::error::changes ${{ needs.changes.result }}"; exit 1
           fi
@@ -444,7 +452,6 @@ jobs:
           # selector. Unknown decisions fail closed.
           DECISION="${{ needs.debug-decision.outputs.decision }}"
           REASON="${{ needs.debug-decision.outputs.reason }}"
-          EVIDENCE='${{ needs.debug-decision.outputs.evidence }}'
           if [ "${{ needs.debug-decision.result }}" != "success" ]; then
             echo "::error::debug-decision ${{ needs.debug-decision.result }}"; exit 1
           fi

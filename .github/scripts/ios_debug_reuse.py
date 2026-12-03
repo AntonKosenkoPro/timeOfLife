@@ -14,6 +14,10 @@ decisions 1-3 and the `pr-check-verification` delta spec):
 
 An unavailable reuse lookup selects `run`; only an internal selector error
 (exit 2: bad arguments, unreadable policy) fails the gate.
+
+Selector knobs (proof TTL, snapshot allowlist, required lane steps, policy
+paths) load live from `.github/ios-debug-policy.json` via `load_policy()`;
+tool pins and the runner class stay owned by the CI scripts (see design.md).
 """
 
 import argparse
@@ -53,6 +57,12 @@ POLICY_PATHS = (
     "ios/TimeOfLife/ci_scripts/",
 )
 
+# Versioned Debug policy: single source of truth for the knobs below.
+# Resolved relative to this file so the selector, the workflow and the
+# fixture tests all read the same document regardless of cwd.
+POLICY_DEFAULT_PATH = os.path.join(
+    os.path.dirname(os.path.abspath(__file__)), "..", "ios-debug-policy.json")
+
 
 # ---------------------------------------------------------------------------
 # Snapshots: deterministic input comparison (design decision 2, task 2.1)
@@ -90,21 +100,41 @@ def diff_snapshot_paths(old, new):
     return sorted(p for p in set(old) | set(new) if old.get(p) != new.get(p))
 
 
-def outside_allowed(paths, allowed=ALLOWED_DIFF_PREFIXES):
-    """Paths NOT covered by the allowed prefixes (forces `run`)."""
+def outside_allowed(paths, allowed=None):
+    """Paths NOT covered by the allowed prefixes (forces `run`).
+
+    `allowed` overrides ALLOWED_DIFF_PREFIXES (the live policy allowlist);
+    None keeps the module defaults for fixture/tests use.
+    """
+    allow = ALLOWED_DIFF_PREFIXES if allowed is None else tuple(allowed)
     return [p for p in paths
-            if not any(p == a.rstrip("/") or p.startswith(a) for a in allowed)]
+            if not any(p == a.rstrip("/") or p.startswith(a) for a in allow)]
 
 
-def policy_hash_for_snap(snap):
+def policy_covers(path, policy_paths):
+    """True when a tree path is a policy-defining blob (exact or dir prefix).
+
+    A trailing "/" marks a directory prefix (e.g. the stamp harness dir);
+    other entries match exactly.
+    """
+    for entry in policy_paths:
+        if entry.endswith("/"):
+            if path.startswith(entry):
+                return True
+        elif path == entry:
+            return True
+    return False
+
+
+def policy_hash_for_snap(snap, policy_paths=None):
     """Hash of the policy-defining blobs inside a tree snapshot.
 
     A policy change (workflow, selector, pins, stamp harness) between the
     prior head and the current head invalidates reuse even when the rest of
     the tree is untouched.
     """
-    tracked = {p: snap[p] for p in snap
-               if p in POLICY_PATHS or p.startswith("ios/TimeOfLife/ci_scripts/")}
+    tracked_paths = POLICY_PATHS if policy_paths is None else tuple(policy_paths)
+    tracked = {p: snap[p] for p in snap if policy_covers(p, tracked_paths)}
     h = hashlib.sha256()
     for path in sorted(tracked):
         mode, sha = tracked[path]
@@ -137,15 +167,16 @@ def classify_lane(status, conclusion):
     return "blocking"
 
 
-def required_steps_ok(steps):
-    """Every REQUIRED_LANE_STEPS entry completed green (attempt-specific).
+def required_steps_ok(steps, required=None):
+    """Every required lane entry completed green (attempt-specific).
 
     Transitional: pre-consolidation lanes (e.g. #270 runs 525/526) prove the
     legacy pair "Build with warnings as errors" + "Test"; both shapes satisfy
     the combined entry. A future lane missing either shape fails.
     """
     have = {s.get("name"): s.get("conclusion") for s in (steps or [])}
-    for name in REQUIRED_LANE_STEPS:
+    names = REQUIRED_LANE_STEPS if required is None else tuple(required)
+    for name in names:
         if name == "Build and test with warnings as errors":
             if have.get(name) == "success":
                 continue
@@ -199,7 +230,7 @@ def env_status(provenance_env, current_env, strict):
         provenance_env.get("image_version", "?")))
 
 
-def evaluate(current, candidates, now, strict_env=False):
+def evaluate(current, candidates, now, strict_env=False, policy=None):
     """Decide run/reuse/not-applicable.
 
     current: dict with event_name, ios_applicable, fork, repo, pr,
@@ -209,8 +240,11 @@ def evaluate(current, candidates, now, strict_env=False):
              current_env (dict|None).
     candidates: newest-first list of dicts with run_id, attempt, job_id,
              status, conclusion, reused (bool: lane skipped via prior reuse),
-             steps (list), updated_at, head_sha, provenance (dict|None with
+             steps (list), updated_at, head_sha, pr (workflow run PR number),
+             provenance (dict|None with
              merge_sha/base_sha/head_sha/snapshot_hash/policy_hash/env).
+    policy: live selector knobs from load_policy() (proof_ttl_hours,
+             required_lane_steps); None keeps module defaults (fixtures).
     Returns (decision, reason, evidence).
     """
     if current.get("event_name") != "pull_request":
@@ -234,6 +268,10 @@ def evaluate(current, candidates, now, strict_env=False):
     if not candidates:
         return ("run", "no-prior-proof", {})
 
+    pol = policy or {}
+    ttl_hours = pol.get("proof_ttl_hours", PROOF_TTL_HOURS)
+    required = pol.get("required_lane_steps", REQUIRED_LANE_STEPS)
+
     for cand in candidates:
         run_id = cand.get("run_id")
         key = str(run_id)
@@ -252,6 +290,13 @@ def evaluate(current, candidates, now, strict_env=False):
             continue  # a reuse result can never become new proof; scan older
 
         # lane == success-proof: bind provenance to this PR/repo/merge/policy.
+        # Proof never crosses PRs: a success on the same branch from another
+        # PR (same base, sequential head) must verify afresh. A candidate
+        # without a recorded PR fails open to `run`.
+        if str(current.get("pr") or "") != str(cand.get("pr") or ""):
+            return ("run", "different-pr",
+                    {"run_id": run_id,
+                     "note": "prior proof is from a different PR (same-PR only)"})
         prov = cand.get("provenance") or {}
         if prov:
             if (prov.get("head_sha") != cand.get("head_sha")
@@ -259,7 +304,7 @@ def evaluate(current, candidates, now, strict_env=False):
                 return ("run", "mismatched-evidence",
                         {"run_id": run_id,
                          "note": "provenance head does not match run head"})
-        if not required_steps_ok(cand.get("steps")):
+        if not required_steps_ok(cand.get("steps"), required):
             return ("run", "steps-incomplete",
                     {"run_id": run_id,
                      "note": "prior lane missed a required build/test step"})
@@ -284,10 +329,10 @@ def evaluate(current, candidates, now, strict_env=False):
             return ("run", "changed-base",
                     {"run_id": run_id, "note": "tested merge base moved"})
         updated = parse_time(cand.get("updated_at"))
-        if updated is None or now is None or (now - updated).total_seconds() > PROOF_TTL_HOURS * 3600:
+        if updated is None or now is None or (now - updated).total_seconds() > ttl_hours * 3600:
             return ("run", "stale-proof",
                     {"run_id": run_id, "updated_at": cand.get("updated_at"),
-                     "note": "proof older than %dh or undated" % PROOF_TTL_HOURS})
+                     "note": "proof older than %s h or undated" % ttl_hours})
         env = env_status(prov.get("env"), current.get("current_env"), strict_env)
         evidence = {"run_id": run_id, "attempt": cand.get("attempt"),
                     "job_id": cand.get("job_id"),
@@ -316,6 +361,59 @@ def load_json(path):
         return json.load(fh)
 
 
+def default_policy():
+    """Selector knobs when no policy file overrides them (mirror the JSON)."""
+    return {
+        "proof_ttl_hours": PROOF_TTL_HOURS,
+        "snapshot_allowlist_prefixes": list(ALLOWED_DIFF_PREFIXES),
+        "required_lane_steps": list(REQUIRED_LANE_STEPS),
+        "policy_paths": list(POLICY_PATHS),
+        "report_only": True,
+        "strict_env": False,
+    }
+
+
+def load_policy(path=None):
+    """Load selector knobs from the versioned Debug policy JSON.
+
+    `.github/ios-debug-policy.json` is the single source of truth for proof
+    TTL, the snapshot allowlist, required lane steps and policy paths; the
+    environment strictness follows `environment.enforce_in_report_only`.
+    Tool pins and the runner class stay owned by the CI scripts (design.md).
+    Raises ValueError/OSError on unreadable or invalid input — the caller
+    fails the gate, since an unverified policy cannot produce reusable
+    evidence.
+    """
+    raw = load_json(path or POLICY_DEFAULT_PATH)
+    if not isinstance(raw, dict):
+        raise ValueError("policy JSON must be an object")
+    policy = default_policy()
+    if "proof_ttl_hours" in raw:
+        ttl = raw["proof_ttl_hours"]
+        if (isinstance(ttl, bool) or not isinstance(ttl, (int, float))
+                or ttl <= 0):
+            raise ValueError("policy proof_ttl_hours must be a positive number")
+        policy["proof_ttl_hours"] = ttl
+    for key in ("snapshot_allowlist_prefixes", "required_lane_steps",
+                "policy_paths"):
+        if key in raw:
+            vals = raw[key]
+            if (not isinstance(vals, list) or not vals
+                    or any(not isinstance(v, str) or not v for v in vals)):
+                raise ValueError("policy %s must be a non-empty string list"
+                                 % key)
+            policy[key] = list(vals)
+    if "report_only" in raw:
+        if not isinstance(raw["report_only"], bool):
+            raise ValueError("policy report_only must be a boolean")
+        policy["report_only"] = raw["report_only"]
+    env = raw.get("environment") or {}
+    if not isinstance(env, dict):
+        raise ValueError("policy environment must be an object")
+    policy["strict_env"] = bool(env.get("enforce_in_report_only", False))
+    return policy
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description="iOS Debug reuse decision")
     ap.add_argument("--event", required=True)
@@ -336,12 +434,26 @@ def main(argv=None):
                     help="JSON list (live: written by the workflow step)")
     ap.add_argument("--current-env", default="{}")
     ap.add_argument("--strict-env", action="store_true")
+    ap.add_argument("--policy-file", default="",
+                    help="path to ios-debug-policy.json "
+                         "(default: the bundled policy file)")
     ap.add_argument("--now", default="",
                     help="ISO-8601 now override (fixture replay)")
     ap.add_argument("--run-attempt", default="1")
     ap.add_argument("--lookup-failed", default="false",
                     help="true when an evidence lookup errored (fail-open)")
     args = ap.parse_args(argv)
+
+    try:
+        policy = load_policy(args.policy_file or None)
+    except (ValueError, OSError) as exc:
+        print("ios-debug-reuse: internal error: %s" % exc, file=sys.stderr)
+        return 2
+    if not policy.get("report_only", True):
+        print("ios-debug-reuse: internal error: policy report_only=false "
+              "requires the activation change (the lane still always runs)",
+              file=sys.stderr)
+        return 2
 
     try:
         candidates = json.loads(args.candidates)
@@ -381,8 +493,10 @@ def main(argv=None):
         str(k): v for k, v in ancestor.items()}
     current["policy_equal"] = {str(k): v for k, v in policy_map.items()}
 
-    decision, reason, evidence = evaluate(current, norm_candidates, now,
-                                         strict_env=args.strict_env)
+    decision, reason, evidence = evaluate(
+        current, norm_candidates, now,
+        strict_env=(args.strict_env or policy.get("strict_env", False)),
+        policy=policy)
     out_lines = ["decision=%s" % decision, "reason=%s" % reason,
                  "evidence=%s" % json.dumps(evidence, sort_keys=True)]
     out_path = os.environ.get("GITHUB_OUTPUT")
