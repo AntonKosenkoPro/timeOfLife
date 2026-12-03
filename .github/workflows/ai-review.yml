@@ -230,7 +230,7 @@ jobs:
         continue-on-error: true
         uses: alibaba/open-code-review@v1.12.9
         with:
-          # OpenCode Go — OpenAI-compatible endpoint. Model IDs are Go catalog IDs (deepseek-v4.1-flash, glm-5.3-flash, ...).
+          # OpenCode Go — OpenAI-compatible endpoint. Model IDs are Go catalog IDs (hy4-flash, glm-5.3-flash, ...).
           llm_url: https://opencode.ai/inference/go/openai/v1
           llm_auth_token: ${{ secrets.OPENCODE_GO_API_KEY }}
           # Go requires x-opencode-session for routing (else 400 MissingSessionID
