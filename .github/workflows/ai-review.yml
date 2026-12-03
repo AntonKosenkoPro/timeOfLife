@@ -195,8 +195,8 @@ jobs:
                 budgetSource = `auto (${changedLines} lines)`;
               }
             }
-            let model = (params.model || 'deepseek-v4.1-flash').toLowerCase();
-            if (!/^[a-z0-9._:/-]+$/.test(model)) return fail(`Invalid model '${params.model}'. Use an OpenCode Go model ID (e.g. deepseek-v4.1-flash, glm-5.3-flash).`);
+            let model = (params.model || 'hy4-flash').toLowerCase();
+            if (!/^[a-z0-9._:/-]+$/.test(model)) return fail(`Invalid model '${params.model}'. Use an OpenCode Go model ID (e.g. hy4-flash, glm-5.3-flash).`);
             let think = (params.think || 'max').toLowerCase();
             if (!['max', 'medium', 'off'].includes(think)) return fail(`Invalid think '${params.think}'. (maps to reasoning_effort max|medium|minimal)`);
             let full = (params.full || 'false').toLowerCase();
@@ -237,8 +237,8 @@ jobs:
           # on every call); run-scoped value keeps prompt-cache routing stable.
           llm_extra_headers: 'x-opencode-session=${{ github.run_id }}-${{ github.run_attempt }}'
           # Any OpenCode Go model ID (endpoint fixed; parse step validates
-          # charset, trusted roles only). CI default is deepseek-v4.1-flash;
-          # e.g. `/review model=glm-5.3-flash` for the previous default.
+          # charset, trusted roles only). CI default is hy4-flash;
+          # e.g. `/review model=glm-5.3-flash` for the alternate.
           llm_model: ${{ env.REVIEW_MODEL }}
           # openai protocol (explicit; supersedes the required llm_use_anthropic boolean)
           llm_protocol: openai
