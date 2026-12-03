@@ -87,14 +87,14 @@ jobs:
         working-directory: ios/TimeOfLife
         run: xcodegen generate
 
-      - name: Build Screenshot configuration
+      - name: Build Screenshot configuration for testing
+        # -quiet for the same reason as the main lane: suppress build
+        # chatter at the source, single compile shared with the test step.
         working-directory: ios/TimeOfLife
         run: |
-          # Raw output (no formatter pipe): xcpretty swallows Swift Testing
-          # progress and mislabels completion; the exit code propagates directly.
           xcodebuild -scheme TimeOfLife-Screenshot \
             -destination 'generic/platform=iOS Simulator' \
-            build
+            build-for-testing -quiet
 
       - name: Resolve simulator destination
         id: sim
@@ -143,7 +143,7 @@ jobs:
           xcodebuild -scheme TimeOfLife-Screenshot \
             -destination "platform=iOS Simulator,id=${{ steps.sim.outputs.udid }}" \
             -resultBundlePath "${RUNNER_TEMP}/Screenshot.xcresult" \
-            test
+            test-without-building
 
       - name: Test summary (counts + slowest suites/tests)
         # The .xcresult tail replaces the summary role the xcpretty pipe
@@ -162,7 +162,9 @@ jobs:
       - name: Prune DerivedData (main only)
         # Index + logs never help the next compile; drop them so the saved
         # entry stays close to the Build tree that actually speeds it up.
-        if: github.ref == 'refs/heads/main'
+        # always(): products are identical whether tests pass or fail, and a
+        # red lane is exactly when the next run needs the warm cache most.
+        if: always() && github.ref == 'refs/heads/main'
         run: |
           rm -rf ~/Library/Developer/Xcode/DerivedData/*/Index.noindex \
                  ~/Library/Developer/Xcode/DerivedData/*/Logs
@@ -171,8 +173,8 @@ jobs:
         # Run-unique suffix: every main push stores a fresh entry (LRU keeps
         # the newest), so saves never collide. PR/weekly runs restore-only
         # unless they run on main (weekly schedule does).
-        if: github.ref == 'refs/heads/main'
+        if: always() && github.ref == 'refs/heads/main'
         uses: actions/cache/save@v4
         with:
           path: ~/Library/Developer/Xcode/DerivedData
-          key: ${{ steps.ddkey.outputs.key }}-${{ github.run_id }}
+          key: ${{ steps.ddkey.outputs.key }}-${{ github.run_id }}-${{ github.run_attempt }}
