@@ -24,6 +24,10 @@
 "syncEnrollment.cancel" = "取消";
 "syncEnrollment.retry" = "重试";
 "syncEnrollment.error.preparation" = "无法准备您的帐户。请检查网络连接，然后重试。";
+"syncEnrollment.error.inProgress" = "同步设置已在进行中。";
+"syncEnrollment.error.noDataset" = "此设备上没有可导入的历史记录。";
+"syncEnrollment.error.cancelled" = "同步设置已取消。";
+"syncEnrollment.error.unavailable" = "同步设置不可用。请重试。";
 "track.resumeDormant" = "继续 %@";
 
 // Email entry (passwordless: sign-in + sign-up collapse into email → OTP)

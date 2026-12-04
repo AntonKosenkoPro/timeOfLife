@@ -410,6 +410,47 @@ struct LocalStoreGuestTests {
         #expect(try await dest.outboxRows().count == outboxCount)
     }
 
+    @Test("re-import with a changed snapshot converges new rows instead of skipping")
+    func importReimportsChangedSnapshot() async throws {
+        // Crash recovery: the import committed, the guest grew post-crash
+        // writes, and the re-enroll presents the same transfer id with a new
+        // snapshot. The receipt alone would skip it and lose the new rows;
+        // the snapshot-bound receipt re-imports and the upserts converge.
+        let pair = try await makeClaimedPair()
+        let dest = pair.dest
+        try await dest.importGuestAdoption(GuestAdoptionImport(snapshot: pair.snapshot, categoryMapping: pair.mapping))
+        let catCount = try await dest.categories().count
+        let entryCount = try await dest.entries().count
+
+        var grown = pair.snapshot
+        grown.entries.append(makeEntry(id: "post-crash-entry", text: "Late set"))
+        try await dest.importGuestAdoption(GuestAdoptionImport(snapshot: grown, categoryMapping: pair.mapping))
+
+        #expect(try await dest.entries().count == entryCount + 1)
+        #expect(try await dest.entry(id: "post-crash-entry")?.activityText == "Late set")
+        // Upserts converge: previously imported rows are updated in place,
+        // never duplicated.
+        #expect(try await dest.categories().count == catCount)
+        let entryIDs = try await dest.entries().map(\.id)
+        #expect(Set(entryIDs).count == entryIDs.count)
+        #expect(try await dest.adoptionReceipt() == "t-1")
+    }
+
+    @Test("import refuses a guest-bound store")
+    func importRefusesGuestBinding() async throws {
+        let guest = try await makeGuest()
+        _ = try await seedGuest(guest)
+        let snapshot = try await guest.claimGuestForHandoff(transferID: "t-guest-import")
+        // A failed commit lifts the fence so the guest stays usable — the
+        // store is guest-bound again, and importing INTO it must refuse:
+        // guest rows must never be staged for relay.
+        await guest.reopenAfterFailedCommit()
+        await #expect(throws: LocalStore.LocalStoreError.notBound) {
+            try await guest.importGuestAdoption(
+                GuestAdoptionImport(snapshot: snapshot, categoryMapping: [:]))
+        }
+    }
+
     @Test("import stashes a conflicting destination draft as dormant")
     func importStashesConflictingDraft() async throws {
         let (guest, _, _) = try await makeRichGuest(base: temporaryBaseDirectory())

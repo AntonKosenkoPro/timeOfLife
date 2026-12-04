@@ -1,5 +1,6 @@
 import Testing
 import Foundation
+import GRDB
 @testable import TimeOfLife
 
 /// Dormant-draft resume affordance (optional-account-sync): after adoption
@@ -75,24 +76,26 @@ struct DormantResumeTests {
         await vm.loadIfNeeded()
         try #require(vm.dormantResumeTitle != nil)
 
-        // The policy is process-global (shared with the other suspension
-        // suites, which `.serialized` does not order against): capture the
-        // generation so the defer never undoes a foreign transition, and
-        // keep the assertions robust to a foreign resume landing mid-test.
-        let suspendedGeneration = DatabaseSuspension.shared.generation
-        DatabaseSuspension.shared.noteSuspended()
+        // Park the queues with the GRDB suspension post directly — WITHOUT
+        // flipping the process-global `DatabaseSuspension` flag. The flag is
+        // what makes foreign suites fail with `.suspended` refusals (the
+        // `isSuspended` pre-check); parking alone only affects queues, the
+        // same blast radius as a genuine suspension, and this suite's own
+        // store is the only queue under test. The write below then fails
+        // with a suspension-classified GRDB abort — the same classification
+        // the flag path produces — and the affordance is still consumed.
+        NotificationCenter.default.post(name: Database.suspendNotification, object: nil)
         defer {
-            if DatabaseSuspension.shared.generation == suspendedGeneration &+ 1 {
-                DatabaseSuspension.shared.noteResumed()
-            }
+            NotificationCenter.default.post(name: Database.resumeNotification, object: nil)
         }
         await vm.resumeDormantDraft()
 
         #expect(vm.dormantResumeTitle == nil)
-        // Suspended: the atomic write refused and the error surfaced. A
-        // foreign resume mid-test lets the write succeed instead — then
-        // no error surfaces and the run revives. Either way the affordance
-        // is consumed exactly once.
-        #expect(vm.errorMessage != nil || vm.state.isRunning)
+        // Deterministic now that no global flag can flip mid-test: the
+        // suspended write always refuses (no banner — a suspension refusal
+        // is a transient lifecycle transition, not a data failure) and never
+        // revives the run.
+        #expect(vm.errorMessage == nil)
+        #expect(!vm.state.isRunning)
     }
 }

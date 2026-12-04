@@ -42,11 +42,16 @@ struct ProfileView: View {
     @State private var isErasingGuest = false
     @State private var guestEraseError: String?
 
-    /// Whether the shell presents the signed-in account (account sections)
-    /// or the guest dataset (enrollment section).
+    /// Whether the shell presents the guest dataset (guest sections) or the
+    /// signed-in account (account sections). Derived from the published
+    /// `activeDataset` — NOT the session: during enrollment the session is
+    /// already `.signedIn` while the store is still guest-bound (until the
+    /// handoff commits), and the guest erase row must stay visible until
+    /// then. `activeDataset` is `@Published`, so the commit flip invalidates
+    /// this view too.
     private var isGuest: Bool {
-        if case .signedIn = session.state { return false }
-        return true
+        if case .guest = container.activeDataset { return true }
+        return false
     }
 
     /// Sign-out row contract (fix-profile-signout-row, issue #68): shared

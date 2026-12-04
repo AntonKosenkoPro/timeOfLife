@@ -24,6 +24,10 @@
 "syncEnrollment.cancel" = "Cancel";
 "syncEnrollment.retry" = "Try again";
 "syncEnrollment.error.preparation" = "Couldn’t prepare your account. Check your connection and try again.";
+"syncEnrollment.error.inProgress" = "Sync setup is already in progress.";
+"syncEnrollment.error.noDataset" = "There is no on-device history to import.";
+"syncEnrollment.error.cancelled" = "Sync setup was cancelled.";
+"syncEnrollment.error.unavailable" = "Sync setup is unavailable. Try again.";
 "track.resumeDormant" = "Resume %@";
 
 // Email entry (passwordless: sign-in + sign-up collapse into email → OTP)

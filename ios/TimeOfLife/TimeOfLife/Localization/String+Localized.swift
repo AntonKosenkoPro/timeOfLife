@@ -25,6 +25,10 @@ enum L10n: String, CaseIterable {
     case syncEnrollmentCancel = "syncEnrollment.cancel"
     case syncEnrollmentRetry = "syncEnrollment.retry"
     case syncEnrollmentErrorPreparation = "syncEnrollment.error.preparation"
+    case syncEnrollmentErrorInProgress = "syncEnrollment.error.inProgress"
+    case syncEnrollmentErrorNoDataset = "syncEnrollment.error.noDataset"
+    case syncEnrollmentErrorCancelled = "syncEnrollment.error.cancelled"
+    case syncEnrollmentErrorUnavailable = "syncEnrollment.error.unavailable"
     case trackResumeDormant = "track.resumeDormant"
 
     // Email entry (passwordless)

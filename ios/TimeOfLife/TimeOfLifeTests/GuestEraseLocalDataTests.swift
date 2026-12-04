@@ -1,3 +1,4 @@
+// swiftlint:disable file_length
 import Testing
 import Foundation
 @testable import TimeOfLife
@@ -312,14 +313,120 @@ struct GuestEraseLocalDataTests {
         #expect(try await h.container.localStore.entry(id: "ge-prep")?.activityText == "Jam")
     }
 
+    // MARK: - Erase retry after a failed removal
+
+    @Test("erase retries after an unbound store by reopening the guest file")
+    func guestEraseRetriesAfterUnbind() async throws {
+        // A failed `eraseGuestDataset` unbinds the store (the URL is retained
+        // for retry). The next tap must reopen and erase — not refuse with
+        // noGuestDataset while the shell stays mounted on an unbound store.
+        // Uses the default file base (not the harness `h.base`): the retry
+        // reopen resolves the same file `eraseGuestLocalData` targets, so
+        // the test exercises the real retry path. Unique id + discard keep
+        // the shared fallback container clean for parallel suites.
+        let h = try makeHarness()
+        let datasetID = "gretry-" + UUID().uuidString.lowercased()
+        try await h.container.localStore.openGuest(datasetID: datasetID)
+        h.container.activeDataset = .guest(datasetID)
+        let dbPath = LocalStore.guestDatabaseURL(datasetID: datasetID).path
+        _ = try await h.container.localStore.createEntry(makeEntry(id: "ge-retry", text: "Retry"))
+        await h.container.localStore.closeAccount()
+        #expect(FileManager.default.fileExists(atPath: dbPath))
+
+        try await h.container.eraseGuestLocalData()
+
+        #expect(!FileManager.default.fileExists(atPath: dbPath))
+        #expect(h.container.activeDataset == nil)
+        #expect(h.guestDatasets.currentGuestDatasetID == nil)
+    }
+
+    // MARK: - Signed-out crash recovery
+
+    @Test("prepareGuestStore releases a stale claim when signed out")
+    func prepareGuestStoreReleasesStaleClaimSignedOut() async throws {
+        // Crash between the claim and the commit with no session: `bind()`
+        // keeps the retire fence up. With no session no adoption can finish
+        // the handoff, so preparing releases the claim and the guest
+        // continues with exactly the claimed snapshot.
+        let h = try makeHarness()
+        let datasetID = "grecover-" + UUID().uuidString.lowercased()
+        #expect(await h.container.prepareGuestStore(datasetID: datasetID))
+        _ = try await h.container.localStore.createEntry(makeEntry(id: "ge-rec", text: "Kept"))
+        _ = try await h.container.localStore.claimGuestForHandoff(transferID: "t-recover")
+        await h.container.localStore.closeAccount()
+
+        #expect(await h.container.prepareGuestStore(datasetID: datasetID))
+
+        #expect(try await h.container.localStore.guestHandoffClaim() == nil)
+        #expect(try await h.container.localStore.entry(id: "ge-rec")?.activityText == "Kept")
+        await h.container.discardFailedGuestDataset(datasetID)
+    }
+
+    // MARK: - Deferred adoption cleanup
+
+    @Test("failed adoption cleanup stashes the id and a later sweep removes it")
+    func deferredGuestCleanupSweeps() async throws {
+        let h = try makeHarness()
+        let orphanID = "gorphan-" + UUID().uuidString.lowercased()
+        let orphan = LocalStore()
+        try await orphan.openGuest(datasetID: orphanID, in: h.base)
+        _ = try await orphan.createEntry(makeEntry(id: "ge-orphan", text: "Orphan"))
+        await orphan.closeAccount()
+        let orphanPath = LocalStore.guestDatabaseURL(datasetID: orphanID, in: h.base).path
+        #expect(FileManager.default.fileExists(atPath: orphanPath))
+
+        h.guestDatasets.stashPendingCleanup(orphanID)
+        #expect(h.guestDatasets.pendingCleanupIDs == [orphanID])
+
+        h.container.sweepPendingGuestCleanups(in: h.base)
+
+        #expect(!FileManager.default.fileExists(atPath: orphanPath))
+        #expect(h.guestDatasets.pendingCleanupIDs.isEmpty)
+    }
+
     // MARK: - View contract
 
-    @Test("guest erase row keeps its danger identity")
-    func guestEraseRowIdentity() {
+    @Test("guest erase row keeps its danger identity and stays wired")
+    func guestEraseRowIdentity() throws {
         #expect(ProfileView.guestDeleteLocalDataAccessibilityId == "ProfileGuestDeleteLocalDataButton")
+        // Wiring (source-level: no view-introspection harness exists, so the
+        // row itself cannot be asserted from the rendered tree): the constant
+        // must be installed on the guest danger-section builder — a removed
+        // or miswired row fails here instead of passing against a dead
+        // constant. Residual gap (documented, not hidden): nothing here can
+        // prove the section is reachable in the rendered hierarchy.
+        let source = try viewSource(named: "ProfileView.swift", in: "AppShell/Views")
+        #expect(
+            source.contains(".accessibilityIdentifier(Self.guestDeleteLocalDataAccessibilityId)"),
+            "the danger row must install the identifier constant (not a copy of its value)"
+        )
+        #expect(
+            source.contains("guestDangerSection"),
+            "the danger section builder must still exist"
+        )
     }
 
     // MARK: - Deterministic staging hold
+
+    /// Reads a view source file relative to this test file (same lookup
+    /// shape as WelcomeAuthActionsTests).
+    private func viewSource(
+        named file: String,
+        in subdir: String,
+        testFile: String = #filePath
+    ) throws -> String {
+        var dir = URL(fileURLWithPath: testFile).deletingLastPathComponent()
+        for _ in 0..<8 {
+            let candidate = dir
+                .deletingLastPathComponent()
+                .appendingPathComponent("TimeOfLife/Features/\(subdir)/\(file)")
+            if FileManager.default.fileExists(atPath: candidate.path) {
+                return try String(contentsOf: candidate, encoding: .utf8)
+            }
+            dir = dir.deletingLastPathComponent()
+        }
+        throw CocoaError(.fileNoSuchFile)
+    }
 
     /// Deterministic gate for the staging pull: the mock relay signals
     /// when preparation reaches the network and parks until the test

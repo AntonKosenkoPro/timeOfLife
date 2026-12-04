@@ -115,12 +115,56 @@ struct WelcomeAuthActionsTests {
     }
 
     /// The construction site of a rendered control (call site with its
-    /// body brace), not a comment or string mention.
+    /// body brace). Line-comment aware: a token mentioned only in a `//`
+    /// comment is not a construction site. String literals are NOT skipped
+    /// — identifier tokens occur inside them at the real call site, and the
+    /// scan tracks them so `https://…` in a string never reads as a comment.
+    /// Block comments are not stripped (none exist in the pinned views).
     private func renderedPosition(of token: String, in source: String) -> String.Index? {
-        source.range(of: token)?.lowerBound
+        var searchFrom = source.startIndex
+        while let found = source.range(of: token, range: searchFrom..<source.endIndex) {
+            if !isLineCommented(found.lowerBound, in: source) { return found.lowerBound }
+            searchFrom = found.upperBound
+        }
+        return nil
+    }
+
+    /// Whether `index` lies inside a `//` comment: scans the enclosing line
+    /// tracking string literals (with `\` escapes), so a `//` inside a
+    /// string never hides a real call site later on the same line.
+    private func isLineCommented(_ index: String.Index, in source: String) -> Bool {
+        let lineStart = source[..<index].lastIndex(of: "\n")
+            .map { source.index(after: $0) } ?? source.startIndex
+        var cursor = lineStart
+        var inString = false
+        while cursor < index {
+            let char = source[cursor]
+            if inString {
+                if char == "\\" {
+                    cursor = source.index(after: cursor)
+                    if cursor < index { cursor = source.index(after: cursor) }
+                    continue
+                }
+                if char == "\"" { inString = false }
+            } else if char == "\"" {
+                inString = true
+            } else if char == "/",
+                      source.index(after: cursor) < source.endIndex,
+                      source[source.index(after: cursor)] == "/" {
+                return true
+            }
+            cursor = source.index(after: cursor)
+        }
+        return false
     }
 
     private func occurrenceCount(of token: String, in source: String) -> Int {
-        source.components(separatedBy: token).count - 1
+        var count = 0
+        var searchFrom = source.startIndex
+        while let found = source.range(of: token, range: searchFrom..<source.endIndex) {
+            if !isLineCommented(found.lowerBound, in: source) { count += 1 }
+            searchFrom = found.upperBound
+        }
+        return count
     }
 }

@@ -24,6 +24,10 @@
 "syncEnrollment.cancel" = "Cancelar";
 "syncEnrollment.retry" = "Reintentar";
 "syncEnrollment.error.preparation" = "No se pudo preparar tu cuenta. Revisa tu conexión e inténtalo de nuevo.";
+"syncEnrollment.error.inProgress" = "La configuración de la sincronización ya está en curso.";
+"syncEnrollment.error.noDataset" = "No hay historial en el dispositivo para importar.";
+"syncEnrollment.error.cancelled" = "La configuración de la sincronización se canceló.";
+"syncEnrollment.error.unavailable" = "La configuración de la sincronización no está disponible. Inténtalo de nuevo.";
 "track.resumeDormant" = "Reanudar %@";
 
 // Email entry (passwordless: sign-in + sign-up collapse into email → OTP)

@@ -41,6 +41,9 @@ struct RootView: View {
     /// when the branch unmounts or the user cancels during preparation; a
     /// committing handoff runs to completion.
     @State private var adoptionTask: Task<Void, Never>?
+    /// Confirms the destructive start-over in the guest bind-failure UI
+    /// (same guest delete confirmation as Profile — never a single tap).
+    @State private var showGateGuestEraseConfirm = false
     /// Serializes the account-bound store lifecycle across rapid
     /// transitions: every sign-in/sign-out cancels its predecessor, so a
     /// late sign-out close can never unbind a newer sign-in's file
@@ -315,34 +318,50 @@ struct RootView: View {
                     }
             } else {
                 if container.localStoreOpenError != nil {
-                    // Guest bind failure: Retry re-runs the bind, and
-                    // Delete local data discards the corrupt file and
-                    // returns to Welcome — a persistently unopenable guest
-                    // file must never strand the gate with no way out
-                    // (unlike the account branch, no sign-out escape
-                    // exists here: there is no session to sign out of).
-                    VStack(spacing: 12) {
-                        Text(L10n.errorLocalPersistence.text)
-                            .font(.footnote)
-                            .foregroundStyle(Theme.textSecondary)
-                            .multilineTextAlignment(.center)
-                            .accessibilityIdentifier("LocalStoreOpenError")
-                        Button(L10n.syncEnrollmentRetry.text) {
-                            beginGuest(datasetID: guestID)
-                        }
-                        .accessibilityIdentifier("GateGuestRetryButton")
-                        Button(L10n.guestDeleteLocalData.text, role: .destructive) {
-                            Task { await container.discardFailedGuestDataset(guestID) }
-                        }
-                        .accessibilityIdentifier("GateGuestStartOverButton")
-                    }
-                    .padding()
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    guestBindFailureView(guestID: guestID)
                 } else {
                     launchBlank
                         .task { beginGuest(datasetID: guestID) }
                 }
             }
+        }
+    }
+
+    /// Guest bind-failure escape hatch: Retry re-runs the bind, and Delete
+    /// local data discards the corrupt file and returns to Welcome — a
+    /// persistently unopenable guest file must never strand the gate with no
+    /// way out (unlike the account branch, no sign-out escape exists here:
+    /// there is no session to sign out of). Destructive start-over reuses
+    /// the guest delete confirmation (Profile precedent): a single
+    /// accidental tap must never permanently erase the guest file — the
+    /// seeding-failure case opens a valid file, so data loss would be
+    /// silent. Extracted so `guestBranch` stays within the function-body
+    /// limit.
+    private func guestBindFailureView(guestID: String) -> some View {
+        VStack(spacing: 12) {
+            Text(L10n.errorLocalPersistence.text)
+                .font(.footnote)
+                .foregroundStyle(Theme.textSecondary)
+                .multilineTextAlignment(.center)
+                .accessibilityIdentifier("LocalStoreOpenError")
+            Button(L10n.syncEnrollmentRetry.text) {
+                beginGuest(datasetID: guestID)
+            }
+            .accessibilityIdentifier("GateGuestRetryButton")
+            Button(L10n.guestDeleteLocalData.text, role: .destructive) {
+                showGateGuestEraseConfirm = true
+            }
+            .accessibilityIdentifier("GateGuestStartOverButton")
+        }
+        .padding()
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .alert(L10n.guestDeleteLocalDataConfirmTitle.text, isPresented: $showGateGuestEraseConfirm) {
+            Button(L10n.profileEraseConfirm.text, role: .destructive) {
+                Task { await container.discardFailedGuestDataset(guestID) }
+            }
+            Button(L10n.profileEraseCancel.text, role: .cancel) {}
+        } message: {
+            Text(L10n.guestDeleteLocalDataConfirmMessage.text)
         }
     }
 

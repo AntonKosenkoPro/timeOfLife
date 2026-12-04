@@ -37,6 +37,15 @@ final class GuestAdoptionCoordinator: ObservableObject, AdoptionHandoffGate {
 
     /// The account an in-flight enrollment targets (nil when idle/done).
     private(set) var pendingAccountID: String?
+    /// Enrollment generation (optional-account-sync): `cancel()` bumps this
+    /// without stopping the in-flight `enroll` task — cancellation is
+    /// cooperative, and the task may already be past its last checkpoint.
+    /// Every post-`await` decision in `enroll` checks the captured token, so
+    /// a cancelled enrollment can neither claim against the account the user
+    /// cancelled nor clobber a newer enrollment's phase (the stale task's
+    /// `CancellationError` catch only touches the phase when the token still
+    /// matches).
+    private var enrollmentGeneration = 0
     /// Waiters parked while a commit is in flight (Stop serialization
     /// gate). An array: a UI Stop and an Island Stop (or overlapping
     /// retries) can hit the retired fence concurrently, and a single
@@ -95,17 +104,20 @@ final class GuestAdoptionCoordinator: ObservableObject, AdoptionHandoffGate {
         stagingBaseURL: URL? = nil
     ) async throws {
         try await validateEnroll(guest: guest)
+        enrollmentGeneration += 1
+        let token = enrollmentGeneration
         phase = .preparing
         pendingAccountID = accountID
-        defer {
-            if case .failed = phase { pendingAccountID = nil }
-        }
         let transferID = Self.transferID(guestDatasetID: guestDatasetID, accountID: accountID)
         let staging = makeStaging()
         do {
             try Task.checkCancellation()
             try await stageDestination(staging, accountID: accountID, stagingBaseURL: stagingBaseURL)
-            guard case .preparing = phase else { throw CancellationError() }
+            // Generation-guarded (never the bare `.preparing` phase): a
+            // `cancel()` followed by a re-enroll flips the phase back to
+            // `.preparing` for the NEW enrollment — the stale task must not
+            // claim against the cancelled account here.
+            guard token == enrollmentGeneration, case .preparing = phase else { throw CancellationError() }
             try Task.checkCancellation()
             let snapshot = try await guest.claimGuestForHandoff(transferID: transferID)
             phase = .committing
@@ -129,7 +141,11 @@ final class GuestAdoptionCoordinator: ObservableObject, AdoptionHandoffGate {
             // guest can only move forward through the receipt. The
             // `.committing` arm below is therefore defensive-only (kept so
             // a future cancellation checkpoint cannot strand the fence up).
-            if case .preparing = phase {
+            //
+            // Stale-task guard: a cancelled enrollment whose staging
+            // finished AFTER a re-enroll started must not touch the new
+            // enrollment's phase — only the current token may reset it.
+            if token == enrollmentGeneration, case .preparing = phase {
                 phase = .idle
                 pendingAccountID = nil
             } else if case .committing = phase {
@@ -147,8 +163,12 @@ final class GuestAdoptionCoordinator: ObservableObject, AdoptionHandoffGate {
                 // to a half-state here.
                 await guest.reopenAfterFailedCommit()
                 phase = .failed(Self.describe(error))
-            } else if case .preparing = phase {
+                pendingAccountID = nil
+            } else if token == enrollmentGeneration, case .preparing = phase {
+                // Same stale-task guard as above: a late failure from a
+                // superseded enrollment must not overwrite the new one.
                 phase = .failed(Self.describe(error))
+                pendingAccountID = nil
             }
             throw error
         }
@@ -210,13 +230,17 @@ final class GuestAdoptionCoordinator: ObservableObject, AdoptionHandoffGate {
     private func validateEnroll(guest: LocalStore) async throws {
         guard !isBusy else { throw AdoptionError.alreadyInProgress }
         guard await guest.isGuestBound else { throw AdoptionError.noGuestDataset }
-        guard onCommit != nil else { throw AdoptionError.noGuestDataset }
+        guard onCommit != nil else { throw AdoptionError.commitUnavailable }
     }
 
     /// Cancels a preparing enrollment. A committing handoff runs to
-    /// completion (the guest is already retired for writes).
+    /// completion (the guest is already retired for writes). Bumps the
+    /// enrollment generation so an in-flight task that is past its last
+    /// cancellation checkpoint still fails its post-staging guard instead
+    /// of claiming against the cancelled account.
     func cancel() {
         guard case .preparing = phase else { return }
+        enrollmentGeneration += 1
         phase = .idle
         pendingAccountID = nil
     }
@@ -250,13 +274,19 @@ final class GuestAdoptionCoordinator: ObservableObject, AdoptionHandoffGate {
     /// entries, tasks, and the draft. Untouched seeded starters reuse the
     /// same-name destination row; edited starters, customs, and ambiguous
     /// rows import as their own (distinct names on collision at import).
+    ///
+    /// First-wins on collisions: the destination catalog is NOT guaranteed
+    /// unique under Swift's `lowercased()` — the DB unique index uses
+    /// SQLite `lower()`, which folds ASCII only, so synced Unicode case
+    /// variants (e.g. Kelvin-sign `K` vs `k`) can coexist in one catalog.
+    /// A trapping `Dictionary(uniqueKeysWithValues:)` would crash the app
+    /// after the guest is already claimed; grouping keeps the first row.
     static func resolveCategoryMapping(
         snapshot: GuestHandoffSnapshot,
         destinationCategories: [Category]
     ) -> [String: String] {
-        let destByLower = Dictionary(
-            uniqueKeysWithValues: destinationCategories.map { ($0.name.lowercased(), $0) }
-        )
+        let destByLower = Dictionary(grouping: destinationCategories) { $0.name.lowercased() }
+            .compactMapValues { $0.first }
         var mapping: [String: String] = [:]
         for guest in snapshot.categories {
             guard let print = snapshot.fingerprints[guest.id],
@@ -275,6 +305,8 @@ final class GuestAdoptionCoordinator: ObservableObject, AdoptionHandoffGate {
 }
 
 /// Adoption failures (optional-account-sync). Surfaced secret-free.
+/// Messages are localized (`L10n`): the adoption banner and the guest-erase
+/// alert render them directly, so no case may hardcode user-facing copy.
 enum AdoptionError: Error, Equatable {
     /// Another enrollment is already in flight — never redirect it.
     case alreadyInProgress
@@ -285,13 +317,19 @@ enum AdoptionError: Error, Equatable {
     case preflightFailed
     /// Enrollment was cancelled before the handoff commit.
     case cancelled
+    /// The composition root did not install the commit handler: enrollment
+    /// is refused before touching the guest (a wiring failure, never a user
+    /// data state — hence distinct from `noGuestDataset`, which would
+    /// mislead with "no on-device history").
+    case commitUnavailable
 
     var message: String {
         switch self {
-        case .alreadyInProgress: return "Sync setup is already in progress."
-        case .noGuestDataset: return "There is no on-device history to import."
-        case .preflightFailed: return "Could not prepare your account. Check your connection and try again."
-        case .cancelled: return "Sync setup was cancelled."
+        case .alreadyInProgress: return L10n.syncEnrollmentErrorInProgress.text
+        case .noGuestDataset: return L10n.syncEnrollmentErrorNoDataset.text
+        case .preflightFailed: return L10n.syncEnrollmentErrorPreparation.text
+        case .cancelled: return L10n.syncEnrollmentErrorCancelled.text
+        case .commitUnavailable: return L10n.syncEnrollmentErrorUnavailable.text
         }
     }
 }

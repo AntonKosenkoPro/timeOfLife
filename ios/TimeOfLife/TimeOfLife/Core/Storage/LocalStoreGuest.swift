@@ -27,6 +27,37 @@ struct GuestHandoffSnapshot: Sendable {
     var entries: [TimeEntry]
     var tasks: [PlannerTask]
     var draft: RunningTimerDraft?
+
+    /// Stable content hash binding the adoption to the exact imported
+    /// snapshot (optional-account-sync): crash recovery re-uses the transfer
+    /// id, so the receipt alone cannot distinguish "same snapshot, skip"
+    /// from "new post-crash writes, re-import". Order-stable over record
+    /// identities, update timestamps, and the draft — equality only, never
+    /// secrecy.
+    var contentHash: String {
+        var parts: [String] = ["v1"]
+        parts.append("categories:\(categories.count)")
+        for category in categories.sorted(by: { $0.id < $1.id }) {
+            parts.append("\(category.id)|\(category.name)|\(category.icon)|\(category.updatedAt.timeIntervalSinceReferenceDate)")
+        }
+        parts.append("entries:\(entries.count)")
+        for entry in entries.sorted(by: { $0.id < $1.id }) {
+            let cats = entry.categoryIDs.joined(separator: ",")
+            parts.append("\(entry.id)|\(entry.activityText)|\(entry.updatedAt.timeIntervalSinceReferenceDate)|\(entry.startedAt.timeIntervalSinceReferenceDate)|\(entry.endedAt?.timeIntervalSinceReferenceDate ?? 0)|\(cats)")
+        }
+        parts.append("tasks:\(tasks.count)")
+        for task in tasks.sorted(by: { $0.id < $1.id }) {
+            let cats = task.categoryIDs.joined(separator: ",")
+            parts.append("\(task.id)|\(task.name)|\(task.updatedAt.timeIntervalSinceReferenceDate)|\(task.positionKey)|\(task.completedOn ?? "")|\(cats)")
+        }
+        if let draft {
+            let cats = draft.categoryIDs.joined(separator: ",")
+            parts.append("draft|\(draft.activityText)|\(draft.startedAt?.timeIntervalSinceReferenceDate ?? 0)|\(draft.status)|\(cats)")
+        } else {
+            parts.append("draft|-")
+        }
+        return parts.joined(separator: "\n")
+    }
 }
 
 /// The resolved adoption: the snapshot plus the ordered category mapping
@@ -54,6 +85,13 @@ extension LocalStore {
     /// adopted (lets post-adoption Stop reviews attribute a retired guest
     /// identity to the current account file).
     static let guestAdoptionSourceKey = "guest_adoption_source"
+    /// Destination-side snapshot hash (see `GuestHandoffSnapshot.contentHash`):
+    /// the exact snapshot the receipt covers. Crash recovery re-uses the
+    /// transfer id; a receipt whose hash differs from the presented snapshot
+    /// means post-crash guest writes exist, and the import re-runs (upserts
+    /// converge) instead of skipping them. A receipt with a matching hash is
+    /// a no-op re-entry.
+    static let guestAdoptionReceiptHashKey = "guest_adoption_receipt_hash"
     /// Destination-side category map JSON (guest id → account id) for the
     /// committed adoption: lets a Stop that raced the handoff remap its
     /// stale guest category snapshot to the destination catalog.
@@ -101,6 +139,12 @@ extension LocalStore {
         guard isGuestBound, let bound = boundUserID else {
             throw LocalStoreError.notBound
         }
+        // Crash recovery: `bind()` keeps a stale retire fence up when the
+        // claim marker survived a crash — that fence would refuse this very
+        // write. Lift it first: no suspension point follows before the
+        // transaction below, so no tracker mutation can slip between the
+        // lift and the re-claim, and the transaction re-arms the fence.
+        setDatasetRetired(false)
         let guestDatasetID = String(bound.dropFirst(Self.guestIDPrefix.count))
         let snapshot = try queue.write { db -> GuestHandoffSnapshot in
             try Self.commitBufferedDeletions(db, enqueueDeletes: false)
@@ -200,11 +244,23 @@ extension LocalStore {
         setDatasetRetired(false)
     }
 
-    /// The claim marker on this file, if any.
+    /// The claim marker on this file, if any. Refused while the retire
+    /// fence is up (use `peekGuestHandoffClaim()` for crash recovery, which
+    /// must read the marker that caused the fence).
     func guestHandoffClaim() throws -> String? {
         try queue.read { db in
             try Self.metadataValue(db: db, key: Self.guestHandoffClaimKey)
         }
+    }
+
+    /// Reads the claim marker bypassing the retire fence (crash recovery
+    /// only): `bind()` keeps the fence up exactly when the marker survived
+    /// a crash, so the fenced `queue` accessor would refuse the read that
+    /// decides whether to release the claim. Read-only — never a tracker
+    /// mutation — and nil when unbound. A parked (suspended) queue reads as
+    /// nil; the caller then fails closed through its normal path.
+    func peekGuestHandoffClaim() -> String? {
+        peekMetadataValueIgnoringRetire(key: Self.guestHandoffClaimKey)
     }
 
     // MARK: - Destination import
@@ -239,8 +295,22 @@ extension LocalStore {
     /// categories (with the resolved mapping), live entries, planner tasks
     /// (appended in guest order after existing tasks), the running draft,
     /// destination outbox work, and the durable receipt — all in ONE
-    /// transaction. A present receipt for the same transfer id makes this
-    /// a no-op (crash recovery), so the import never runs twice.
+    /// transaction. A present receipt for the same transfer id AND the same
+    /// snapshot hash makes this a no-op (crash recovery), so the import
+    /// never runs twice for the same snapshot. A receipt with a DIFFERENT
+    /// hash means post-crash guest writes exist (the claim snapshot grew
+    /// after the first import committed): the import re-runs and the upserts
+    /// converge the new rows — changed rows are never skipped and the guest
+    /// file is never deleted under them.
+    ///
+    /// Termination caveat (documented, fail-safe direction): rows deleted in
+    /// the guest AFTER the first import committed stay deleted in the guest
+    /// but are NOT removed from the destination on re-import (the import
+    /// only upserts the presented snapshot and must never delete
+    /// destination rows by id — ids are shared with genuine account data).
+    /// A post-crash guest deletion of an already-imported row can therefore
+    /// resurrect that row in the account. New and edited rows always
+    /// converge; nothing written post-crash is ever lost.
     ///
     /// Outbox staging (existing relay contracts, no new endpoints): each
     /// imported category/entry queues its `create`; each imported task
@@ -248,27 +318,41 @@ extension LocalStore {
     /// `complete` when already completed. Stable retry ids: operation ids
     /// derive from the transfer id + record id, so a lost-response replay
     /// converges instead of duplicating.
+    ///
+    /// Destination-only: throws `notBound` on a guest-bound store, so this
+    /// can never stage guest rows for relay.
     func importGuestAdoption(_ adoption: GuestAdoptionImport) throws {
+        // Destination-binding guard (chokepoint): a guest-bound store must
+        // never stage relay work. Captured for the staging helpers below —
+        // every outbox row they write passes the syncable gate.
+        guard !isGuestBound else { throw LocalStoreError.notBound }
+        let guestBound = isGuestBound
+        let snapshotHash = adoption.snapshot.contentHash
         try queue.write { db in
-            if try Self.metadataValue(db: db, key: Self.guestAdoptionReceiptKey) == adoption.transferID {
+            let receiptMatches = try Self.metadataValue(db: db, key: Self.guestAdoptionReceiptKey) == adoption.transferID
+            let hashMatches = try Self.metadataValue(db: db, key: Self.guestAdoptionReceiptHashKey) == snapshotHash
+            if receiptMatches, hashMatches {
                 return
             }
-            let mapping = try Self.importCategories(db, adoption: adoption)
-            try Self.importEntries(db, adoption: adoption, mapping: mapping)
-            try Self.importTasks(db, adoption: adoption, mapping: mapping)
+            let mapping = try Self.importCategories(db, adoption: adoption, guestBound: guestBound)
+            try Self.importEntries(db, adoption: adoption, mapping: mapping, guestBound: guestBound)
+            try Self.importTasks(db, adoption: adoption, mapping: mapping, guestBound: guestBound)
             try Self.importDraft(db, adoption: adoption, mapping: mapping)
-            try Self.writeAdoptionSeal(db, adoption: adoption, mapping: mapping)
+            try Self.writeAdoptionSeal(db, adoption: adoption, snapshotHash: snapshotHash, mapping: mapping)
         }
     }
 
     /// Writes the durable adoption seal in the import transaction: the
-    /// category map, the receipt (re-entry with the same transfer id is a
-    /// no-op), the source dataset identity (post-adoption Stop review
-    /// scoping), and the initialized seed marker (no second starter set
-    /// is ever layered onto an adopted catalog).
+    /// category map, the receipt (re-entry with the same transfer id AND
+    /// snapshot hash is a no-op), the receipt's snapshot hash (a receipt
+    /// with a different hash re-imports instead of skipping), the source
+    /// dataset identity (post-adoption Stop review scoping), and the
+    /// initialized seed marker (no second starter set is ever layered onto
+    /// an adopted catalog).
     private static func writeAdoptionSeal(
         _ db: Database,
         adoption: GuestAdoptionImport,
+        snapshotHash: String,
         mapping: [String: String]
     ) throws {
         if let data = try? JSONEncoder().encode(mapping),
@@ -293,6 +377,13 @@ extension LocalStore {
                 INSERT INTO local_metadata (key, value) VALUES (?, ?)
                 ON CONFLICT(key) DO UPDATE SET value = excluded.value
                 """,
+            arguments: [Self.guestAdoptionReceiptHashKey, snapshotHash]
+        )
+        try db.execute(
+            sql: """
+                INSERT INTO local_metadata (key, value) VALUES (?, ?)
+                ON CONFLICT(key) DO UPDATE SET value = excluded.value
+                """,
             arguments: [Self.guestAdoptionSourceKey, Self.guestIdentity(datasetID: adoption.guestDatasetID)]
         )
         if try Self.metadataValue(db: db, key: Self.categoryStartersSeededKey) == nil {
@@ -307,6 +398,25 @@ extension LocalStore {
 
     private static let guestIDPrefix = "guest_"
 
+    /// Single-transaction staging gate for adoption imports
+    /// (optional-account-sync): the chokepoint equivalent of
+    /// `enqueueSyncableOutbox` for these static single-transaction helpers,
+    /// which cannot call the instance gate from a `queue.write` closure.
+    /// `importGuestAdoption` guarantees the destination binding at entry
+    /// (guest bindings throw `notBound` before any write); the flag is
+    /// threaded so every staged row still passes an explicit binding check.
+    private static func enqueueAdoptionOutbox(
+        db: Database,
+        guestBound: Bool,
+        resource: String,
+        recordID: String,
+        op: String,
+        payload: (any Encodable)?
+    ) throws {
+        guard !guestBound else { throw LocalStoreError.notBound }
+        try Self.enqueueOutbox(db: db, resource: resource, recordID: recordID, op: op, payload: payload)
+    }
+
     /// Inserts imported categories, returning the effective mapping
     /// (guest id → row id). Pre-resolved ids win; same-id rows are kept;
     /// name collisions resolve to a deterministic distinct name under the
@@ -314,7 +424,8 @@ extension LocalStore {
     /// merged onto a relay winner.
     private static func importCategories(
         _ db: Database,
-        adoption: GuestAdoptionImport
+        adoption: GuestAdoptionImport,
+        guestBound: Bool
     ) throws -> [String: String] {
         var byLower: [String: Category] = [:]
         var byID: [String: Category] = [:]
@@ -347,8 +458,14 @@ extension LocalStore {
                     """,
                 arguments: [row.id, row.name, row.icon, row.createdAt, row.updatedAt]
             )
-            try Self.enqueueOutbox(db: db, resource: "category", recordID: row.id,
-                                   op: "create", payload: row)
+            try Self.enqueueAdoptionOutbox(
+                db: db,
+                guestBound: guestBound,
+                resource: "category",
+                recordID: row.id,
+                op: "create",
+                payload: row
+            )
             byID[row.id] = row
             byLower[row.name.lowercased()] = row
             mapping[guest.id] = row.id
@@ -362,7 +479,8 @@ extension LocalStore {
     private static func importEntries(
         _ db: Database,
         adoption: GuestAdoptionImport,
-        mapping: [String: String]
+        mapping: [String: String],
+        guestBound: Bool
     ) throws {
         for entry in adoption.snapshot.entries {
             let mappedIDs = deduplicate(entry.categoryIDs.compactMap { mapping[$0] })
@@ -387,8 +505,14 @@ extension LocalStore {
                 ]
             )
             try Self.replaceEntryCategories(db: db, entryID: row.id, categoryIDs: mappedIDs)
-            try Self.enqueueOutbox(db: db, resource: "entry", recordID: row.id,
-                                   op: "create", payload: row)
+            try Self.enqueueAdoptionOutbox(
+                db: db,
+                guestBound: guestBound,
+                resource: "entry",
+                recordID: row.id,
+                op: "create",
+                payload: row
+            )
         }
     }
 
@@ -401,7 +525,8 @@ extension LocalStore {
     private static func importTasks(
         _ db: Database,
         adoption: GuestAdoptionImport,
-        mapping: [String: String]
+        mapping: [String: String],
+        guestBound: Bool
     ) throws {
         var maxKey: String? = try String.fetchOne(db, sql: """
             SELECT MAX(position_key) FROM planner_tasks
@@ -421,33 +546,58 @@ extension LocalStore {
             var row = task
             row.positionKey = key
             row.categoryIDs = deduplicate(task.categoryIDs.compactMap { mapping[$0] })
-            try Self.upsertPlannerTask(db, row)
-            try Self.enqueueOutbox(db: db, resource: Self.plannerResource, recordID: row.id,
-                                   op: "create", payload: PlannerOperationPayload(
-                                       operationID: "\(adoption.transferID):\(row.id):create",
-                                       taskID: row.id, intent: PlannerIntent.create.rawValue,
-                                       name: row.name, positionKey: row.positionKey,
-                                       categoryIDs: row.categoryIDs.isEmpty ? nil : row.categoryIDs,
-                                       notes: row.notes.isEmpty ? nil : row.notes
-                                   ))
-            if let completedOn = row.completedOn {
-                try db.execute(
-                    sql: """
-                        UPDATE planner_tasks SET completed_on = ?, updated_at = ?
-                        WHERE id = ? AND completed_on IS NULL
-                        """,
-                    arguments: [completedOn, row.updatedAt, row.id]
-                )
-                try Self.enqueueOutbox(db: db, resource: Self.plannerResource, recordID: row.id,
-                                       op: "update", payload: PlannerOperationPayload(
-                                           operationID: "\(adoption.transferID):\(row.id):complete",
-                                           taskID: row.id, intent: PlannerIntent.complete.rawValue,
-                                           completedOn: completedOn
-                                       ))
-            }
+            try Self.insertAdoptedTask(db, row: row, transferID: adoption.transferID, guestBound: guestBound)
         }
     }
 
+    /// Inserts one adopted task with its outbox work: `create` with the
+    /// imported fields, plus a subsequent `complete` when already completed
+    /// (the same client create + separate complete the planner uses, with
+    /// transfer-derived stable retry ids). Extracted so `importTasks` stays
+    /// within the function-body limit.
+    private static func insertAdoptedTask(
+        _ db: Database,
+        row: PlannerTask,
+        transferID: String,
+        guestBound: Bool
+    ) throws {
+        try Self.upsertPlannerTask(db, row)
+        try Self.enqueueAdoptionOutbox(
+            db: db,
+            guestBound: guestBound,
+            resource: Self.plannerResource,
+            recordID: row.id,
+            op: "create",
+            payload: PlannerOperationPayload(
+                operationID: "\(transferID):\(row.id):create",
+                taskID: row.id, intent: PlannerIntent.create.rawValue,
+                name: row.name, positionKey: row.positionKey,
+                categoryIDs: row.categoryIDs.isEmpty ? nil : row.categoryIDs,
+                notes: row.notes.isEmpty ? nil : row.notes
+            )
+        )
+        if let completedOn = row.completedOn {
+            try db.execute(
+                sql: """
+                    UPDATE planner_tasks SET completed_on = ?, updated_at = ?
+                    WHERE id = ? AND completed_on IS NULL
+                    """,
+                arguments: [completedOn, row.updatedAt, row.id]
+            )
+            try Self.enqueueAdoptionOutbox(
+                db: db,
+                guestBound: guestBound,
+                resource: Self.plannerResource,
+                recordID: row.id,
+                op: "update",
+                payload: PlannerOperationPayload(
+                    operationID: "\(transferID):\(row.id):complete",
+                    taskID: row.id, intent: PlannerIntent.complete.rawValue,
+                    completedOn: completedOn
+                )
+            )
+        }
+    }
     /// Transfers the running draft with mapped categories and its planner
     /// link (task ids are preserved, so the link survives). A conflicting
     /// destination draft is stashed as the dormant draft — retained

@@ -90,6 +90,14 @@ actor LocalStore {
     /// same action). Cleared by `eraseAll()` itself.
     private var lastBoundURL: URL?
 
+    /// Whether `lastBoundURL` names a guest dataset (optional-account-sync):
+    /// tracks the binding mode alongside the retained URL so `eraseAll()`
+    /// (the account delete path) can refuse a guest-owned URL instead of
+    /// deleting the guest file through the account API. Set on every bind
+    /// (and heuristically on the test/preview constructor); cleared whenever
+    /// `lastBoundURL` is cleared.
+    private var lastBoundWasGuest = false
+
     /// Generates client record IDs (UUID v7) for new relay resources —
     /// Categories and Entries (category-management D3). One
     /// dependency-injectable generator is shared by every creation path so
@@ -155,6 +163,9 @@ actor LocalStore {
         self.boundURL = url
         self.boundUserID = boundID
         self.lastBoundURL = url
+        // Heuristic (tests/previews only): production guest opens route
+        // through `openGuest`/`bind`, which sets this precisely.
+        self.lastBoundWasGuest = (userID?.hasPrefix("guest_") ?? false)
     }
 
     /// Binds the store to an account: opens (creating if needed) that
@@ -209,6 +220,17 @@ actor LocalStore {
         "guest_\(datasetID)"
     }
 
+    /// Whether a file URL names a guest dataset file
+    /// (`lifio_guest_<datasetID>.db`, plus sidecar siblings built from the
+    /// same path). Filename-based: covers stores constructed directly with
+    /// a URL (tests/previews) where no binding mode was recorded. An
+    /// account id starting with `guest_` would also match — such an id
+    /// already collides with `guestIdentity` elsewhere, so account ids must
+    /// never use that prefix.
+    static func isGuestDatabaseURL(_ url: URL) -> Bool {
+        url.lastPathComponent.hasPrefix("lifio_guest_")
+    }
+
     /// The production database URL for one guest dataset inside the App
     /// Group shared container. `baseURL` overrides the App Group container
     /// (tests).
@@ -247,7 +269,21 @@ actor LocalStore {
             self.isGuestBound = isGuest
             self.datasetRetired = false
             self.lastBoundURL = url
+            self.lastBoundWasGuest = isGuest
             undoPushInFlight = false
+            // Crash recovery (optional-account-sync): a guest file carrying
+            // a handoff claim marker was claimed but never committed,
+            // cancelled, or released — keep the retire fence up so no write
+            // slips in after the claimed snapshot. Adoption re-claims (which
+            // lifts this stale fence and snapshots current state) when a
+            // session is present; the gate releases the claim and the guest
+            // continues when signed out (`prepareGuestStore`).
+            if isGuest {
+                let marker = (try? queue.read { try Self.metadataValue(db: $0, key: Self.guestHandoffClaimKey) }).flatMap { $0 }
+                if marker != nil {
+                    self.datasetRetired = true
+                }
+            }
         } catch {
             // A transient suspension refusal preserves the existing
             // binding: wiping it here would strand a healthy bind
@@ -269,6 +305,7 @@ actor LocalStore {
             isGuestBound = false
             datasetRetired = false
             lastBoundURL = nil
+            lastBoundWasGuest = false
             undoPushInFlight = false
             throw error
         }
@@ -601,6 +638,18 @@ actor LocalStore {
             }
             return dbQueue
         }
+    }
+
+    /// Reads a local-metadata value bypassing the retire fence (crash
+    /// recovery only): `bind()` keeps the fence up exactly when a guest
+    /// claim marker survived a crash, so the fenced `queue` accessor would
+    /// refuse the read that decides whether to release it. Read-only —
+    /// never a tracker mutation — and nil when unbound. A parked
+    /// (suspended) queue reads as nil; the caller then fails closed through
+    /// its normal path.
+    func peekMetadataValueIgnoringRetire(key: String) -> String? {
+        guard let dbQueue else { return nil }
+        return (try? dbQueue.read { try Self.metadataValue(db: $0, key: key) }).flatMap { $0 }
     }
 
     // MARK: - Schema
@@ -2587,12 +2636,22 @@ actor LocalStore {
     /// A retired dataset (mid-adoption handoff) is never erased: the claim
     /// owns the file until the destination commits, so this throws
     /// `datasetRetired` and leaves the file intact.
+    /// A guest-owned target is likewise refused with `datasetRetired`: this
+    /// is the ACCOUNT delete path — a guest-bound store must go through
+    /// `eraseGuestDataset`, and a retained URL from a failed guest erase
+    /// (`lastBoundURL`) must never be deleted as a side effect of an account
+    /// action. The caller surfaces the error instead of claiming success,
+    /// and the guest retry path (`eraseGuestLocalData`) is unaffected.
     func eraseAll() throws {
         guard !datasetRetired else { throw LocalStoreError.datasetRetired }
+        guard !isGuestBound else { throw LocalStoreError.datasetRetired }
         // Unbind first: the queued connection holds the file open, and
         // removing an open file would leave the descriptor dangling on
         // a path that no longer matches the store's state.
         let url = boundURL ?? lastBoundURL
+        if let url, lastBoundWasGuest || Self.isGuestDatabaseURL(url) {
+            throw LocalStoreError.datasetRetired
+        }
         dbQueue = nil
         boundURL = nil
         boundUserID = nil
@@ -2601,15 +2660,18 @@ actor LocalStore {
         undoPushInFlight = false
         guard let url else {
             lastBoundURL = nil
+            lastBoundWasGuest = false
             return
         }
         do {
             try Self.removeDatabaseFiles(at: url)
             lastBoundURL = nil
+            lastBoundWasGuest = false
         } catch let error as NSError
             where error.domain == NSCocoaErrorDomain && error.code == NSFileNoSuchFileError {
             // Already gone: the erase goal is met.
             lastBoundURL = nil
+            lastBoundWasGuest = false
         } catch {
             // Keep the URL so the caller can retry the same file.
             lastBoundURL = url
@@ -2651,16 +2713,26 @@ actor LocalStore {
         }
         do {
             try Self.removeDatabaseFiles(at: url)
-            if lastBoundURL == url { lastBoundURL = nil }
+            if lastBoundURL == url {
+                lastBoundURL = nil
+                lastBoundWasGuest = false
+            }
         } catch let error as NSError
             where error.domain == NSCocoaErrorDomain && error.code == NSFileNoSuchFileError {
             // Already gone: the erase goal is met.
-            if lastBoundURL == url { lastBoundURL = nil }
+            if lastBoundURL == url {
+                lastBoundURL = nil
+                lastBoundWasGuest = false
+            }
         } catch {
             // Active target: the store is already unbound (a retry still
             // never erases under a live writer), so record the URL for
             // retry. Dormant target: leave the active retry slot alone.
-            if wasActive { lastBoundURL = url }
+            // The recorded URL is account-owned (explicit account id).
+            if wasActive {
+                lastBoundURL = url
+                lastBoundWasGuest = false
+            }
             throw error
         }
     }
@@ -2691,13 +2763,18 @@ actor LocalStore {
         do {
             try Self.removeDatabaseFiles(at: url)
             lastBoundURL = nil
+            lastBoundWasGuest = false
         } catch let error as NSError
             where error.domain == NSCocoaErrorDomain && error.code == NSFileNoSuchFileError {
             // Already gone: the erase goal is met.
             lastBoundURL = nil
+            lastBoundWasGuest = false
         } catch {
-            // Keep the URL so the caller can retry the same file.
+            // Keep the URL so the caller can retry the same file. The
+            // ownership flag stays guest: a later `eraseAll()` (the account
+            // path) refuses this retained URL instead of deleting it.
             lastBoundURL = url
+            lastBoundWasGuest = true
             throw error
         }
     }

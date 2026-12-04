@@ -36,14 +36,40 @@ final class GuestDatasetStore: ObservableObject {
     }
 
     /// Chooses a fresh guest dataset (Welcome's "Continue without an
-    /// account" action only): generates a new id, persists it, and
-    /// publishes it.
+    /// account" action only): returns the already-persisted choice when one
+    /// exists (re-choosing after sign-out restores the existing guest file
+    /// instead of orphaning it on disk), otherwise generates a new id,
+    /// persists it, and publishes it.
     @discardableResult
     func chooseNewGuest() -> String {
+        if let existing = currentGuestDatasetID { return existing }
         let id = generateID()
         defaults.set(id, forKey: Self.datasetIDKey)
         currentGuestDatasetID = id
         return id
+    }
+
+    /// Retries guest files orphaned by failed adoption cleanups
+    /// (optional-account-sync): `completeAdoption` stashes the dataset id
+    /// here when the post-commit guest-file removal fails, so a later
+    /// sweep (`AppContainer.sweepPendingGuestCleanups`) can delete it
+    /// instead of leaking the local-only database permanently.
+    func stashPendingCleanup(_ datasetID: String) {
+        var ids = pendingCleanupIDs
+        if !ids.contains(datasetID) {
+            ids.append(datasetID)
+        }
+        defaults.set(ids, forKey: Self.pendingCleanupKey)
+    }
+
+    /// The stashed orphaned guest dataset ids, in stash order.
+    var pendingCleanupIDs: [String] {
+        (defaults.array(forKey: Self.pendingCleanupKey) as? [String]) ?? []
+    }
+
+    /// Drops one id from the pending-cleanup list after its file is gone.
+    func clearPendingCleanup(_ datasetID: String) {
+        defaults.set(pendingCleanupIDs.filter { $0 != datasetID }, forKey: Self.pendingCleanupKey)
     }
 
     /// Retires the guest choice after successful adoption: the file is
@@ -54,4 +80,6 @@ final class GuestDatasetStore: ObservableObject {
     }
 
     static let datasetIDKey = "com.timeoflife.guest.datasetID"
+    /// Persisted orphaned guest ids awaiting a deferred file-removal retry.
+    static let pendingCleanupKey = "com.timeoflife.guest.pendingCleanupIDs"
 }

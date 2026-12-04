@@ -432,6 +432,15 @@ final class AppContainer: ObservableObject {
     func eraseGuestLocalData() async throws {
         guard !adoption.isBusy else { throw AdoptionError.alreadyInProgress }
         guard case let .guest(datasetID) = activeDataset else { throw AdoptionError.noGuestDataset }
+        // Retry after a failed removal: the store is already unbound (the
+        // URL is retained for exactly this retry), so reopen the guest file
+        // before the ownership check — otherwise a transient file failure
+        // strands the shell against an unbound store with a permanently
+        // unretryable throw. A reopen failure propagates (never masked as
+        // noGuestDataset), and a retired dataset still refuses below.
+        if await localStore.boundUserID == nil {
+            try await localStore.openGuest(datasetID: datasetID)
+        }
         guard await localStore.boundUserID == LocalStore.guestIdentity(datasetID: datasetID) else {
             throw AdoptionError.noGuestDataset
         }
@@ -448,6 +457,7 @@ final class AppContainer: ObservableObject {
     /// returns to Welcome. Never throws: a failed removal still retires
     /// the choice, so a corrupt file can never strand the gate. Only
     /// touches the named guest dataset; dormant account files are intact.
+    /// Also sweeps guest files orphaned by earlier failed adoption cleanups.
     func discardFailedGuestDataset(_ datasetID: String) async {
         try? LocalStore.eraseGuest(datasetID: datasetID)
         guestDatasets.retire()
@@ -457,6 +467,7 @@ final class AppContainer: ObservableObject {
         localStoreOpenError = nil
         navigation.path = []
         navigation.resetTapRequests()
+        sweepPendingGuestCleanups()
     }
 
     // MARK: - Guest datasets (optional-account-sync)
@@ -477,7 +488,8 @@ final class AppContainer: ObservableObject {
     /// Resolves the active dataset at launch from durable state: the
     /// persisted guest choice wins (relaunch restores the guest shell
     /// without Welcome); otherwise a signed-in session owns its account;
-    /// otherwise nil (fresh install → Welcome).
+    /// otherwise nil (fresh install → Welcome). Also sweeps guest files
+    /// orphaned by earlier failed adoption cleanups (deferred retry).
     func resolveActiveDataset(sessionID: String?) {
         if let guestID = guestDatasets.currentGuestDatasetID {
             activeDataset = .guest(guestID)
@@ -485,6 +497,26 @@ final class AppContainer: ObservableObject {
             activeDataset = .account(sessionID)
         } else {
             activeDataset = nil
+        }
+        sweepPendingGuestCleanups()
+    }
+
+    /// Deletes guest files orphaned by failed adoption cleanups
+    /// (optional-account-sync): `completeAdoption` stashes the dataset id
+    /// when the post-commit removal fails, instead of dropping the only
+    /// handle to the file. Best-effort and file-scoped: a still-failing
+    /// removal stays stashed for the next sweep; successes clear. Never
+    /// touches account files (`eraseGuest` only resolves guest paths).
+    /// `baseURL` overrides the App Group container (tests pin a throwaway
+    /// directory; production uses the shared container).
+    func sweepPendingGuestCleanups(in baseURL: URL? = nil) {
+        for datasetID in guestDatasets.pendingCleanupIDs {
+            do {
+                try LocalStore.eraseGuest(datasetID: datasetID, in: baseURL)
+                guestDatasets.clearPendingCleanup(datasetID)
+            } catch {
+                Self.logger.error("Deferred guest cleanup failed: \(String(describing: error), privacy: .public)")
+            }
         }
     }
 
@@ -516,6 +548,26 @@ final class AppContainer: ObservableObject {
             localStoreOpenError = error
             Self.logger.error("Guest store binding failed: \(String(describing: error), privacy: .public)")
             return false
+        }
+        // Crash recovery (optional-account-sync): a claim marker survived a
+        // crash between the claim and the commit/cancel, and `bind()` kept
+        // the retire fence up — the guest shell would be stranded retired.
+        // With no session no adoption can finish the handoff, so release the
+        // claim and let the guest continue with exactly the claimed snapshot
+        // (the claim finalized deletions; nothing written after it exists).
+        // A later re-enroll converges through the snapshot-bound receipt.
+        // (Signed-in: the fence stays up and `runAdoptionIfNeeded` re-claims
+        // and finishes the handoff.) The peek bypasses the fence, which
+        // would otherwise refuse the very read that decides to release it.
+        if case .signedOut = sessionStore.state,
+           await localStore.peekGuestHandoffClaim() != nil {
+            do {
+                try await localStore.cancelGuestHandoffClaim()
+            } catch {
+                localStoreOpenError = error
+                Self.logger.error("Guest claim release failed: \(String(describing: error), privacy: .public)")
+                return false
+            }
         }
         try? await undoBuffer.commitAll()
         do {
@@ -560,11 +612,16 @@ final class AppContainer: ObservableObject {
             try LocalStore.eraseGuest(datasetID: adoption.guestDatasetID)
         } catch {
             // The guest dataset is retired and unreferenced after this
-            // point, so a failed removal orphans the file on disk
-            // permanently — log it instead of dropping it silently.
+            // point — but the id is STASHED for a deferred retry (the next
+            // launch, discard, or adoption sweeps it) instead of being
+            // dropped, so a failed removal no longer orphans the local-only
+            // file on disk permanently while the handoff is presented as
+            // complete.
             Self.logger.error("Adoption guest cleanup failed: \(String(describing: error), privacy: .public)")
+            guestDatasets.stashPendingCleanup(adoption.guestDatasetID)
         }
         guestDatasets.retire()
+        sweepPendingGuestCleanups()
         // A sign-out (or session lock) that landed mid-commit wins: never
         // publish the account dataset under a signed-out session. The
         // adopted data stays dormant in the account file for the next

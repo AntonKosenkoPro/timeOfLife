@@ -24,6 +24,10 @@
 "syncEnrollment.cancel" = "Отмена";
 "syncEnrollment.retry" = "Повторить";
 "syncEnrollment.error.preparation" = "Не удалось подготовить аккаунт. Проверьте соединение и повторите попытку.";
+"syncEnrollment.error.inProgress" = "Настройка синхронизации уже выполняется.";
+"syncEnrollment.error.noDataset" = "На этом устройстве нет истории для импорта.";
+"syncEnrollment.error.cancelled" = "Настройка синхронизации была отменена.";
+"syncEnrollment.error.unavailable" = "Настройка синхронизации недоступна. Повторите попытку.";
 "track.resumeDormant" = "Продолжить: %@";
 
 // Email entry (passwordless: sign-in + sign-up collapse into email → OTP)
