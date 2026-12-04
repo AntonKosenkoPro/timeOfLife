@@ -1,0 +1,149 @@
+name: iOS runner boot probe (experiment)
+
+on:
+  push:
+    branches: [opsx/ios-startup-probe]
+    paths: [.github/workflows/ios-runner-boot-probe.yml]
+
+permissions: {}
+
+jobs:
+  boot:
+    runs-on: xcode-27
+    timeout-minutes: 5
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+      BOOT_LIMIT_SECONDS: "120"
+    steps:
+      - name: Record image and measure standalone simulator readiness
+        run: |
+          python3 -u - <<'PY'
+          import errno, json, os, pathlib, pty, selectors, signal, subprocess, time
+
+          out = pathlib.Path(os.environ["RUNNER_TEMP"]) / "runner-boot"
+          out.mkdir()
+          device_type = "com.apple.CoreSimulator.SimDeviceType.iPhone-18-Pro"
+          runtime = "com.apple.CoreSimulator.SimRuntime.iOS-27-2"
+          build = "24B8117"
+
+          def capture(name, args, timeout=25):
+              start = time.monotonic()
+              try:
+                  p = subprocess.run(args, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                     text=True, timeout=timeout, check=False)
+              except subprocess.TimeoutExpired as e:
+                  (out / f"{name}.stderr").write_text(f"timed out: {e}")
+                  print(f"{name}: timed out", flush=True)
+                  return ""
+              (out / name).write_text(p.stdout)
+              (out / f"{name}.stderr").write_text(p.stderr)
+              print(f"{name}: {time.monotonic() - start:.2f}s (exit {p.returncode})")
+              return p.stdout if p.returncode == 0 else ""
+
+          def runtime_summary(text):
+              values = json.loads(text or "{}").values()
+              return [
+                  {key: obj.get(key) for key in ("build", "kind", "state", "mountPath")}
+                  for obj in values if isinstance(obj, dict)
+              ]
+
+          version = capture("xcode-version.txt", ["xcodebuild", "-version"])
+          if version.splitlines() != ["Xcode 27.2", "Build version 27B52"]:
+              raise SystemExit(f"probe requires Xcode 27.2 build 27B52, got {version!r}")
+          before = runtime_summary(capture(
+              "disk-runtime-before.json", ["xcrun", "simctl", "runtime", "list", "-j"],
+          ))
+          ios_runtimes = json.loads(capture(
+              "sim-runtimes.json", ["xcrun", "simctl", "list", "runtimes", "-j"],
+          ))
+          if not any(r.get("identifier") == runtime and r.get("buildversion") == build
+                     and r.get("isAvailable") for r in ios_runtimes["runtimes"]):
+              raise SystemExit("probe requires the same installed iOS 27.2 build 24B8117")
+          devices = json.loads(capture(
+              "devices.json", ["xcrun", "simctl", "list", "devices", "available", "-j"],
+          ))
+          candidates = [d for d in devices["devices"][runtime]
+                        if d.get("deviceTypeIdentifier") == device_type and d["state"] == "Shutdown"]
+          if len(candidates) != 1:
+              raise SystemExit(f"expected exactly one shut-down iPhone 18 Pro: {len(candidates)}")
+          udid = candidates[0]["udid"]
+          image = os.environ.get("ImageVersion", "unknown")
+          print(f"image={image} runtime={runtime} build={build} udid={udid}")
+          print("runtime disk registrations: " + json.dumps(before))
+
+          # PTY gives line-buffered bootstatus progress even if the command never exits normally.
+          leader, follower = pty.openpty()
+          start = time.monotonic()
+          limit = float(os.environ["BOOT_LIMIT_SECONDS"])
+          proc = subprocess.Popen(
+              ["xcrun", "simctl", "bootstatus", udid, "-b", "-d"],
+              stdout=follower, stderr=follower, stdin=subprocess.DEVNULL,
+              start_new_session=True,
+          )
+          os.close(follower)
+          pending = b""
+          last_ps = 0.0
+          with selectors.DefaultSelector() as selector, (out / "bootstatus.log").open("w") as log:
+              selector.register(leader, selectors.EVENT_READ)
+              while time.monotonic() - start < limit:
+                  elapsed = time.monotonic() - start
+                  if elapsed - last_ps >= 15:
+                      last_ps = elapsed
+                      ps = subprocess.run(
+                          ["ps", "-axo", "pid,%cpu,%mem,comm"], capture_output=True,
+                          text=True, timeout=3, check=False,
+                      )
+                      with (out / "cpu-samples.log").open("a") as sink:
+                          for line in ps.stdout.splitlines():
+                              if any(s in line for s in ("syspolicyd", "simdiskimaged", "cryptexd",
+                                                          "CoreSimulator", "launchd_sim", "SpringBoard")):
+                                  print(f"{elapsed:6.1f}s {line}", file=sink)
+                  if not selector.select(timeout=1):
+                      continue
+                  try:
+                      data = os.read(leader, 65536)
+                  except OSError as exc:
+                      if exc.errno != errno.EIO:
+                          raise
+                      break
+                  if not data:
+                      break
+                  lines = (pending + data).split(b"\n")
+                  pending = lines.pop()
+                  for raw in lines:
+                      line = f"{time.monotonic() - start:6.1f}s {raw.decode(errors='replace').rstrip()}"
+                      print(line, file=log, flush=True)
+                      print(line)
+              if pending:
+                  print(pending.decode(errors="replace"), file=log)
+          elapsed = time.monotonic() - start
+          os.close(leader)
+          try:
+              rc = proc.wait(timeout=2)
+          except subprocess.TimeoutExpired:
+              os.killpg(proc.pid, signal.SIGTERM)
+              try:
+                  rc = proc.wait(timeout=5)
+              except subprocess.TimeoutExpired:
+                  os.killpg(proc.pid, signal.SIGKILL)
+                  rc = proc.wait(timeout=5)
+          summary = dict(image=image, xcode="27B52", runtime=build, udid=udid,
+                         ready=rc == 0 and elapsed < limit, boot_seconds=round(elapsed, 2),
+                         bootstatus_exit=rc, runtime_disk_images_before=before)
+          marker = json.dumps(summary, indent=2)
+          (out / "summary.json").write_text(marker + "\n")
+          print(marker)
+          capture("host-simulator.log", [
+              "/usr/bin/log", "show", "--last", "5m", "--style", "compact",
+              "--predicate", 'process == "simdiskimaged" OR process == "cryptexd" '
+              'OR process == "syspolicyd" OR process == "CoreSimulatorService"',
+          ], timeout=20)
+          capture("disk-runtime-after.json", ["xcrun", "simctl", "runtime", "list", "-j"])
+          raise SystemExit(0 if summary["ready"] else 1)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: runner-boot-only
+          path: ${{ runner.temp }}/runner-boot/
+          retention-days: 2
