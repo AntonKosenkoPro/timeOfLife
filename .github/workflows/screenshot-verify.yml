@@ -36,8 +36,7 @@ jobs:
   # release gate), same warnings-as-errors build protections (per-target
   # settings in project.yml), same full Screenshot suite coverage.
   screenshot-build-test:
-    # xlarge, same rationale as the main lane: compile-bound suite.
-    runs-on: xcode-27-xlarge
+    runs-on: xcode-27
     # Pinned toolchain - same fail-closed rule as the main lane.
     env:
       DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
