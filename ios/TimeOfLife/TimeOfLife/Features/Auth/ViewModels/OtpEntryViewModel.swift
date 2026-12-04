@@ -1,4 +1,5 @@
 import Foundation
+import OSLog
 import SwiftUI
 
 /// View model for the OTP entry screen.
@@ -24,6 +25,7 @@ final class OtpEntryViewModel: ObservableObject {
     private let connectivity: Connectivity
     private var resendCountdownTask: Task<Void, Never>?
     private var initialCooldownArmed = false
+    private static let logger = Logger(subsystem: "com.antonkosenko.timeoflifeapp", category: "auth")
 
     init(service: AuthService, connectivity: Connectivity, email: String) {
         self.service = service
@@ -60,19 +62,36 @@ final class OtpEntryViewModel: ObservableObject {
 
         guard validateCode() else { return }
 
+        // The code being verified: a failure or cancellation must not wipe a
+        // newer code the user typed while this request was in flight.
+        let submittedCode = code
         isLoading = true
         errorMessage = nil
 
         do {
-            try await service.verifyOtp(email: email, code: code)
+            try await service.verifyOtp(email: email, code: submittedCode)
+        } catch is CancellationError {
+            // User-invoked: the screen cancels a stale verify when the code
+            // changes. No banner, keep the current input — the retyped code
+            // submits on its own.
+            isLoading = false
+            return
         } catch let error as APIError {
+            // Code-level only, never PII (no email, code, or tokens).
+            Self.logger.error("otp verify failed: \(ErrorLocalization.logLabel(for: error), privacy: .public)")
             errorMessage = ErrorLocalization.message(for: error)
             // Clear the code so the user can re-type immediately after a
-            // verification failure. Offline never reaches this path.
-            code = ""
+            // verification failure — unless they already typed a new one.
+            // Offline never reaches this path.
+            if code == submittedCode {
+                code = ""
+            }
         } catch {
+            Self.logger.error("otp verify failed: \(String(describing: type(of: error)), privacy: .public)")
             errorMessage = String.localized("error.unknown")
-            code = ""
+            if code == submittedCode {
+                code = ""
+            }
         }
 
         isLoading = false
@@ -104,9 +123,15 @@ final class OtpEntryViewModel: ObservableObject {
         do {
             try await service.requestOtp(email: email)
             startResendCountdown()
+        } catch is CancellationError {
+            // The screen went away mid-resend: nothing to show.
+            isLoading = false
+            return
         } catch let error as APIError {
+            Self.logger.error("otp resend failed: \(ErrorLocalization.logLabel(for: error), privacy: .public)")
             errorMessage = ErrorLocalization.message(for: error)
         } catch {
+            Self.logger.error("otp resend failed: \(String(describing: type(of: error)), privacy: .public)")
             errorMessage = String.localized("error.unknown")
         }
 

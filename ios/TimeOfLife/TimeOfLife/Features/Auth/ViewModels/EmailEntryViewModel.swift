@@ -1,4 +1,5 @@
 import Foundation
+import OSLog
 import SwiftUI
 
 /// View model for the email entry screen.
@@ -17,6 +18,7 @@ final class EmailEntryViewModel: ObservableObject {
     private let service: AuthService
     private let connectivity: Connectivity
     private let sessionStore: SessionStore
+    private static let logger = Logger(subsystem: "com.antonkosenko.timeoflifeapp", category: "auth")
 
     /// `sessionStore` defaults to a fresh store but production injects the shared
     /// one so the email field can be restored from `cachedEmail` when the user
@@ -57,9 +59,16 @@ final class EmailEntryViewModel: ObservableObject {
         do {
             try await service.requestOtp(email: email)
             isEmailSent = true
+        } catch is CancellationError {
+            // The screen went away mid-request: nothing to show.
+            isLoading = false
+            return
         } catch let error as APIError {
+            // Code-level only, never PII (no email).
+            Self.logger.error("otp request failed: \(ErrorLocalization.logLabel(for: error), privacy: .public)")
             errorMessage = ErrorLocalization.message(for: error)
         } catch {
+            Self.logger.error("otp request failed: \(String(describing: type(of: error)), privacy: .public)")
             errorMessage = String.localized("error.unknown")
         }
 

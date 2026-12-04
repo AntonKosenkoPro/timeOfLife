@@ -154,6 +154,29 @@ struct LocalizationTests {
         #expect(!msg.isEmpty)
     }
 
+    /// Issue #279: `ErrorLocalization` passed full keys (`error.<code>`) to
+    /// `L10n.text`, which prepends `error.` itself — every specific message
+    /// missed and collapsed to `error.unknown` (a 401 `invalid_otp` showed
+    /// the generic banner). Bare codes must resolve to their own text.
+    @Test("ErrorLocalization maps envelope codes to their specific messages")
+    func envelopeCodesMapToSpecificMessages() {
+        let invalidOtp = ErrorLocalization.message(
+            for: .authenticationRejected(code: "invalid_otp", message: "Incorrect code. Try again.")
+        )
+        #expect(invalidOtp == L10n.text(in: .default, code: "invalid_otp"))
+        #expect(invalidOtp != L10n.text(in: .default, code: "unknown"))
+
+        let expired = ErrorLocalization.message(
+            for: .server(code: "otp_expired", message: "This code has expired.")
+        )
+        #expect(expired == L10n.text(in: .default, code: "otp_expired"))
+        #expect(expired != L10n.text(in: .default, code: "unknown"))
+
+        #expect(ErrorLocalization.message(for: .offline) == L10n.text(in: .default, code: "offline"))
+        #expect(ErrorLocalization.message(for: .unauthorized) == L10n.text(in: .default, code: "unauthorized"))
+        #expect(ErrorLocalization.message(for: .transport(underlying: "x")) == L10n.text(in: .default, code: "unknown"))
+    }
+
     @Test("refresh recovery codes resolve in every locale bundle")
     func refreshRecoveryCodesResolve() throws {
         try resolveKeys([

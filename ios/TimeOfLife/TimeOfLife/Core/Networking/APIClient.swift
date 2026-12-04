@@ -162,7 +162,14 @@ actor APIClient: APISending {
             let (data, response) = try await session.data(for: request)
             return try interpret(data: data, response: response)
         } catch let urlError as URLError {
+            // A user-invoked cancellation (e.g. the OTP screen superseding a
+            // verify for a stale code) surfaces as `URLError.cancelled`:
+            // preserve it as `CancellationError` so callers can swallow it
+            // instead of showing `error.unknown` (issue #279).
+            if urlError.code == .cancelled { throw CancellationError() }
             throw mapURLError(urlError)
+        } catch is CancellationError {
+            throw CancellationError()
         } catch APIError.unauthorized {
             throw APIError.unauthorized
         } catch let apiError as APIError {

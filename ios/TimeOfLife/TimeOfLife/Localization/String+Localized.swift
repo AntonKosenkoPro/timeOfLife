@@ -335,15 +335,36 @@ extension String {
 }
 
 /// Maps an `APIError` to a localized user-facing string via its error `code`.
+/// `L10n.text` expects the *bare* code and prepends `error.` itself — passing
+/// a full key here misses every lookup and collapses all specific messages
+/// to `error.unknown` (issue #279: a 401 `invalid_otp` showed the generic
+/// banner).
 enum ErrorLocalization {
     static func message(for error: APIError) -> String {
         switch error {
-        case .offline: return L10n.text(in: .default, code: "error.offline")
-        case let .server(code, _, _): return L10n.text(in: .default, code: "error.\(code)")
-        case let .authenticationRejected(code, _, _): return L10n.text(in: .default, code: "error.\(code)")
-        case .unauthorized: return L10n.text(in: .default, code: "error.unauthorized")
-        case .storage: return L10n.text(in: .default, code: "error.localPersistence")
-        default: return L10n.text(in: .default, code: "error.unknown")
+        case .offline: return L10n.text(in: .default, code: "offline")
+        case let .server(code, _, _): return L10n.text(in: .default, code: code)
+        case let .authenticationRejected(code, _, _): return L10n.text(in: .default, code: code)
+        case .unauthorized: return L10n.text(in: .default, code: "unauthorized")
+        case .storage: return L10n.text(in: .default, code: "localPersistence")
+        default: return L10n.text(in: .default, code: "unknown")
+        }
+    }
+
+    /// Code-level failure label for auth logs: the stable server `code` when
+    /// the envelope carried one, otherwise the local error category. Never
+    /// includes PII (no email, code, tokens, or server free-text).
+    static func logLabel(for error: APIError) -> String {
+        switch error {
+        case let .server(code, _, _), let .authenticationRejected(code, _, _):
+            return code
+        case .offline: return "offline"
+        case .transport: return "transport"
+        case .decoding: return "decoding"
+        case .storage: return "storage"
+        case .invalidRequest: return "invalid_request"
+        case .unauthorized: return "unauthorized"
+        case .unexpected: return "unexpected"
         }
     }
 }

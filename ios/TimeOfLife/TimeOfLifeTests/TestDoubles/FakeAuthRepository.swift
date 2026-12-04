@@ -101,6 +101,10 @@ final class FakeAuthRepository: AuthRepository, @unchecked Sendable {
     /// Injected latency for `me`: the restoring-splash tests hold the launch
     /// gate mid-restore to assert the splash stays up until resolution.
     var meDelayNanoseconds: UInt64 = 0
+    /// Injected latency for `verifyOtp`: the OTP tests hold a verify
+    /// in flight to drive the edit-while-in-flight path (cancel mid-suspend).
+    /// Cancellation-cooperative via `Task.sleep`.
+    var otpVerifyDelay: Duration?
 
     // MARK: - Recording
 
@@ -219,6 +223,9 @@ final class FakeAuthRepository: AuthRepository, @unchecked Sendable {
 
     func verifyOtp(email: String, code: String) async throws -> AuthSession {
         record(.verifyOtp(email: email, code: code))
+        if let delay = otpVerifyDelay {
+            try await Task.sleep(for: delay)
+        }
         if let e = otpVerifyError { throw e }
         return AuthSession(
             accessToken: otpVerifyResult.accessToken,

@@ -141,6 +141,21 @@ struct EmailEntryViewModelTests {
         #expect(vm.isEmailSent == true)
     }
 
+    @Test("EmailEntryViewModel: cancelled request shows no banner")
+    func emailEntryCancelled() async throws {
+        let repo = FakeAuthRepository()
+        repo.otpRequestError = CancellationError()
+        let (service, _, conn, _) = TestFactories.makeService(repo: repo)
+        let vm = EmailEntryViewModel(service: service, connectivity: conn)
+        vm.email = "a@b.com"
+
+        await vm.submit()
+
+        #expect(vm.errorMessage == nil)
+        #expect(vm.isEmailSent == false)
+        #expect(vm.isLoading == false)
+    }
+
     // MARK: - Navigation state transitions
 
     @Test("EmailEntryViewModel: successful submit transitions to email sent state")
