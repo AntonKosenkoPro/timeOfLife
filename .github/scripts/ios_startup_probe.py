@@ -1,4 +1,4 @@
-"""Disposable CI probe: a startup prefix or a cached-product XCTest sentinel."""
+"""Disposable CI probe: startup prefixes and a focused XCTest sentinel."""
 
 import datetime
 import json
@@ -80,20 +80,26 @@ def monitor_boot(boot, log, udid):
         log.close()
 
 
+def request_boot(udid):
+    boot_log = (OUT / "boot.log").open("w")
+    event("boot-command-start")
+    boot = subprocess.Popen(
+        ["xcrun", "simctl", "boot", udid], stdout=boot_log,
+        stderr=subprocess.STDOUT, start_new_session=True,
+    )
+    monitor = threading.Thread(
+        target=monitor_boot, args=(boot, boot_log, udid), daemon=True,
+    )
+    monitor.start()
+    return monitor
+
+
 def run_probe(udid):
-    sentinel = MODE == "sentinel-no-preboot"
+    compare_boot = MODE in ("early-boot-sentinel", "delayed-boot-sentinel")
+    sentinel = compare_boot or MODE == "sentinel-no-preboot"
     boot_monitor = None
-    if MODE in ("preboot-no-observer", "preboot-traced"):
-        boot_log = (OUT / "boot.log").open("w")
-        event("boot-command-start")
-        boot = subprocess.Popen(
-            ["xcrun", "simctl", "boot", udid], stdout=boot_log,
-            stderr=subprocess.STDOUT, start_new_session=True,
-        )
-        boot_monitor = threading.Thread(
-            target=monitor_boot, args=(boot, boot_log, udid), daemon=True,
-        )
-        boot_monitor.start()
+    if MODE in ("preboot-no-observer", "preboot-traced", "early-boot-sentinel"):
+        boot_monitor = request_boot(udid)
 
     bundle = OUT.parent / "Probe.xcresult"
     cmd = ["xcodebuild", "-scheme", "TimeOfLife",
@@ -101,9 +107,8 @@ def run_probe(udid):
            "-resultBundlePath", str(bundle),
            "COMPILATION_CACHE_ENABLE_CACHING=YES"]
     if sentinel:
-        cmd += ["-only-testing:TimeOfLifeTests/AuthValidatorTests", "test-without-building"]
-    else:
-        cmd += ["test"]
+        cmd += ["-only-testing:TimeOfLifeTests/AuthValidatorTests"]
+    cmd += ["test-without-building" if MODE == "sentinel-no-preboot" else "test"]
     event("xcodebuild-start", argv=cmd)
     started = time.monotonic()
     proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
@@ -116,9 +121,13 @@ def run_probe(udid):
     stop = None
     eof = False
     heartbeat = 20
+    first_compile = False
+    first_app_log = False
+    first_test_case = False
+    saw_suite = False
     try:
         with (OUT / "raw-xcode.log").open("wb") as raw:
-            while time.monotonic() - started < 420 and not stop:
+            while time.monotonic() - started < (1200 if compare_boot else 420) and not stop:
                 if time.monotonic() - started > heartbeat:
                     event("xcodebuild-heartbeat")
                     heartbeat += 20
@@ -149,17 +158,32 @@ def run_probe(udid):
                         event("package-graph-start")
                     elif line == b"Resolved source packages:":
                         event("package-graph-complete")
+                        if MODE == "delayed-boot-sentinel" and boot_monitor is None:
+                            boot_monitor = request_boot(udid)
                         if not sentinel:
                             stop = "boundary-reached"
                             break
+                    elif compare_boot and re.match(rb"^\d{4}-\d\d-\d\d .+ TimeOfLife\[\d+:\d+\] ", line) and not first_app_log:
+                        first_app_log = True
+                        event("first-app-log", app_timestamp=line.split(b" TimeOfLife[")[0].decode())
+                    elif sentinel and line.startswith(b"Test Suite 'Selected tests' started at"):
+                        event("xctest-start", output=line.decode(errors="replace"))
                     elif sentinel and line.decode(errors="replace").startswith("◇ Test run started"):
+                        saw_suite = True
                         event("sentinel-suite-start")
+                    elif sentinel and not first_test_case and line.decode(errors="replace").startswith('◇ Test "'):
+                        first_test_case = True
+                        event("first-sentinel-test-case")
                     elif sentinel and b"Test run with " in line and b" passed after " in line:
                         event("sentinel-suite-end", output=line.decode(errors="replace"))
                     elif line.startswith((b"SwiftCompile ", b"SwiftDriver ",
                                           b"CompileC ", b"ComputeTargetDependencyGraph")):
-                        stop = "unexpected-build-boundary"
-                        break
+                        if not compare_boot:
+                            stop = "unexpected-build-boundary"
+                            break
+                        if not first_compile and not line.startswith(b"ComputeTargetDependencyGraph"):
+                            first_compile = True
+                            event("first-compile-milestone", task=line.split(b" ", 1)[0].decode())
     finally:
         selector.close()
         if sentinel and eof:
@@ -186,7 +210,7 @@ def run_probe(udid):
             boot_monitor.join(timeout=3)
     if not sentinel:
         return stop == "boundary-reached"
-    if stop or proc.returncode:
+    if stop or proc.returncode or (compare_boot and (boot_monitor is None or not saw_suite)):
         return False
     result = subprocess.check_output(
         ["xcrun", "xcresulttool", "get", "test-results", "summary", "--path", str(bundle)],
@@ -195,8 +219,10 @@ def run_probe(udid):
     (OUT / "test-summary.json").write_bytes(result)
     summary = json.loads(result)
     event("sentinel-verified", passed=summary.get("passedTests"),
-          failed=summary.get("failedTests"), skipped=summary.get("skippedTests"))
-    return 0 < summary.get("passedTests", 0) < 100 and summary.get("failedTests") == 0
+          failed=summary.get("failedTests"), skipped=summary.get("skippedTests"),
+          devices=[config.get("device") for config in summary.get("devicesAndConfigurations", [])])
+    return (summary.get("passedTests"), summary.get("failedTests"),
+            summary.get("skippedTests")) == (19, 0, 0)
 
 
 event("probe-start", mode=MODE, image=os.getenv("ImageVersion"),

@@ -15,9 +15,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mode: [preboot-traced]
+        mode: [early-boot-sentinel, delayed-boot-sentinel]
     runs-on: xcode-27
-    timeout-minutes: 10
+    timeout-minutes: 25
     env:
       DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
       MODE: ${{ matrix.mode }}
@@ -35,6 +35,7 @@ jobs:
         run: |
           xcodebuild -version | tee "$RUNNER_TEMP/xcode-version.txt"
           grep -qx "Xcode 27.2" "$RUNNER_TEMP/xcode-version.txt"
+          grep -qx "Build version 27B52" "$RUNNER_TEMP/xcode-version.txt"
       - name: Restore identical main DerivedData input
         uses: actions/cache/restore@v4
         with:
@@ -49,26 +50,10 @@ jobs:
           unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP/xcodegen"
           BIN="$(find "$RUNNER_TEMP/xcodegen" -path '*/bin/xcodegen' -type f -print -quit)"
           "$BIN" generate
-      - name: Trace simulator boot overlapping the Xcode startup prefix
+      - name: Measure time to first test on a warm build
         working-directory: ios/TimeOfLife
-        run: |
-          OUT="$RUNNER_TEMP/startup-probe"
-          mkdir -p "$OUT"
-          # No app launch: capture only host/simulator lifecycle messages.
-          PREDICATE='(process IN {"simdiskimaged", "cryptexd", "syspolicyd", "launchd_sim", "SpringBoard", "simctl", "datamigrator", "lsd"} OR process CONTAINS[c] "CoreSimulator" OR process CONTAINS[c] "SimLaunchHost") AND (eventMessage MATCHES[c] ".*(simulat|runtime|cryptex|data migration|springboard|system app|launchd_sim|shared cache|asset|mount|boot|Gatekeeper|signature|migrat).*")'
-          /usr/bin/log stream --level info --style compact --timeout 8m \
-            --predicate "$PREDICATE" >"$OUT/host-stream.log" 2>&1 &
-          LOGGER=$!
-          (
-            while true; do
-              date -u '+%Y-%m-%dT%H:%M:%SZ'
-              ps -axo pid,%cpu,%mem,comm | awk '/xcodebuild|syspolicyd|simdiskimaged|cryptexd|CoreSimulator|launchd_sim|SpringBoard|SimLaunchHost|datamigrator/'
-              sleep 15
-            done
-          ) >"$OUT/cpu-samples.log" 2>&1 &
-          SAMPLER=$!
-          trap 'kill "$LOGGER" "$SAMPLER" 2>/dev/null || true' EXIT
-          python3 ../../.github/scripts/ios_startup_probe.py "$MODE" "$OUT"
+        timeout-minutes: 22
+        run: python3 ../../.github/scripts/ios_startup_probe.py "$MODE" "$RUNNER_TEMP/startup-probe"
       - name: Upload startup telemetry only
         if: always()
         uses: actions/upload-artifact@v4
