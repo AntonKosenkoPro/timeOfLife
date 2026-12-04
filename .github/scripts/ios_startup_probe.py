@@ -60,16 +60,10 @@ def select_device():
     return device["udid"]
 
 
-def monitor_boot(boot, log, udid):
+def monitor_boot(boot, log):
     try:
         result = boot.wait(timeout=180)
         event("boot-command-exit", result=result)
-        if result == 0:
-            status = subprocess.run(
-                ["xcrun", "simctl", "bootstatus", udid],
-                stdout=log, stderr=subprocess.STDOUT, timeout=60, check=False,
-            )
-            event("bootstatus-exit", result=status.returncode)
     except subprocess.TimeoutExpired:
         event("boot-monitor-timeout")
     finally:
@@ -78,7 +72,7 @@ def monitor_boot(boot, log, udid):
 
 def run_probe(udid):
     boot_monitor = None
-    if MODE == "preboot":
+    if MODE == "preboot-no-observer":
         boot_log = (OUT / "boot.log").open("w")
         event("boot-command-start")
         boot = subprocess.Popen(
@@ -86,7 +80,7 @@ def run_probe(udid):
             stderr=subprocess.STDOUT, start_new_session=True,
         )
         boot_monitor = threading.Thread(
-            target=monitor_boot, args=(boot, boot_log, udid), daemon=True,
+            target=monitor_boot, args=(boot, boot_log), daemon=True,
         )
         boot_monitor.start()
 

@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mode: [preboot, no-preboot]
+        mode: [preboot-no-observer, no-preboot]
     runs-on: xcode-27
     timeout-minutes: 10
     env:
