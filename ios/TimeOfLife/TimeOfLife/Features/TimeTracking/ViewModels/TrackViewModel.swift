@@ -33,6 +33,12 @@ final class TrackViewModel: ObservableObject {
     nonisolated static let recentsLimit = 10
     /// The id→Category map used to resolve recents chip icons (design D5).
     @Published private(set) var categories: [String: Category] = [:]
+    /// The explicit-resume title for a stashed account draft
+    /// (optional-account-sync): set when the dataset holds a dormant draft
+    /// (adoption overwrote a destination run) and no run is active. Nil
+    /// otherwise — the affordance only exists in `.idle` with a dormant
+    /// draft behind it.
+    @Published private(set) var dormantResumeTitle: String?
 
     let service: TimerService
     private let connectivity: Connectivity
@@ -204,6 +210,15 @@ final class TrackViewModel: ObservableObject {
             // every cold start.
             let snapshot = try await service.loadSnapshot(recentsLimit: Self.recentsLimit)
             defer { markSettled() }
+            // Derive BEFORE the equality guard (and on the adopt path below):
+            // the dormant title is not part of `TrackSnapshot`, so a
+            // cold start with a stashed draft (adopted preloaded snapshot +
+            // skipped appear load) or a tab-return reload resolving the
+            // identical snapshot would otherwise never publish the resume
+            // button. A throwing read (suspension, queue failure) propagates
+            // to the suspension/`needsReload` handling below — it must never
+            // collapse into "no dormant draft" and hide the affordance.
+            try await refreshDormantResumeTitle(for: snapshot)
             guard snapshot != lastSnapshot else { return }
             applySnapshot(snapshot)
             if case .running = state, let draft = snapshot.draft, !(draft.activityText.isEmpty) {
@@ -247,6 +262,15 @@ final class TrackViewModel: ObservableObject {
         // `loadIfNeeded` below would only re-resolve the identical snapshot
         // (a no-op publish), so skip the queries outright.
         needsReload = false
+        // Adopt-path dormant derive (cold start with a stashed draft): no
+        // appear load follows, and later reloads short-circuit on the
+        // identical snapshot — derive here (async: a single metadata read)
+        // instead of stranding the resume button. A suspension at mount
+        // resolves on the next reload; the helper only publishes on change.
+        Task { [weak self] in
+            guard let self else { return }
+            try? await self.refreshDormantResumeTitle(for: snapshot)
+        }
         if let draft = snapshot.draft, !draft.activityText.isEmpty {
             Task { [weak self] in
                 guard let self else { return }
@@ -256,6 +280,26 @@ final class TrackViewModel: ObservableObject {
                     startedAt: draft.startedAt ?? self.nowProvider()
                 )
             }
+        }
+    }
+
+    /// (Re-)derives the dormant-resume affordance title from the dataset for
+    /// a resolved snapshot: set when the dataset holds a stashed dormant
+    /// draft and the snapshot carries no active run, nil otherwise. Publishes
+    /// only on change, so no-op reloads (including sync cycles resolving the
+    /// identical snapshot) still render nothing. Throwing reads propagate —
+    /// callers map them to stale-retry, never to a hidden affordance.
+    private func refreshDormantResumeTitle(for snapshot: TrackSnapshot) async throws {
+        let title: String?
+        if snapshot.draft == nil,
+           let dormant = try await service.store.dormantTimerDraft(),
+           !dormant.activityText.isEmpty {
+            title = String(format: L10n.trackResumeDormant.text, dormant.activityText)
+        } else {
+            title = nil
+        }
+        if title != dormantResumeTitle {
+            dormantResumeTitle = title
         }
     }
 
@@ -745,6 +789,35 @@ final class TrackViewModel: ObservableObject {
         )
     }
 
+    /// Whether the receipt's dataset still owns this store: a store failure
+    /// must never silently drop the pending notes review. Suspension keeps
+    /// the review (the reload/confirm paths re-validate); any other
+    /// failure falls back to the direct binding comparison so a torn-down
+    /// account still drops it instead of retaining text for a dead file.
+    private func ownsReceiptDataset(receipt: TimerService.StopReceipt) async -> Bool {
+        do {
+            return try await service.store.ownsDataset(receipt.accountUserID)
+        } catch {
+            if DatabaseSuspension.isSuspensionError(error) { return true }
+            return await service.store.boundUserID == receipt.accountUserID
+        }
+    }
+
+    /// Whether the review's dataset still owns this store: the same
+    /// ownership the retain path uses, so a review retained across the
+    /// adoption rebind (guest identity converging onto the account file)
+    /// is not silently discarded on confirm. Suspension keeps the review
+    /// (the write re-validates); any other failure falls back to the
+    /// direct binding comparison.
+    private func ownsReviewDataset(_ identity: String?) async -> Bool {
+        do {
+            return try await service.store.ownsDataset(identity)
+        } catch {
+            if DatabaseSuspension.isSuspensionError(error) { return true }
+            return await service.store.boundUserID == identity
+        }
+    }
+
     /// Retains the unconfirmed running-notes text against the exact completed
     /// entry when the editor held changes at stop time. Clean sessions (no
     /// editor, unchanged or already-confirmed text) resolve with no decision.
@@ -759,7 +832,7 @@ final class TrackViewModel: ObservableObject {
         guard let stopping = stoppingNotes,
               stopping.current != confirmedNotes,
               stopping.runStartedAt == receipt.runStartedAt,
-              await service.store.boundUserID == receipt.accountUserID
+              await ownsReceiptDataset(receipt: receipt)
         else { return }
         pendingReview = PendingNotesReview(
             entryID: receipt.entryID,
@@ -778,6 +851,46 @@ final class TrackViewModel: ObservableObject {
         guard case let .error(draft, startedAt) = state else { return }
         state = .running(draft, startedAt: startedAt)
         await stop()
+    }
+
+    /// Resumes the stashed account draft (optional-account-sync): the
+    /// adoption-preserved run becomes the active run again — explicit only,
+    /// from `.idle` with a dormant draft behind it. No-op when a run is
+    /// already active or no dormant draft exists. The reload re-mirrors
+    /// the Live Activity on the revived run (same cold-start path).
+    func resumeDormantDraft() async {
+        guard case .idle = state, dormantResumeTitle != nil else { return }
+        // Consume the affordance before the store write: the follow-up
+        // reload re-derives it while a dormant draft is still behind, so
+        // a skipped reload (suspension, failure, unchanged snapshot) can
+        // never leave a phantom resume button over a consumed draft.
+        dormantResumeTitle = nil
+        do {
+            // A `false` (a run started or the dormant draft vanished
+            // between load and tap) leaves the dormant draft behind, so
+            // re-derive instead of stranding an affordance-free idle
+            // screen: the reload republishes the button when appropriate.
+            guard try await service.store.resumeDormantTimerDraft() else {
+                invalidate()
+                await loadIfNeeded()
+                return
+            }
+            invalidate()
+            await loadIfNeeded()
+        } catch {
+            // The write threw (the dormant draft was NOT consumed — the
+            // resume is atomic), so re-derive instead of leaving a stale-idle
+            // screen: the reload republishes the button when appropriate.
+            // A suspension refusal is a transient lifecycle transition, not
+            // a data failure: no error banner — the resume re-trigger reloads
+            // and re-derives.
+            invalidate()
+            if DatabaseSuspension.isSuspensionError(error) {
+                return
+            }
+            errorMessage = L10n.text(in: .default, code: "error.unknown")
+            await loadIfNeeded()
+        }
     }
 
     // MARK: - Post-stop notes resolution (preserve-running-notes-on-live-stop)
@@ -819,7 +932,7 @@ final class TrackViewModel: ObservableObject {
         // stand down — at most one successful notes resolution.
         review.phase = .savingReview
         pendingReview = review
-        guard await service.store.boundUserID == review.accountUserID else {
+        guard await ownsReviewDataset(review.accountUserID) else {
             // Account teardown: invalidate — never write another account,
             // store generation, or replacement run.
             pendingReview = nil

@@ -2,6 +2,18 @@
 
 Unit tests fake the Apple authorization (`AppleAuthorizationProviding`) and can't reach Apple's JWKS or the Dynamic Island, so the checklists below must be verified manually on a **real device**. Run them before any release that touches auth or Live Activities, and after the `release.yml verify` job is green — do not distribute the TestFlight build until both are green.
 
+## Guest mode and Enable sync
+
+Real device, fresh install, no network required for guest steps (airplane mode on where noted).
+
+1. [ ] **Welcome offers guest use** — fresh install launches into Welcome with Sign in with Apple, Continue with Email, the sync-optional note, and **Continue without an account**. Airplane mode on: the guest action still works; both sign-in actions gate correctly.
+2. [ ] **Guest tracking + relaunch** — continue without an account: Track opens, start/stop time, find it in History and Insights, manage Categories, plan in My Day. Force-quit and relaunch: Track opens directly with the guest data (no Welcome). No network request is issued; no sign-in is ever required.
+3. [ ] **Live Activity in guest mode** — start a timer as guest; the Island/banner mirrors it. Stop from the Island (including after a cold open) saves exactly one entry in the guest dataset.
+4. [ ] **Enable sync to a new account** — Profile → Enable sync shows the automatic-import copy; sign in (email or Apple): the sheet dismisses, the account shell reflects the adopted history/categories/tasks, and Profile offers Account + sync status with no import prompt. Sign out starts a fresh guest (previous guest data is in the account, not in the new guest).
+5. [ ] **Enable sync to an existing account** — repeat with a relay account that has its own categories/entries (including an unused custom guest category and an edited starter): account data is preserved, untouched guest starters reuse same-name account rows, customs land as their own rows (distinct names on collision), tasks append after account tasks with order/status/dates kept.
+6. [ ] **Running timer across enrollment** — start a guest timer, then enable sync mid-run: the run continues with its original start; Stop after the handoff saves one completed entry under the account.
+7. [ ] **Revocation keeps guest use** — with a guest dataset active (and a locked account), the app offers re-authentication or guest use from Welcome; guest tracking, drafts, and Live Activities are untouched by the lock or by a later account cleanup.
+
 ## Category defaults
 
 Fresh-install only (already-seeded account files never gain the new starter).

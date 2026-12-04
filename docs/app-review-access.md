@@ -151,8 +151,10 @@ issuance may need one repeat verification after quiescence.
 ## Review Notes template (private App Store Connect field)
 
 ```text
-Sign in with the email address below on the normal login screens — no mailbox
-access needed.
+No account is required: choose "Continue without an account" on the welcome
+screen to track time, manage categories, and plan — fully offline. To review
+sync, use "Enable sync" in Profile with the account below (no mailbox
+access needed).
 
 Email: <review-canonical-email>
 Code: <six-digit-code> (reusable; resends change nothing)

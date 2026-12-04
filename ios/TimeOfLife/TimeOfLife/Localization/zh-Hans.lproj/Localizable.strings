@@ -10,6 +10,26 @@
 // Auth gate (account-bound-local-data: required-voice launch gate)
 "authGate.title" = "登录后开始记录";
 
+// Guest use (optional-account-sync: account is optional, sync only)
+"welcome.guestAction" = "无需帐户即可继续";
+"welcome.syncOptionalNote" = "仅在需要跨设备同步时才需要帐户。";
+"profile.enableSync" = "启用同步";
+"profile.guestFooter" = "在您启用同步之前，您的记录仅保存在此设备上。";
+"guest.deleteLocalData" = "删除本地数据";
+"guest.deleteLocalDataConfirmTitle" = "要删除本地数据吗？";
+"guest.deleteLocalDataConfirmMessage" = "这将永久删除此设备上的所有时间记录、任务、分类、草稿和待处理的本地数据。由于未关联任何帐户，因此没有任何内容可以同步或恢复。";
+"syncEnrollment.title" = "启用同步";
+"syncEnrollment.message" = "您设备上的历史记录、分类和任务将自动添加到您的帐户中。现有的帐户数据将保留。";
+"syncEnrollment.preparing" = "正在准备您的帐户…";
+"syncEnrollment.cancel" = "取消";
+"syncEnrollment.retry" = "重试";
+"syncEnrollment.error.preparation" = "无法准备您的帐户。请检查网络连接，然后重试。";
+"syncEnrollment.error.inProgress" = "同步设置已在进行中。";
+"syncEnrollment.error.noDataset" = "此设备上没有可导入的历史记录。";
+"syncEnrollment.error.cancelled" = "同步设置已取消。";
+"syncEnrollment.error.unavailable" = "同步设置不可用。请重试。";
+"track.resumeDormant" = "继续 %@";
+
 // Email entry (passwordless: sign-in + sign-up collapse into email → OTP)
 "emailEntry.title" = "使用邮箱继续";
 "emailEntry.email" = "邮箱";

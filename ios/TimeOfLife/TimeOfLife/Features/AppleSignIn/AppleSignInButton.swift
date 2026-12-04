@@ -6,6 +6,11 @@ import UIKit
 /// forwards taps to `action`, so the underlying control never fires its own
 /// (unconfigured) target-action.
 struct AppleSignInButton: View {
+    /// The shared filled-button height (54 pt): Welcome's email
+    /// `PrimaryButton` mirrors it via `PrimaryButton.minHeight` so both
+    /// prominent actions carry equal visual weight.
+    static let height: CGFloat = 54
+
     let action: () -> Void
 
     @Environment(\.colorScheme)
@@ -18,7 +23,7 @@ struct AppleSignInButton: View {
     var body: some View {
         let style: ASAuthorizationAppleIDButton.Style = colorScheme == .dark ? .white : .black
         AppleIDButtonControl(style: style)
-            .frame(height: 54)
+            .frame(height: Self.height)
             .overlay {
                 Button(action: action) {
                     Color.clear

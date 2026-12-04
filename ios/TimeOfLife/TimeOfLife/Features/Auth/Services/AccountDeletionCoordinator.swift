@@ -493,9 +493,7 @@ final class AccountDeletionCoordinator: ObservableObject {
             return false
         }
         if isTargetActive {
-            // End only the deleted account's Live Activity immediately —
-            // no Saved face, no entry, no outbox row.
-            await timerService.discardTimerDraftForDeletedAccount()
+            await discardDeletedAccountDraft()
         }
         do {
             try await localStore.eraseAccount(userID: accountID, in: fileBaseURL)
@@ -521,6 +519,19 @@ final class AccountDeletionCoordinator: ObservableObject {
         return true
     }
 
+    /// Ends only the deleted account's Live Activity immediately — no Saved
+    /// face, no entry, no outbox row. The skip is keyed on draft ownership,
+    /// not the guest binding: a bound guest with an active run keeps its
+    /// draft (cleanup must not steal it), while an idle bound guest still
+    /// gets its orphaned end (the deleted account's lingering activity).
+    private func discardDeletedAccountDraft() async {
+        if !(await localStore.isGuestBound) {
+            await timerService.discardTimerDraftForDeletedAccount()
+        } else if (try? await localStore.timerDraft()) == nil {
+            await timerService.endOrphanedActivities()
+        }
+    }
+
     /// Clears only the deleted account's owned session artifacts: the
     /// cross-process marker only when it still names the deleted UUID
     /// (never when B is active — that branch never reaches here), the
@@ -528,6 +539,9 @@ final class AccountDeletionCoordinator: ObservableObject {
     /// status credential, session, telemetry identity, navigation, and sync.
     /// False when ownership is unverifiable: the marker is retained and the
     /// gate retries rather than risk clearing another account's credentials.
+    /// A bound guest dataset keeps its shell navigation: only the deleted
+    /// account's credentials are cleared, never the guest's pushed pages
+    /// (optional-account-sync).
     private func clearOwnedSessionState(accountID: String) async -> Bool {
         if markerResolver.readSessionUserID(base: fileBaseURL) == accountID {
             cache.clear()
@@ -547,8 +561,12 @@ final class AccountDeletionCoordinator: ObservableObject {
             sessionStore.setSignedOut()
         }
         SentryReporter.setUserID(nil)
-        navigation.path = []
-        navigation.resetTapRequests()
+        // The guest shell owns its own navigation: a bound guest dataset
+        // keeps its pushed pages while another account is cleaned.
+        if !(await localStore.isGuestBound) {
+            navigation.path = []
+            navigation.resetTapRequests()
+        }
         syncController.deactivate()
         return true
     }

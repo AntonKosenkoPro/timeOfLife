@@ -14,6 +14,23 @@ enum L10n: String, CaseIterable {
     // Auth gate (account-bound-local-data: required-voice launch gate)
     case authGateTitle = "authGate.title"
 
+    // Guest use (optional-account-sync: account is optional, sync only)
+    case welcomeGuestAction = "welcome.guestAction"
+    case welcomeSyncOptionalNote = "welcome.syncOptionalNote"
+    case profileEnableSync = "profile.enableSync"
+    case profileGuestFooter = "profile.guestFooter"
+    case syncEnrollmentTitle = "syncEnrollment.title"
+    case syncEnrollmentMessage = "syncEnrollment.message"
+    case syncEnrollmentPreparing = "syncEnrollment.preparing"
+    case syncEnrollmentCancel = "syncEnrollment.cancel"
+    case syncEnrollmentRetry = "syncEnrollment.retry"
+    case syncEnrollmentErrorPreparation = "syncEnrollment.error.preparation"
+    case syncEnrollmentErrorInProgress = "syncEnrollment.error.inProgress"
+    case syncEnrollmentErrorNoDataset = "syncEnrollment.error.noDataset"
+    case syncEnrollmentErrorCancelled = "syncEnrollment.error.cancelled"
+    case syncEnrollmentErrorUnavailable = "syncEnrollment.error.unavailable"
+    case trackResumeDormant = "track.resumeDormant"
+
     // Email entry (passwordless)
     case emailEntryTitle = "emailEntry.title"
     case emailEntryEmail = "emailEntry.email"
@@ -288,6 +305,11 @@ enum L10n: String, CaseIterable {
     case accountCleanupRetryTitle = "account.cleanupRetryTitle"
     case accountCleanupRetryMessage = "account.cleanupRetryMessage"
     case accountCleanupRetryConfirm = "account.cleanupRetryConfirm"
+
+    // Guest local-only dataset (optional-account-sync guest erase)
+    case guestDeleteLocalData = "guest.deleteLocalData"
+    case guestDeleteLocalDataConfirmTitle = "guest.deleteLocalDataConfirmTitle"
+    case guestDeleteLocalDataConfirmMessage = "guest.deleteLocalDataConfirmMessage"
 
     /// Resolves the key via `NSLocalizedString` against `Localizable.strings`.
     /// In Screenshot builds an active capture override (`ScreenshotLocale`,

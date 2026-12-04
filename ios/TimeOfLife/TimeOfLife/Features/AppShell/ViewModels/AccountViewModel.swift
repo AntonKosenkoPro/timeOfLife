@@ -85,7 +85,7 @@ final class AccountViewModel: ObservableObject {
     func signOut() async {
         let accountID = currentAccountID
         submitTask?.cancel()
-        await container.authService.logout()
+        await container.signOut()
         if let accountID {
             container.deletionCoordinator.handleSignOut(accountID: accountID)
         }
@@ -111,7 +111,7 @@ final class AccountViewModel: ObservableObject {
             eraseErrorMessage = error.localizedDescription
             return
         }
-        await container.authService.logout()
+        await container.signOut()
         if let accountID {
             container.deletionCoordinator.handleSignOut(accountID: accountID)
         }

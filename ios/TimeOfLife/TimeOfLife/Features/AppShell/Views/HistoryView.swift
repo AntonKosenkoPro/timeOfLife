@@ -58,7 +58,7 @@ struct HistoryView: View {
     init(
         store: LocalStore,
         undoBuffer: UndoBufferStore,
-        sessionStore: SessionStore,
+        container: AppContainer,
         sync: SyncController,
         connectivity: Connectivity,
         logTimeActive: Binding<Bool> = .constant(false),
@@ -74,9 +74,12 @@ struct HistoryView: View {
         _pull = StateObject(wrappedValue: HistoryPullModel(
             sync: sync,
             connectivity: connectivity
-        ) { [weak sessionStore] in
-            guard case let .signedIn(session) = sessionStore?.state else { return nil }
-            return session.id
+        ) { [weak container] in
+            // Guest pulls are silent no-ops (optional-account-sync): the
+            // provider yields an account id only while the shell presents
+            // that same signed-in account — never for a guest dataset, and
+            // never during enrollment while the guest is still active.
+            container?.syncAccountID()
         })
         self.clock = clock
         _isLogTimeActive = logTimeActive
@@ -392,7 +395,7 @@ struct HistoryView: View {
         HistoryView(
             store: container.localStore,
             undoBuffer: container.undoBuffer,
-            sessionStore: container.sessionStore,
+            container: container,
             sync: container.syncController,
             connectivity: container.connectivity
         )
@@ -408,7 +411,7 @@ struct HistoryView: View {
         HistoryView(
             store: container.localStore,
             undoBuffer: container.undoBuffer,
-            sessionStore: container.sessionStore,
+            container: container,
             sync: container.syncController,
             connectivity: container.connectivity
         )

@@ -137,6 +137,10 @@ struct TimeOfLifeApp: App {
             // object in the environment — nested reads through `container`
             // never invalidate the view (the container publishes nothing).
             .environmentObject(container.syncController)
+            // Adoption progress is read directly by the gate overlay (and
+            // the Enable sync sheet): same nested-read rule — the phase
+            // must invalidate the overlay.
+            .environmentObject(container.adoption)
             .preferredColorScheme(nil) // follow system
     }
 }

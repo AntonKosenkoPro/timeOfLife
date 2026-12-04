@@ -10,6 +10,26 @@
 // Auth gate (account-bound-local-data: required-voice launch gate)
 "authGate.title" = "Войдите, чтобы начать учёт времени";
 
+// Guest use (optional-account-sync: account is optional, sync only)
+"welcome.guestAction" = "Продолжить без аккаунта";
+"welcome.syncOptionalNote" = "Аккаунт нужен только для синхронизации между устройствами.";
+"profile.enableSync" = "Включить синхронизацию";
+"profile.guestFooter" = "Ваша история хранится на этом устройстве, пока вы не включите синхронизацию.";
+"guest.deleteLocalData" = "Удалить локальные данные";
+"guest.deleteLocalDataConfirmTitle" = "Удалить локальные данные?";
+"guest.deleteLocalDataConfirmMessage" = "Это навсегда удалит все записи времени, задачи, категории, черновики и локальные данные на этом устройстве. Аккаунт не используется, поэтому синхронизировать или восстановить будет нечего.";
+"syncEnrollment.title" = "Включить синхронизацию";
+"syncEnrollment.message" = "Ваши история, категории и задачи с этого устройства будут автоматически добавлены в ваш аккаунт. Существующие данные аккаунта сохранятся.";
+"syncEnrollment.preparing" = "Подготавливаем ваш аккаунт…";
+"syncEnrollment.cancel" = "Отмена";
+"syncEnrollment.retry" = "Повторить";
+"syncEnrollment.error.preparation" = "Не удалось подготовить аккаунт. Проверьте соединение и повторите попытку.";
+"syncEnrollment.error.inProgress" = "Настройка синхронизации уже выполняется.";
+"syncEnrollment.error.noDataset" = "На этом устройстве нет истории для импорта.";
+"syncEnrollment.error.cancelled" = "Настройка синхронизации была отменена.";
+"syncEnrollment.error.unavailable" = "Настройка синхронизации недоступна. Повторите попытку.";
+"track.resumeDormant" = "Продолжить: %@";
+
 // Email entry (passwordless: sign-in + sign-up collapse into email → OTP)
 "emailEntry.title" = "Войти по почте";
 "emailEntry.email" = "Эл. почта";

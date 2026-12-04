@@ -116,7 +116,7 @@ extension LocalStore {
 
     /// One planner-task row upsert, shared by the feed apply and the
     /// conflict adoption (identical statement, one definition).
-    private static func upsertPlannerTask(_ db: Database, _ task: PlannerTask) throws {
+    static func upsertPlannerTask(_ db: Database, _ task: PlannerTask) throws {
         try db.execute(
             sql: """
                 INSERT INTO planner_tasks (id, name, category_ids, notes, position_key, completed_on, created_at, updated_at)

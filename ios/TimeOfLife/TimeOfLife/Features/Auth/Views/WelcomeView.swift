@@ -3,12 +3,14 @@ import SwiftUI
 /// Welcome screen — the root of the mandatory launch gate (app-shell spec,
 /// account-bound-local-data).
 ///
-/// Introduces the app ("Lifio — personal time tracker") and leads with
-/// Sign in with Apple as the primary, default auth method. Email/OTP is a
-/// secondary option reached via a plain text button that pushes `.emailEntry`.
-/// The email button is always tappable (it only navigates); it is disabled only
-/// while an Apple sign-in attempt is in flight to prevent concurrent auth flows.
-/// No text entry on this screen, so there is no keyboard handling.
+/// Introduces the app ("Lifio — personal time tracker") and offers the two
+/// sign-in methods — Sign in with Apple and Continue with Email — as equal
+/// choices with the same button weight and size (Apple first, email second).
+/// Email/OTP pushes `.emailEntry` via `PrimaryButton`, whose 54 pt filled
+/// geometry matches the native `AppleSignInButton` frame. The email button
+/// only navigates, so it stays tappable while offline; it is disabled only
+/// while an Apple sign-in attempt is in flight to prevent concurrent auth
+/// flows. No text entry on this screen, so there is no keyboard handling.
 ///
 /// Presented full-screen at the root — never a sheet — so there is no
 /// dismiss/Cancel path: the gate cannot be left without signing in.
@@ -69,26 +71,45 @@ struct WelcomeView: View {
             VStack(spacing: Theme.spacingSmall) {
                 Spacer().frame(height: Theme.spacingLarge)
 
+                // The account is optional (optional-account-sync): sync is
+                // the only thing an account adds, so the pitch says so and
+                // the guest path is a first-class choice, not a fallback.
+                Text(L10n.welcomeSyncOptionalNote.text)
+                    .font(.footnote)
+                    .foregroundStyle(Theme.textSecondary)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+
                 AppleSignInButton {
                     Task { await vm.signInWithApple() }
                 }
                 .disabled(appleButtonDisabled)
                 .opacity(appleButtonDisabled ? 0.6 : 1)
                 .animation(.easeInOut(duration: 0.15), value: appleButtonDisabled)
-                
-                Spacer().frame(height: Theme.spacingSmall)
-                
-                Button {
+
+                // Equal-weight sibling of the Apple button: same full-width
+                // 54 pt filled geometry (PrimaryButton mirrors the native
+                // Apple control), Apple first in order, email second.
+                PrimaryButton(
+                    title: L10n.welcomeContinueWithEmail.text,
+                    icon: nil,
+                    isLoading: false,
+                    isDisabled: emailButtonDisabled,
+                    accessibilityId: "WelcomeContinueWithEmailButton"
+                ) {
                     navigation.push(.emailEntry)
+                }
+
+                Button {
+                    container.chooseGuest()
                 } label: {
-                    Text(L10n.welcomeContinueWithEmail.text)
+                    Text(L10n.welcomeGuestAction.text)
                         .font(.subheadline)
                         .foregroundStyle(Theme.accentPrimary)
                         .frame(maxWidth: .infinity)
                         .frame(minHeight: Theme.minTapArea)
                 }
-                .disabled(emailButtonDisabled)
-                .accessibilityIdentifier("WelcomeContinueWithEmailButton")
+                .accessibilityIdentifier("WelcomeContinueAsGuestButton")
             }
             .padding(.horizontal, Theme.screenHorizontalPadding)
             .padding(.vertical, Theme.spacingSmall)

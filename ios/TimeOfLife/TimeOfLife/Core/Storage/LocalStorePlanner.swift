@@ -51,7 +51,7 @@ extension LocalStore {
 
     /// Maps a `planner_tasks` row into a PlannerTask (comma-joined ordered
     /// set; NULL/empty notes heal to empty).
-    private static func plannerTask(from row: Row) -> PlannerTask {
+    static func plannerTask(from row: Row) -> PlannerTask {
         let joined: String? = row["category_ids"]
         return PlannerTask(
             id: row["id"],
@@ -137,14 +137,14 @@ extension LocalStore {
             } catch {
                 return .failure
             }
-            try Self.enqueueOutbox(db: db, resource: Self.plannerResource, recordID: task.id,
-                                   op: "create", payload: PlannerOperationPayload(
-                                       operationID: operationID,
-                                       taskID: task.id, intent: PlannerIntent.create.rawValue,
-                                       name: task.name, positionKey: task.positionKey,
-                                       categoryIDs: task.categoryIDs.isEmpty ? nil : task.categoryIDs,
-                                       notes: task.notes.isEmpty ? nil : task.notes
-                                   ))
+            try enqueueSyncableOutbox(db: db, resource: Self.plannerResource, recordID: task.id,
+                                      op: "create", payload: PlannerOperationPayload(
+                                      operationID: operationID,
+                                      taskID: task.id, intent: PlannerIntent.create.rawValue,
+                                      name: task.name, positionKey: task.positionKey,
+                                      categoryIDs: task.categoryIDs.isEmpty ? nil : task.categoryIDs,
+                                      notes: task.notes.isEmpty ? nil : task.notes
+                                      ))
             return .saved(task)
         }
     }
@@ -167,12 +167,12 @@ extension LocalStore {
             task.name = trimmed
             task.updatedAt = stamped
             try Self.writePlannerTask(db, task)
-            try Self.enqueueOutbox(db: db, resource: Self.plannerResource, recordID: task.id,
-                                   op: "update", payload: PlannerOperationPayload(
-                                       operationID: operationID,
-                                       taskID: task.id, intent: PlannerIntent.rename.rawValue,
-                                       name: task.name
-                                   ))
+            try enqueueSyncableOutbox(db: db, resource: Self.plannerResource, recordID: task.id,
+                                      op: "update", payload: PlannerOperationPayload(
+                                      operationID: operationID,
+                                      taskID: task.id, intent: PlannerIntent.rename.rawValue,
+                                      name: task.name
+                                      ))
             return .saved(task)
         }
     }
@@ -190,12 +190,12 @@ extension LocalStore {
             task.categoryIDs = deduped
             task.updatedAt = stamped
             try Self.writePlannerTask(db, task)
-            try Self.enqueueOutbox(db: db, resource: Self.plannerResource, recordID: task.id,
-                                   op: "update", payload: PlannerOperationPayload(
-                                       operationID: operationID,
-                                       taskID: task.id, intent: PlannerIntent.retag.rawValue,
-                                       categoryIDs: task.categoryIDs
-                                   ))
+            try enqueueSyncableOutbox(db: db, resource: Self.plannerResource, recordID: task.id,
+                                      op: "update", payload: PlannerOperationPayload(
+                                      operationID: operationID,
+                                      taskID: task.id, intent: PlannerIntent.retag.rawValue,
+                                      categoryIDs: task.categoryIDs
+                                      ))
             return .saved(task)
         }
     }
@@ -211,12 +211,12 @@ extension LocalStore {
             task.notes = notes
             task.updatedAt = stamped
             try Self.writePlannerTask(db, task)
-            try Self.enqueueOutbox(db: db, resource: Self.plannerResource, recordID: task.id,
-                                   op: "update", payload: PlannerOperationPayload(
-                                       operationID: operationID,
-                                       taskID: task.id, intent: PlannerIntent.notes.rawValue,
-                                       notes: task.notes
-                                   ))
+            try enqueueSyncableOutbox(db: db, resource: Self.plannerResource, recordID: task.id,
+                                      op: "update", payload: PlannerOperationPayload(
+                                      operationID: operationID,
+                                      taskID: task.id, intent: PlannerIntent.notes.rawValue,
+                                      notes: task.notes
+                                      ))
             return .saved(task)
         }
     }
@@ -232,12 +232,12 @@ extension LocalStore {
             task.positionKey = positionKey
             task.updatedAt = stamped
             try Self.writePlannerTask(db, task)
-            try Self.enqueueOutbox(db: db, resource: Self.plannerResource, recordID: task.id,
-                                   op: "update", payload: PlannerOperationPayload(
-                                       operationID: operationID,
-                                       taskID: task.id, intent: PlannerIntent.move.rawValue,
-                                       positionKey: task.positionKey
-                                   ))
+            try enqueueSyncableOutbox(db: db, resource: Self.plannerResource, recordID: task.id,
+                                      op: "update", payload: PlannerOperationPayload(
+                                      operationID: operationID,
+                                      taskID: task.id, intent: PlannerIntent.move.rawValue,
+                                      positionKey: task.positionKey
+                                      ))
             return .saved(task)
         }
     }
@@ -253,12 +253,12 @@ extension LocalStore {
             task.completedOn = completedOn
             task.updatedAt = stamped
             try Self.writePlannerTask(db, task)
-            try Self.enqueueOutbox(db: db, resource: Self.plannerResource, recordID: task.id,
-                                   op: "update", payload: PlannerOperationPayload(
-                                       operationID: operationID,
-                                       taskID: task.id, intent: PlannerIntent.complete.rawValue,
-                                       completedOn: completedOn
-                                   ))
+            try enqueueSyncableOutbox(db: db, resource: Self.plannerResource, recordID: task.id,
+                                      op: "update", payload: PlannerOperationPayload(
+                                      operationID: operationID,
+                                      taskID: task.id, intent: PlannerIntent.complete.rawValue,
+                                      completedOn: completedOn
+                                      ))
             return .saved(task)
         }
     }
@@ -274,11 +274,11 @@ extension LocalStore {
             task.completedOn = nil
             task.updatedAt = stamped
             try Self.writePlannerTask(db, task)
-            try Self.enqueueOutbox(db: db, resource: Self.plannerResource, recordID: task.id,
-                                   op: "update", payload: PlannerOperationPayload(
-                                       operationID: operationID,
-                                       taskID: task.id, intent: PlannerIntent.reopen.rawValue
-                                   ))
+            try enqueueSyncableOutbox(db: db, resource: Self.plannerResource, recordID: task.id,
+                                      op: "update", payload: PlannerOperationPayload(
+                                      operationID: operationID,
+                                      taskID: task.id, intent: PlannerIntent.reopen.rawValue
+                                      ))
             return .saved(task)
         }
     }

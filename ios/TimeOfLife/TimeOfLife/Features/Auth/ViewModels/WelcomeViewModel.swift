@@ -3,8 +3,8 @@ import SwiftUI
 
 /// View model for the welcome screen.
 ///
-/// The welcome screen leads with Sign in with Apple; the email/OTP path is a
-/// secondary option. Apple sign-in obtains the identity token and exchanges it
+/// The welcome screen offers Sign in with Apple and the email/OTP path as
+/// equal-weight choices in that order. Apple sign-in obtains the identity token and exchanges it
 /// for a session via `AuthService`; on success `SessionStore` flips and
 /// `RootView` swaps the full-screen auth gate for the app shell and sync
 /// activates. Cancellation is silent

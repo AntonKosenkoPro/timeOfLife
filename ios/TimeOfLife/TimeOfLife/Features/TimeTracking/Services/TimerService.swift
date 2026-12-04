@@ -1,3 +1,4 @@
+// swiftlint:disable file_length
 import Foundation
 import UIKit
 
@@ -10,10 +11,31 @@ import LifioLiveActivityCore
 /// responsibility of the background `SyncController` (the outbox row is
 /// written in the same transaction as the state change), so there is no
 /// remote-push path here.
+/// A handoff gate the adoption coordinator implements
+/// (optional-account-sync): while a guest-to-account commit is in flight,
+/// tracker writes against the retired guest dataset throw
+/// `LocalStoreError.datasetRetired`. Stop is serialized through this gate —
+/// it waits for the handoff decision, then retries against the rebound
+/// store — so a Stop racing adoption lands exactly once in the intended
+/// dataset instead of failing or double-writing.
+protocol AdoptionHandoffGate: Sendable {
+    /// Waits until no handoff commit is in flight (returns immediately
+    /// when idle or when the handoff was cancelled). MainActor-bound: the
+    /// flag + waiter state lives on the coordinator's isolation, so only
+    /// MainActor callers may settle — enforced by the compiler, not by
+    /// convention.
+    @MainActor
+    func settleHandoff() async
+}
+
 @MainActor
 final class TimerService: ObservableObject {
     let store: LocalStore
     private let liveActivities: LiveActivityControlling
+    /// Set by the composition root while a guest-to-account adoption is
+    /// possible. Nil in ordinary account use (no handoff can fence the
+    /// store, so Stop never waits).
+    var handoffGate: (any AdoptionHandoffGate)?
     /// Notification surface for the linked-stop commit event (day-planner
     /// 14.2). Production uses `.default`; tests inject a private center so
     /// global posts from parallel suites cannot reload VMs under test.
@@ -212,6 +234,59 @@ final class TimerService: ObservableObject {
     /// are pruned with the remainder kept — a stop never fails on a dead tag.
     @discardableResult
     func stopTimerDraft(
+        text: String,
+        categoryIDs: [String],
+        startedAt: Date,
+        endedAt: Date = Date(),
+        notes: String = "",
+        entryID: String? = nil
+    ) async throws -> StopReceipt {
+        do {
+            return try await stopTimerDraftOnce(
+                text: text, categoryIDs: categoryIDs, startedAt: startedAt,
+                endedAt: endedAt, notes: notes, entryID: entryID
+            )
+        } catch let error as LocalStore.LocalStoreError where error == .datasetRetired {
+            // Stop raced the adoption commit: the guest dataset retired
+            // after this stop read it (or before it ran). Only a gated
+            // service can settle the handoff — an ungated one (tests,
+            // previews) has no commit to wait for, so the fence cannot
+            // lift: surface the error instead of retrying blind against
+            // a fence that is still up.
+            //
+            // The fence exists only post-claim, and the claim sets the
+            // gate flag in the same MainActor turn — so at this catch the
+            // commit is always in flight (or just finished and the waiters
+            // resume after the rebind): `settleHandoff` cannot no-op
+            // through the staging window, which never fences. A `.notBound`
+            // from the retry (rebind failed between settle and retry) is
+            // intentionally unmapped: the store is genuinely unbound and
+            // the caller surfaces it as a retryable unknown.
+            guard let gate = handoffGate else { throw error }
+            await gate.settleHandoff()
+            let remapped = try await remappedForCurrentDataset(categoryIDs)
+            return try await stopTimerDraftOnce(
+                text: text, categoryIDs: remapped, startedAt: startedAt,
+                endedAt: endedAt, notes: notes, entryID: entryID
+            )
+        }
+    }
+
+    /// Category ids that survived adoption keep working unchanged; ids
+    /// retired by the category mapping resolve to their destination
+    /// counterparts. Unknown ids still prune (the existing stop rule).
+    /// Throwing (never a silent empty map): a mapping read fails only on
+    /// queue/binding failures, which the retry must surface as retryable —
+    /// collapsing the throw into "no mapping" would let the stale guest
+    /// ids fall through to the prune filter and save the entry with all
+    /// category attribution silently lost.
+    private func remappedForCurrentDataset(_ categoryIDs: [String]) async throws -> [String] {
+        let map = try await store.adoptedCategoryMapping()
+        guard !map.isEmpty else { return categoryIDs }
+        return categoryIDs.compactMap { map[$0] ?? $0 }
+    }
+
+    private func stopTimerDraftOnce(
         text: String,
         categoryIDs: [String],
         startedAt: Date,
