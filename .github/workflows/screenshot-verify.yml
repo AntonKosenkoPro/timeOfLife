@@ -100,6 +100,7 @@ jobs:
         run: |
           xcodebuild -scheme TimeOfLife-Screenshot \
             -destination 'generic/platform=iOS Simulator' \
+            COMPILATION_CACHE_ENABLE_CACHING=YES \
             build
 
       - name: Resolve simulator destination
@@ -148,6 +149,7 @@ jobs:
           xcodebuild -scheme TimeOfLife-Screenshot \
             -destination "platform=iOS Simulator,id=${{ steps.sim.outputs.udid }}" \
             -resultBundlePath "${RUNNER_TEMP}/Screenshot.xcresult" \
+            COMPILATION_CACHE_ENABLE_CACHING=YES \
             test
 
       - name: Test summary (counts + slowest suites/tests)

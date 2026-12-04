@@ -451,11 +451,16 @@ jobs:
         # the only way to verify DerivedData reuse or prove a full rebuild.
         # Destination is the pre-booted device by UDID (resolved + booted
         # in the step above); xcodebuild waits if it is still booting.
+        # COMPILATION_CACHE_ENABLE_CACHING: content-addressed compile cache
+        # (Xcode 26+), immune to the mtime invalidation that defeats plain
+        # DerivedData restores. Lives inside DerivedData, so it rides the
+        # existing restore/save; each task logs Cache hit/miss.
         working-directory: ios/TimeOfLife
         run: |
           xcodebuild -scheme TimeOfLife \
             -destination "platform=iOS Simulator,id=${{ steps.sim.outputs.udid }}" \
             -resultBundlePath "${RUNNER_TEMP}/Test.xcresult" \
+            COMPILATION_CACHE_ENABLE_CACHING=YES \
             test
 
       - name: Test summary (counts + slowest suites/tests)
