@@ -39,6 +39,15 @@ def select_device():
     )
     (OUT / "devices.json").write_bytes(output)
     devices = json.loads(output)["devices"]
+    if MODE in ("early-boot-sentinel", "delayed-boot-sentinel"):
+        runtime = "com.apple.CoreSimulator.SimRuntime.iOS-27-2"
+        candidates = [d for d in devices.get(runtime, [])
+                      if d["name"] == "iPhone 18 Pro" and d["isAvailable"]]
+        if len(candidates) != 1 or candidates[0]["state"] != "Shutdown":
+            raise RuntimeError("expected exactly one shut-down iPhone 18 Pro on iOS 27.2")
+        d = candidates[0]
+        event("simctl-list-end", runtime=runtime, name=d["name"], udid=d["udid"], state=d["state"])
+        return d["udid"]
     name = next(
         d["name"] for ds in devices.values() for d in ds
         if "iPhone" in d["name"] and d["isAvailable"]
@@ -218,13 +227,16 @@ def run_probe(udid):
     )
     (OUT / "test-summary.json").write_bytes(result)
     summary = json.loads(result)
+    devices = [config.get("device") for config in summary.get("devicesAndConfigurations", [])]
     event("sentinel-verified", passed=summary.get("passedTests"),
           failed=summary.get("failedTests"), skipped=summary.get("skippedTests"),
-          devices=[config.get("device") for config in summary.get("devicesAndConfigurations", [])])
+          devices=devices)
+    if compare_boot and (len(devices) != 1 or (devices[0] or {}).get("osBuildNumber") != "24B8117"):
+        raise RuntimeError("expected the sentinel to execute on simulator build 24B8117")
     return (summary.get("passedTests"), summary.get("failedTests"),
             summary.get("skippedTests")) == (19, 0, 0)
 
 
-event("probe-start", mode=MODE, image=os.getenv("ImageVersion"),
+event("probe-start", mode=MODE, trial=os.getenv("TRIAL"), image=os.getenv("ImageVersion"),
       xcode=(OUT.parent / "xcode-version.txt").read_text().strip())
 sys.exit(0 if run_probe(select_device()) else 1)

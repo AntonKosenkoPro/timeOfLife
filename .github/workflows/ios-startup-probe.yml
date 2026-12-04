@@ -11,16 +11,39 @@ permissions:
 
 jobs:
   startup:
-    name: startup (${{ matrix.mode }})
+    name: trial ${{ matrix.trial }} (${{ matrix.mode }})
     strategy:
       fail-fast: false
       matrix:
-        mode: [early-boot-sentinel, delayed-boot-sentinel]
+        # Alternate which arm is listed first so a fixed launch order can't
+        # favor one arm when the hosted macOS pool queues jobs.
+        include:
+          - {trial: "01", mode: early-boot-sentinel}
+          - {trial: "01", mode: delayed-boot-sentinel}
+          - {trial: "02", mode: delayed-boot-sentinel}
+          - {trial: "02", mode: early-boot-sentinel}
+          - {trial: "03", mode: early-boot-sentinel}
+          - {trial: "03", mode: delayed-boot-sentinel}
+          - {trial: "04", mode: delayed-boot-sentinel}
+          - {trial: "04", mode: early-boot-sentinel}
+          - {trial: "05", mode: early-boot-sentinel}
+          - {trial: "05", mode: delayed-boot-sentinel}
+          - {trial: "06", mode: delayed-boot-sentinel}
+          - {trial: "06", mode: early-boot-sentinel}
+          - {trial: "07", mode: early-boot-sentinel}
+          - {trial: "07", mode: delayed-boot-sentinel}
+          - {trial: "08", mode: delayed-boot-sentinel}
+          - {trial: "08", mode: early-boot-sentinel}
+          - {trial: "09", mode: early-boot-sentinel}
+          - {trial: "09", mode: delayed-boot-sentinel}
+          - {trial: "10", mode: delayed-boot-sentinel}
+          - {trial: "10", mode: early-boot-sentinel}
     runs-on: xcode-27
     timeout-minutes: 25
     env:
       DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
       MODE: ${{ matrix.mode }}
+      TRIAL: ${{ matrix.trial }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -58,6 +81,6 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: startup-${{ matrix.mode }}
+          name: startup-${{ matrix.trial }}-${{ matrix.mode }}
           path: ${{ runner.temp }}/startup-probe/
           retention-days: 2
