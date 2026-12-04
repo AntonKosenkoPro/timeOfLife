@@ -1,0 +1,64 @@
+name: iOS startup benchmark trial (experiment)
+
+on:
+  workflow_call:
+    inputs:
+      mode:
+        required: true
+        type: string
+      trial:
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  measure:
+    if: github.ref == 'refs/heads/opsx/ios-startup-probe'
+    runs-on: xcode-27
+    timeout-minutes: 25
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+      MODE: ${{ inputs.mode }}
+      TRIAL: ${{ inputs.trial }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Restore identical main SwiftPM input
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/Library/Caches/org.swift.swiftpm
+          key: xcode-spm-b3e7cf2c0b90ffd192f054c1e38938af1179e6ef1a918db0200a3834cf4976fb
+          fail-on-cache-miss: true
+      - name: Record and assert Xcode
+        run: |
+          xcodebuild -version | tee "$RUNNER_TEMP/xcode-version.txt"
+          grep -qx "Xcode 27.2" "$RUNNER_TEMP/xcode-version.txt"
+          grep -qx "Build version 27B52" "$RUNNER_TEMP/xcode-version.txt"
+      - name: Restore identical main DerivedData input
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/Library/Developer/Xcode/DerivedData
+          key: xcode-dd-27.2-9b1edd0e823bb11e-47281732872-2
+          fail-on-cache-miss: true
+      - name: Generate project
+        working-directory: ios/TimeOfLife
+        run: |
+          curl -fsSL --retry 3 "https://github.com/yonaskolb/XcodeGen/releases/download/2.49.0/xcodegen.zip" -o "$RUNNER_TEMP/xcodegen.zip"
+          echo "ae5598b33a19ad1e23e775d6648f97375c3529c970905f489358a21055b65e53  $RUNNER_TEMP/xcodegen.zip" | shasum -a 256 -c -
+          unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP/xcodegen"
+          BIN="$(find "$RUNNER_TEMP/xcodegen" -path '*/bin/xcodegen' -type f -print -quit)"
+          "$BIN" generate
+      - name: Measure time to first test on a warm build
+        working-directory: ios/TimeOfLife
+        timeout-minutes: 22
+        run: python3 ../../.github/scripts/ios_startup_probe.py "$MODE" "$RUNNER_TEMP/startup-probe"
+      - name: Upload startup telemetry only
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: startup-${{ inputs.trial }}-${{ inputs.mode }}
+          path: ${{ runner.temp }}/startup-probe/
+          retention-days: 2

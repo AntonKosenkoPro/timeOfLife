@@ -4,83 +4,38 @@ name: iOS startup probe (experiment)
 on:
   push:
     branches: [opsx/ios-startup-probe]
-    paths: [.github/workflows/ios-startup-probe.yml, .github/scripts/ios_startup_probe.py]
+    paths:
+      - .github/workflows/ios-startup-probe.yml
+      - .github/workflows/ios-startup-trial.yml
+      - .github/scripts/ios_startup_probe.py
 
 permissions:
   contents: read
 
 jobs:
-  startup:
-    name: trial ${{ matrix.trial }} (${{ matrix.mode }})
+  early:
+    name: Early boot trial ${{ matrix.trial }}
     strategy:
       fail-fast: false
+      max-parallel: 5
       matrix:
-        # Alternate which arm is listed first so a fixed launch order can't
-        # favor one arm when the hosted macOS pool queues jobs.
-        include:
-          - {trial: "01", mode: early-boot-sentinel}
-          - {trial: "01", mode: delayed-boot-sentinel}
-          - {trial: "02", mode: delayed-boot-sentinel}
-          - {trial: "02", mode: early-boot-sentinel}
-          - {trial: "03", mode: early-boot-sentinel}
-          - {trial: "03", mode: delayed-boot-sentinel}
-          - {trial: "04", mode: delayed-boot-sentinel}
-          - {trial: "04", mode: early-boot-sentinel}
-          - {trial: "05", mode: early-boot-sentinel}
-          - {trial: "05", mode: delayed-boot-sentinel}
-          - {trial: "06", mode: delayed-boot-sentinel}
-          - {trial: "06", mode: early-boot-sentinel}
-          - {trial: "07", mode: early-boot-sentinel}
-          - {trial: "07", mode: delayed-boot-sentinel}
-          - {trial: "08", mode: delayed-boot-sentinel}
-          - {trial: "08", mode: early-boot-sentinel}
-          - {trial: "09", mode: early-boot-sentinel}
-          - {trial: "09", mode: delayed-boot-sentinel}
-          - {trial: "10", mode: delayed-boot-sentinel}
-          - {trial: "10", mode: early-boot-sentinel}
-    runs-on: xcode-27
-    timeout-minutes: 25
-    env:
-      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
-      MODE: ${{ matrix.mode }}
-      TRIAL: ${{ matrix.trial }}
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - name: Restore identical main SwiftPM input
-        uses: actions/cache/restore@v4
-        with:
-          path: ~/Library/Caches/org.swift.swiftpm
-          key: xcode-spm-b3e7cf2c0b90ffd192f054c1e38938af1179e6ef1a918db0200a3834cf4976fb
-          fail-on-cache-miss: true
-      - name: Record and assert Xcode
-        run: |
-          xcodebuild -version | tee "$RUNNER_TEMP/xcode-version.txt"
-          grep -qx "Xcode 27.2" "$RUNNER_TEMP/xcode-version.txt"
-          grep -qx "Build version 27B52" "$RUNNER_TEMP/xcode-version.txt"
-      - name: Restore identical main DerivedData input
-        uses: actions/cache/restore@v4
-        with:
-          path: ~/Library/Developer/Xcode/DerivedData
-          key: xcode-dd-27.2-9b1edd0e823bb11e-47281732872-2
-          fail-on-cache-miss: true
-      - name: Generate project
-        working-directory: ios/TimeOfLife
-        run: |
-          curl -fsSL --retry 3 "https://github.com/yonaskolb/XcodeGen/releases/download/2.49.0/xcodegen.zip" -o "$RUNNER_TEMP/xcodegen.zip"
-          echo "ae5598b33a19ad1e23e775d6648f97375c3529c970905f489358a21055b65e53  $RUNNER_TEMP/xcodegen.zip" | shasum -a 256 -c -
-          unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP/xcodegen"
-          BIN="$(find "$RUNNER_TEMP/xcodegen" -path '*/bin/xcodegen' -type f -print -quit)"
-          "$BIN" generate
-      - name: Measure time to first test on a warm build
-        working-directory: ios/TimeOfLife
-        timeout-minutes: 22
-        run: python3 ../../.github/scripts/ios_startup_probe.py "$MODE" "$RUNNER_TEMP/startup-probe"
-      - name: Upload startup telemetry only
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: startup-${{ matrix.trial }}-${{ matrix.mode }}
-          path: ${{ runner.temp }}/startup-probe/
-          retention-days: 2
+        trial: ["01", "02", "03", "04", "05"]
+    uses: ./.github/workflows/ios-startup-trial.yml
+    with:
+      trial: ${{ matrix.trial }}
+      mode: early-boot-sentinel
+
+  deferred:
+    name: Deferred boot trial ${{ matrix.trial }}
+    needs: early
+    # A failed sample is evidence, not a reason to suppress the second wave.
+    if: ${{ !cancelled() }}
+    strategy:
+      fail-fast: false
+      max-parallel: 5
+      matrix:
+        trial: ["01", "02", "03", "04", "05"]
+    uses: ./.github/workflows/ios-startup-trial.yml
+    with:
+      trial: ${{ matrix.trial }}
+      mode: delayed-boot-sentinel
