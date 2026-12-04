@@ -1,3 +1,6 @@
+// This catalog keeps localization keys together and grows as strings are added.
+// swiftlint:disable file_length
+
 import Foundation
 
 /// Compile-time-safe localization keys. Each case maps to a key in
