@@ -278,7 +278,12 @@ jobs:
     # when the diff touches it. Skipped (not failed) otherwise — ios-gate
     # still reports.
     if: github.event_name != 'pull_request' || needs.changes.outputs.ios == 'true'
-    runs-on: macos-15
+    runs-on: xcode-27
+    # Pinned toolchain (fail-closed in the assert step below): the lane is
+    # only ever validated against one Xcode; a fleet image bump must not
+    # silently change compilers.
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
     # Sized for ONE full simulator test invocation (Debug configuration).
     # The Screenshot configuration moved to the standalone `screenshot-verify`
     # workflow, so this lane no longer budgets for two configurations.
@@ -292,6 +297,11 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Assert Xcode 27.2 toolchain
+        run: |
+          test "$(xcodebuild -version | head -1 | awk '{print $2}')" = "27.2" || \
+            { echo "::error::expected Xcode 27.2, got $(xcodebuild -version | head -1)"; exit 1; }
+
       - name: Compute DerivedData cache key
         # Stable across commits (toolchain + deps + project structure only)
         # so PR runs restore main's modules and rebuild incrementally.
@@ -299,7 +309,7 @@ jobs:
         run: |
           XCODE_VER=$(xcodebuild -version | head -1 | awk '{print $2}')
           DEPS_HASH=$(cat ios/TimeOfLife/TimeOfLife.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved ios/TimeOfLife/project.yml | shasum -a 256 | cut -d' ' -f1 | cut -c1-16)
-          echo "key=macos-15-dd-${XCODE_VER}-${DEPS_HASH}" >> "$GITHUB_OUTPUT"
+          echo "key=xcode-dd-${XCODE_VER}-${DEPS_HASH}" >> "$GITHUB_OUTPUT"
 
       - name: Restore DerivedData
         uses: actions/cache/restore@v4
@@ -307,7 +317,7 @@ jobs:
           path: ~/Library/Developer/Xcode/DerivedData
           key: ${{ steps.ddkey.outputs.key }}
           restore-keys: |
-            macos-15-dd-
+            xcode-dd-
 
       - name: Install pinned xcodegen + swiftlint
         # Both tools are fail-closed pinned in the Cloud scripts; an unpinned
@@ -521,7 +531,7 @@ jobs:
     # Linux, and the byte-identical template proofs only mean something
     # against that exact font.
     if: github.event_name != 'pull_request' || needs.changes.outputs.panels == 'true'
-    runs-on: macos-15
+    runs-on: xcode-27
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
