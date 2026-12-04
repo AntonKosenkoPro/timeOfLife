@@ -278,7 +278,10 @@ jobs:
     # when the diff touches it. Skipped (not failed) otherwise — ios-gate
     # still reports.
     if: github.event_name != 'pull_request' || needs.changes.outputs.ios == 'true'
-    runs-on: xcode-27
+    # xlarge: the lane is compile-bound (parallel Swift frontend jobs scale
+    # with cores); the serial test execution does not, but net it wins.
+    # panels-tests stays on standard xcode-27 (single-threaded font work).
+    runs-on: xcode-27-xlarge
     # Pinned toolchain (fail-closed in the assert step below): the lane is
     # only ever validated against one Xcode; a fleet image bump must not
     # silently change compilers.
