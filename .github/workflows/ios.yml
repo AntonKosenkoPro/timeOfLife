@@ -12,13 +12,16 @@ on:
   push:
     branches: [main]
     paths:
+      # The workflow file itself: CI config changes must be verified where
+      # they take effect, and main runs are what seed the DerivedData cache.
       - "ios/**"
+      - ".github/workflows/ios.yml"
 
 permissions:
   contents: read
 
 # Rapid PR pushes cancel superseded runs instead of queueing redundant
-# macos-15 jobs. The group is keyed on event as well as ref so a push to
+# macOS jobs. The group is keyed on event as well as ref so a push to
 # main and a PR run never cancel each other mid-flight.
 concurrency:
   group: ios-${{ github.ref }}-${{ github.event_name }}
