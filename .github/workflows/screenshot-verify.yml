@@ -87,14 +87,12 @@ jobs:
         working-directory: ios/TimeOfLife
         run: xcodegen generate
 
-      - name: Build Screenshot configuration for testing
-        # -quiet for the same reason as the main lane: suppress build
-        # chatter at the source, single compile shared with the test step.
+      - name: Build Screenshot configuration
         working-directory: ios/TimeOfLife
         run: |
           xcodebuild -scheme TimeOfLife-Screenshot \
             -destination 'generic/platform=iOS Simulator' \
-            build-for-testing -quiet
+            build
 
       - name: Resolve simulator destination
         id: sim
@@ -132,18 +130,17 @@ jobs:
       - name: Test Screenshot configuration
         # The TimeOfLife-Screenshot scheme exists so the ~900 lines of
         # #if SCREENSHOT_CAPTURE tests (CaptureClockSeamTests,
-        # ScreenshotCaptureTests, ScreenshotCleanupActivityTests, …) compile
-        # to something and actually execute — under Debug they compile to
+        # ScreenshotCaptureTests, ScreenshotCleanupActivityTests, ...) compile
+        # to something and actually execute - under Debug they compile to
         # nothing and never run anywhere.
+        # Raw output: full build chatter AND Swift Testing progress (same
+        # observability rationale as the main lane).
         working-directory: ios/TimeOfLife
         run: |
-          # Raw output (no xcpretty): streams full Swift Testing ◇/✔ progress.
-          # Destination is the pre-booted device by UDID (resolved + booted
-          # in the step above); xcodebuild waits if it is still booting.
           xcodebuild -scheme TimeOfLife-Screenshot \
             -destination "platform=iOS Simulator,id=${{ steps.sim.outputs.udid }}" \
             -resultBundlePath "${RUNNER_TEMP}/Screenshot.xcresult" \
-            test-without-building
+            test
 
       - name: Test summary (counts + slowest suites/tests)
         # The .xcresult tail replaces the summary role the xcpretty pipe

@@ -417,22 +417,14 @@ jobs:
           echo "pre-booting simulator $UDID (full log in Test summary)"
           python3 -c 'import subprocess,sys; subprocess.Popen(["xcrun", "simctl", "boot", sys.argv[1]], start_new_session=True, stdout=open(sys.argv[2], "w"), stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL)' "$UDID" "${RUNNER_TEMP}/sim-boot.log"
 
-      - name: Build for testing
-        # Split build from test (single compile — test-without-building
-        # below reuses this build, unlike the old generic build + test pair
-        # that compiled twice): -quiet suppresses the 4k+ lines of build
-        # chatter at the source while failures still surface and fail the
-        # job. Keeps the per-target warnings-as-errors setup below (no CLI
-        # flag overrides — they conflict with the -suppress-warnings flag
-        # Xcode adds to SPM package targets, GRDB).
-        working-directory: ios/TimeOfLife
-        run: |
-          xcodebuild -scheme TimeOfLife \
-            -destination "platform=iOS Simulator,id=${{ steps.sim.outputs.udid }}" \
-            build-for-testing -quiet
-
-      - name: Test without building
-        # Raw output (no formatter): streams full Swift Testing ◇/✔ progress.
+      - name: Build and test with warnings as errors
+        # Single simulator invocation: `test` builds the whole scheme and
+        # runs the suite; per-target SWIFT_TREAT_WARNINGS_AS_ERRORS /
+        # GCC_TREAT_WARNINGS_AS_ERRORS (no CLI overrides - they conflict
+        # with the -suppress-warnings flag Xcode adds to SPM targets, GRDB).
+        # Raw output: full build chatter AND Swift Testing progress.
+        # Verbose on purpose - the per-file SwiftCompile lines are currently
+        # the only way to verify DerivedData reuse or prove a full rebuild.
         # Destination is the pre-booted device by UDID (resolved + booted
         # in the step above); xcodebuild waits if it is still booting.
         working-directory: ios/TimeOfLife
@@ -440,7 +432,7 @@ jobs:
           xcodebuild -scheme TimeOfLife \
             -destination "platform=iOS Simulator,id=${{ steps.sim.outputs.udid }}" \
             -resultBundlePath "${RUNNER_TEMP}/Test.xcresult" \
-            test-without-building
+            test
 
       - name: Test summary (counts + slowest suites/tests)
         # The .xcresult tail replaces the summary role the xcpretty pipe
