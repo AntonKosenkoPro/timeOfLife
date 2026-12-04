@@ -60,10 +60,20 @@ def select_device():
     return device["udid"]
 
 
-def monitor_boot(boot, log):
+def monitor_boot(boot, log, udid):
     try:
         result = boot.wait(timeout=180)
         event("boot-command-exit", result=result)
+        if result == 0 and MODE == "preboot-traced":
+            # -d observes migration; without -b it doesn't request a second boot.
+            with (OUT / "bootstatus.log").open("w") as status_log:
+                status = subprocess.run(
+                    ["/usr/bin/script", "-q", "/dev/null", "xcrun", "simctl",
+                     "bootstatus", udid, "-d"],
+                    stdin=subprocess.DEVNULL, stdout=status_log,
+                    stderr=subprocess.STDOUT, timeout=360, check=False,
+                )
+                event("bootstatus-exit", result=status.returncode)
     except subprocess.TimeoutExpired:
         event("boot-monitor-timeout")
     finally:
@@ -73,7 +83,7 @@ def monitor_boot(boot, log):
 def run_probe(udid):
     sentinel = MODE == "sentinel-no-preboot"
     boot_monitor = None
-    if MODE == "preboot-no-observer":
+    if MODE in ("preboot-no-observer", "preboot-traced"):
         boot_log = (OUT / "boot.log").open("w")
         event("boot-command-start")
         boot = subprocess.Popen(
@@ -81,7 +91,7 @@ def run_probe(udid):
             stderr=subprocess.STDOUT, start_new_session=True,
         )
         boot_monitor = threading.Thread(
-            target=monitor_boot, args=(boot, boot_log), daemon=True,
+            target=monitor_boot, args=(boot, boot_log, udid), daemon=True,
         )
         boot_monitor.start()
 
@@ -105,9 +115,13 @@ def run_probe(udid):
     sample_proc = None
     stop = None
     eof = False
+    heartbeat = 20
     try:
         with (OUT / "raw-xcode.log").open("wb") as raw:
             while time.monotonic() - started < 420 and not stop:
+                if time.monotonic() - started > heartbeat:
+                    event("xcodebuild-heartbeat")
+                    heartbeat += 20
                 if not sentinel and not sampled and time.monotonic() - started > 60:
                     sampled = True
                     event("sample-start", pid=proc.pid)

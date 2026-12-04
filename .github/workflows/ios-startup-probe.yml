@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mode: [sentinel-no-preboot]
+        mode: [preboot-traced]
     runs-on: xcode-27
     timeout-minutes: 10
     env:
@@ -49,9 +49,26 @@ jobs:
           unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP/xcodegen"
           BIN="$(find "$RUNNER_TEMP/xcodegen" -path '*/bin/xcodegen' -type f -print -quit)"
           "$BIN" generate
-      - name: Measure only XCTest launch and teardown with cached build products
+      - name: Trace simulator boot overlapping the Xcode startup prefix
         working-directory: ios/TimeOfLife
-        run: python3 ../../.github/scripts/ios_startup_probe.py "$MODE" "$RUNNER_TEMP/startup-probe"
+        run: |
+          OUT="$RUNNER_TEMP/startup-probe"
+          mkdir -p "$OUT"
+          # No app launch: capture only host/simulator lifecycle messages.
+          PREDICATE='(process IN {"simdiskimaged", "cryptexd", "syspolicyd", "launchd_sim", "SpringBoard", "simctl", "datamigrator", "lsd"} OR process CONTAINS[c] "CoreSimulator" OR process CONTAINS[c] "SimLaunchHost") AND (eventMessage MATCHES[c] ".*(simulat|runtime|cryptex|data migration|springboard|system app|launchd_sim|shared cache|asset|mount|boot|Gatekeeper|signature|migrat).*")'
+          /usr/bin/log stream --level info --style compact --timeout 8m \
+            --predicate "$PREDICATE" >"$OUT/host-stream.log" 2>&1 &
+          LOGGER=$!
+          (
+            while true; do
+              date -u '+%Y-%m-%dT%H:%M:%SZ'
+              ps -axo pid,%cpu,%mem,comm | awk '/xcodebuild|syspolicyd|simdiskimaged|cryptexd|CoreSimulator|launchd_sim|SpringBoard|SimLaunchHost|datamigrator/'
+              sleep 15
+            done
+          ) >"$OUT/cpu-samples.log" 2>&1 &
+          SAMPLER=$!
+          trap 'kill "$LOGGER" "$SAMPLER" 2>/dev/null || true' EXIT
+          python3 ../../.github/scripts/ios_startup_probe.py "$MODE" "$OUT"
       - name: Upload startup telemetry only
         if: always()
         uses: actions/upload-artifact@v4
