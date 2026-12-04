@@ -278,7 +278,13 @@ jobs:
     # when the diff touches it. Skipped (not failed) otherwise — ios-gate
     # still reports.
     if: github.event_name != 'pull_request' || needs.changes.outputs.ios == 'true'
-    runs-on: macos-15
+    # Standard xcode-27 runners (xlarge is not available on the free plan).
+    runs-on: xcode-27
+    # Pinned toolchain (fail-closed in the assert step below): the lane is
+    # only ever validated against one Xcode; a fleet image bump must not
+    # silently change compilers.
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
     # Sized for ONE full simulator test invocation (Debug configuration).
     # The Screenshot configuration moved to the standalone `screenshot-verify`
     # workflow, so this lane no longer budgets for two configurations.
@@ -292,6 +298,25 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Restore SPM checkouts cache
+        # Bare git clones shared across builds. Reverted once for zero
+        # measured gain on 16.4; re-tried because the xcode-27 toolchain
+        # refetches everything cold. Fallback to the pre-revert entry: same
+        # resolved revisions, toolchain-agnostic content, so a hit measures
+        # the cached setup phase immediately.
+        uses: actions/cache@v4
+        with:
+          path: ~/Library/Caches/org.swift.swiftpm
+          key: xcode-spm-${{ hashFiles('ios/TimeOfLife/TimeOfLife.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
+          restore-keys: |
+            xcode-spm-
+            macos-15-spm-
+
+      - name: Assert Xcode 27.2 toolchain
+        run: |
+          test "$(xcodebuild -version | head -1 | awk '{print $2}')" = "27.2" || \
+            { echo "::error::expected Xcode 27.2, got $(xcodebuild -version | head -1)"; exit 1; }
+
       - name: Compute DerivedData cache key
         # Stable across commits (toolchain + deps + project structure only)
         # so PR runs restore main's modules and rebuild incrementally.
@@ -299,7 +324,7 @@ jobs:
         run: |
           XCODE_VER=$(xcodebuild -version | head -1 | awk '{print $2}')
           DEPS_HASH=$(cat ios/TimeOfLife/TimeOfLife.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved ios/TimeOfLife/project.yml | shasum -a 256 | cut -d' ' -f1 | cut -c1-16)
-          echo "key=macos-15-dd-${XCODE_VER}-${DEPS_HASH}" >> "$GITHUB_OUTPUT"
+          echo "key=xcode-dd-${XCODE_VER}-${DEPS_HASH}" >> "$GITHUB_OUTPUT"
 
       - name: Restore DerivedData
         uses: actions/cache/restore@v4
@@ -307,7 +332,7 @@ jobs:
           path: ~/Library/Developer/Xcode/DerivedData
           key: ${{ steps.ddkey.outputs.key }}
           restore-keys: |
-            macos-15-dd-
+            xcode-dd-
 
       - name: Install pinned xcodegen + swiftlint
         # Both tools are fail-closed pinned in the Cloud scripts; an unpinned
@@ -418,26 +443,25 @@ jobs:
           python3 -c 'import subprocess,sys; subprocess.Popen(["xcrun", "simctl", "boot", sys.argv[1]], start_new_session=True, stdout=open(sys.argv[2], "w"), stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL)' "$UDID" "${RUNNER_TEMP}/sim-boot.log"
 
       - name: Build and test with warnings as errors
-        # Single simulator invocation (speed-up-pr-checks 3.2): `test` builds
-        # the whole TimeOfLife scheme for the simulator with the same
-        # per-target SWIFT_TREAT_WARNINGS_AS_ERRORS /
-        # GCC_TREAT_WARNINGS_AS_ERRORS settings the removed generic `build`
-        # step used — no CLI flag overrides (they conflict with the
-        # -suppress-warnings flag Xcode adds to SPM package targets, GRDB).
-        # The generic build validated the same sources/scheme/flags for a
-        # generic destination; the simulator build covers it. Benchmark
-        # (cold DerivedData, iPhone 16 Pro Max, Xcode 27.2): two-step 72s
-        # build + 116s test = 188s vs single 151s (−20%), identical 1365
-        # tests / 142 suites green. CI-projected saving is the measured
-        # generic Build step (2.7–3.4m on #270 runs 525/526).
+        # Single simulator invocation: `test` builds the whole scheme and
+        # runs the suite; per-target SWIFT_TREAT_WARNINGS_AS_ERRORS /
+        # GCC_TREAT_WARNINGS_AS_ERRORS (no CLI overrides - they conflict
+        # with the -suppress-warnings flag Xcode adds to SPM targets, GRDB).
+        # Raw output: full build chatter AND Swift Testing progress.
+        # Verbose on purpose - the per-file SwiftCompile lines are currently
+        # the only way to verify DerivedData reuse or prove a full rebuild.
+        # Destination is the pre-booted device by UDID (resolved + booted
+        # in the step above); xcodebuild waits if it is still booting.
+        # COMPILATION_CACHE_ENABLE_CACHING: content-addressed compile cache
+        # (Xcode 26+), immune to the mtime invalidation that defeats plain
+        # DerivedData restores. Lives inside DerivedData, so it rides the
+        # existing restore/save; each task logs Cache hit/miss.
         working-directory: ios/TimeOfLife
         run: |
-          # Raw output (no xcpretty): streams full Swift Testing ◇/✔ progress.
-          # Destination is the pre-booted device by UDID (resolved + booted
-          # in the step above); xcodebuild waits if it is still booting.
           xcodebuild -scheme TimeOfLife \
             -destination "platform=iOS Simulator,id=${{ steps.sim.outputs.udid }}" \
             -resultBundlePath "${RUNNER_TEMP}/Test.xcresult" \
+            COMPILATION_CACHE_ENABLE_CACHING=YES \
             test
 
       - name: Test summary (counts + slowest suites/tests)
@@ -457,7 +481,9 @@ jobs:
       - name: Prune DerivedData (main only)
         # Index + logs never help the next compile; drop them so the saved
         # entry stays close to the Build tree that actually speeds it up.
-        if: github.ref == 'refs/heads/main'
+        # always(): products are identical whether tests pass or fail, and a
+        # red lane is exactly when the next run needs the warm cache most.
+        if: always() && github.ref == 'refs/heads/main'
         run: |
           rm -rf ~/Library/Developer/Xcode/DerivedData/*/Index.noindex \
                  ~/Library/Developer/Xcode/DerivedData/*/Logs
@@ -465,11 +491,11 @@ jobs:
       - name: Save DerivedData (main only)
         # Run-unique suffix: every main push stores a fresh entry (LRU keeps
         # the newest), so saves never collide. PR runs restore-only.
-        if: github.ref == 'refs/heads/main'
+        if: always() && github.ref == 'refs/heads/main'
         uses: actions/cache/save@v4
         with:
           path: ~/Library/Developer/Xcode/DerivedData
-          key: ${{ steps.ddkey.outputs.key }}-${{ github.run_id }}
+          key: ${{ steps.ddkey.outputs.key }}-${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: Record Debug provenance
         # Binds this execution (tested merge, snapshot/policy hashes,
@@ -525,7 +551,7 @@ jobs:
     # Linux, and the byte-identical template proofs only mean something
     # against that exact font.
     if: github.event_name != 'pull_request' || needs.changes.outputs.panels == 'true'
-    runs-on: macos-15
+    runs-on: xcode-27
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
