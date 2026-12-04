@@ -11,6 +11,11 @@ struct OtpEntryView: View {
     @ObservedObject var vm: OtpEntryViewModel
     @EnvironmentObject var container: AppContainer
     @State private var autoSubmitTask: Task<Void, Never>?
+    /// The in-flight verify, tracked separately from the debounce timer:
+    /// cancelling a pending auto-submit must never kill the network request
+    /// it already launched (that conflation surfaced cancellations as
+    /// `error.unknown` and wiped the retyped code — issue #279).
+    @State private var submitTask: Task<Void, Never>?
 
     var body: some View {
         // `ScrollView` gives us keyboard avoidance. The form stacks
@@ -86,21 +91,29 @@ struct OtpEntryView: View {
             }
 
             // Auto-submit after the 6th digit, debounced so the user sees the
-            // full code before the network call. A shorter/changed code cancels
-            // any pending auto-submit. The field stays first responder (we do
+            // full code before the network call. Any code change cancels the
+            // pending auto-submit and the in-flight verify for the now-stale
+            // code (the view model swallows that cancellation: no banner,
+            // current input kept; the retyped code submits on its own).
+            // Cancelling on every edit — not just short values — matters: a
+            // six-to-six correction during a flight would otherwise keep the
+            // stale verify running while the debounce bails on `isLoading`
+            // and never submits. The field stays first responder (we do
             // not dismiss the keyboard); on success `AuthService` flips
             // `SessionStore` to signed-in; the launch gate swaps to the app
             // shell.
             autoSubmitTask?.cancel()
+            submitTask?.cancel()
             guard newValue.count == 6 else { return }
             autoSubmitTask = Task {
                 try? await Task.sleep(nanoseconds: 250_000_000)
                 guard !Task.isCancelled, vm.code.count == 6, !vm.isLoading else { return }
-                await vm.submit()
+                submitTask = Task { await vm.submit() }
             }
         }
         .onDisappear {
             autoSubmitTask?.cancel()
+            submitTask?.cancel()
         }
     }
 

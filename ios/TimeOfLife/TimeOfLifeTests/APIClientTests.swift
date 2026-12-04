@@ -219,6 +219,30 @@ struct APIClientTests {
         }
     }
 
+    @Test("cancelled transport surfaces CancellationError instead of APIError.transport")
+    func cancelledSurfacesCancellation() async throws {
+        defer { URLProtocolStub.clear() }
+
+        // Issue #279: a user-invoked cancellation (stale OTP verify) surfaced
+        // as `error.unknown` via `.transport`. It must stay cancellable so
+        // callers can swallow it.
+        let url = self.url(for: "/api/v1/auth/otp/verify")
+        URLProtocolStub.stub(error: URLError(.cancelled), for: url)
+
+        let (client, _) = makeClient()
+
+        do {
+            try await client.sendVoid(
+                APIEndpoint.value(method: .post, path: "/api/v1/auth/otp/verify")
+            )
+            Issue.record("Expected CancellationError")
+        } catch is CancellationError {
+            // Expected.
+        } catch {
+            Issue.record("Expected CancellationError, got \(type(of: error)): \(error)")
+        }
+    }
+
     // MARK: - Invalid response
 
     @Test("non-HTTP response maps to APIError.unexpected")

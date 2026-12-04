@@ -48,6 +48,58 @@ struct OtpEntryViewModelTests {
         #expect(store.state == .signedOut)
     }
 
+    @Test("OtpEntryViewModel: 401 invalid_otp envelope shows the specific message, not unknown")
+    func otpEntryInvalidOtpEnvelope() async throws {
+        let repo = FakeAuthRepository()
+        // The real 401 shape from `APIClient`: a structured rejection.
+        repo.otpVerifyError = APIError.authenticationRejected(code: "invalid_otp", message: "Incorrect code. Try again.")
+        let (service, _, conn, store) = TestFactories.makeService(repo: repo)
+        let vm = OtpEntryViewModel(service: service, connectivity: conn, email: "a@b.com")
+        vm.code = "123456"
+
+        await vm.submit()
+
+        #expect(vm.errorMessage == L10n.text(in: .default, code: "invalid_otp"))
+        #expect(vm.errorMessage != L10n.text(in: .default, code: "unknown"))
+        #expect(vm.code.isEmpty)
+        #expect(store.state == .signedOut)
+    }
+
+    @Test("OtpEntryViewModel: cancelled verify shows no banner and keeps the retyped code")
+    func otpEntryCancelledVerify() async throws {
+        let repo = FakeAuthRepository()
+        repo.verifyGateHeld = true
+        let (service, _, conn, store) = TestFactories.makeService(repo: repo)
+        let vm = OtpEntryViewModel(service: service, connectivity: conn, email: "a@b.com")
+        vm.code = "123456"
+
+        let submitTask = Task { await vm.submit() }
+        // Deterministic handoff: the call is recorded synchronously at
+        // verify entry, before the gate suspends — no sleep-polling, so no
+        // expiry race against the fake's delay. The cap only guards against
+        // an infinite hang if submit never starts.
+        var spins = 0
+        while repo.calls.isEmpty, spins < 10_000 {
+            await Task.yield()
+            spins += 1
+        }
+        #expect(!repo.calls.isEmpty)
+        #expect(vm.isLoading)
+        // The user retypes while the stale verify is gated; the screen
+        // cancels it (as `OtpEntryView` does on a code change).
+        vm.code = "654321"
+        submitTask.cancel()
+        repo.releaseVerifyGate()
+        await submitTask.value
+
+        // The stale verify must not win: no banner, new input kept, still
+        // signed out (a stale success would have flipped to signed in).
+        #expect(vm.errorMessage == nil)
+        #expect(vm.code == "654321")
+        #expect(vm.isLoading == false)
+        #expect(store.state == .signedOut)
+    }
+
     @Test("OtpEntryViewModel: verification failure clears the code so the user can retype")
     func otpEntryClearsCodeOnError() async throws {
         let repo = FakeAuthRepository()
