@@ -101,10 +101,25 @@ final class FakeAuthRepository: AuthRepository, @unchecked Sendable {
     /// Injected latency for `me`: the restoring-splash tests hold the launch
     /// gate mid-restore to assert the splash stays up until resolution.
     var meDelayNanoseconds: UInt64 = 0
-    /// Injected latency for `verifyOtp`: the OTP tests hold a verify
-    /// in flight to drive the edit-while-in-flight path (cancel mid-suspend).
-    /// Cancellation-cooperative via `Task.sleep`.
-    var otpVerifyDelay: Duration?
+
+    // MARK: - Verify gate (edit-while-in-flight testing)
+
+    private var verifyWaiters: [CheckedContinuation<Void, Never>] = []
+
+    /// When true, `verifyOtp` records its call then suspends until
+    /// `releaseVerifyGate()` is called. Used to test that cancelling a stale
+    /// verify (issue #279) surfaces `CancellationError` instead of applying
+    /// the stale result.
+    var verifyGateHeld = false
+
+    /// Resumes every `verifyOtp` call suspended on the gate.
+    func releaseVerifyGate() {
+        gateLock.lock()
+        let waiters = verifyWaiters
+        verifyWaiters.removeAll()
+        gateLock.unlock()
+        for w in waiters { w.resume(returning: ()) }
+    }
 
     // MARK: - Recording
 
@@ -223,8 +238,11 @@ final class FakeAuthRepository: AuthRepository, @unchecked Sendable {
 
     func verifyOtp(email: String, code: String) async throws -> AuthSession {
         record(.verifyOtp(email: email, code: code))
-        if let delay = otpVerifyDelay {
-            try await Task.sleep(for: delay)
+        if verifyGateHeld {
+            await waitForVerifyGateRelease()
+            // A cancellation that landed while gated must surface instead of
+            // letting the stale verify succeed after release.
+            try Task.checkCancellation()
         }
         if let e = otpVerifyError { throw e }
         return AuthSession(
@@ -270,6 +288,20 @@ final class FakeAuthRepository: AuthRepository, @unchecked Sendable {
     private func appendRefreshWaiter(_ continuation: CheckedContinuation<Void, Never>) {
         gateLock.lock()
         refreshWaiters.append(continuation)
+        gateLock.unlock()
+    }
+
+    /// Suspends until `releaseVerifyGate()` resumes the waiter. Same lock
+    /// discipline as the refresh gate above.
+    private func waitForVerifyGateRelease() async {
+        await withCheckedContinuation { (cont: CheckedContinuation<Void, Never>) in
+            self.appendVerifyWaiter(cont)
+        }
+    }
+
+    private func appendVerifyWaiter(_ continuation: CheckedContinuation<Void, Never>) {
+        gateLock.lock()
+        verifyWaiters.append(continuation)
         gateLock.unlock()
     }
 
