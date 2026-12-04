@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mode: [preboot-no-observer, no-preboot]
+        mode: [sentinel-no-preboot]
     runs-on: xcode-27
     timeout-minutes: 10
     env:
@@ -49,7 +49,7 @@ jobs:
           unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP/xcodegen"
           BIN="$(find "$RUNNER_TEMP/xcodegen" -path '*/bin/xcodegen' -type f -print -quit)"
           "$BIN" generate
-      - name: Measure only Xcode test startup through package resolution
+      - name: Measure only XCTest launch and teardown with cached build products
         working-directory: ios/TimeOfLife
         run: python3 ../../.github/scripts/ios_startup_probe.py "$MODE" "$RUNNER_TEMP/startup-probe"
       - name: Upload startup telemetry only

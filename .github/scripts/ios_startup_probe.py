@@ -1,4 +1,4 @@
-"""Disposable CI probe: exercise `xcodebuild test` startup, not the test run."""
+"""Disposable CI probe: a startup prefix or a cached-product XCTest sentinel."""
 
 import datetime
 import json
@@ -71,6 +71,7 @@ def monitor_boot(boot, log):
 
 
 def run_probe(udid):
+    sentinel = MODE == "sentinel-no-preboot"
     boot_monitor = None
     if MODE == "preboot-no-observer":
         boot_log = (OUT / "boot.log").open("w")
@@ -84,10 +85,15 @@ def run_probe(udid):
         )
         boot_monitor.start()
 
+    bundle = OUT.parent / "Probe.xcresult"
     cmd = ["xcodebuild", "-scheme", "TimeOfLife",
            "-destination", f"platform=iOS Simulator,id={udid}",
-           "-resultBundlePath", str(OUT.parent / "Probe.xcresult"),
-           "COMPILATION_CACHE_ENABLE_CACHING=YES", "test"]
+           "-resultBundlePath", str(bundle),
+           "COMPILATION_CACHE_ENABLE_CACHING=YES"]
+    if sentinel:
+        cmd += ["-only-testing:TimeOfLifeTests/AuthValidatorTests", "test-without-building"]
+    else:
+        cmd += ["test"]
     event("xcodebuild-start", argv=cmd)
     started = time.monotonic()
     proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
@@ -98,10 +104,11 @@ def run_probe(udid):
     sampled = False
     sample_proc = None
     stop = None
+    eof = False
     try:
         with (OUT / "raw-xcode.log").open("wb") as raw:
             while time.monotonic() - started < 420 and not stop:
-                if not sampled and time.monotonic() - started > 60:
+                if not sentinel and not sampled and time.monotonic() - started > 60:
                     sampled = True
                     event("sample-start", pid=proc.pid)
                     with (OUT / "sample-command.log").open("w") as sample_log:
@@ -114,6 +121,7 @@ def run_probe(udid):
                     continue
                 chunk = os.read(proc.stdout.fileno(), 65536)
                 if not chunk:
+                    eof = True
                     break
                 raw.write(chunk)
                 raw.flush()
@@ -127,14 +135,24 @@ def run_probe(udid):
                         event("package-graph-start")
                     elif line == b"Resolved source packages:":
                         event("package-graph-complete")
-                        stop = "boundary-reached"
-                        break
+                        if not sentinel:
+                            stop = "boundary-reached"
+                            break
+                    elif sentinel and line.decode(errors="replace").startswith("◇ Test run started"):
+                        event("sentinel-suite-start")
+                    elif sentinel and b"Test run with " in line and b" passed after " in line:
+                        event("sentinel-suite-end", output=line.decode(errors="replace"))
                     elif line.startswith((b"SwiftCompile ", b"SwiftDriver ",
                                           b"CompileC ", b"ComputeTargetDependencyGraph")):
                         stop = "unexpected-build-boundary"
                         break
     finally:
         selector.close()
+        if sentinel and eof:
+            try:
+                proc.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                pass
         if proc.poll() is None:
             os.killpg(proc.pid, signal.SIGTERM)
             try:
@@ -148,11 +166,23 @@ def run_probe(udid):
             except subprocess.TimeoutExpired:
                 sample_proc.kill()
                 sample_proc.wait(timeout=5)
-        event("probe-end", outcome=stop or "boundary-not-observed",
+        event("probe-end", outcome=stop or ("natural-exit" if sentinel else "boundary-not-observed"),
               process_exit=proc.returncode)
         if boot_monitor is not None:
             boot_monitor.join(timeout=3)
-    return stop == "boundary-reached"
+    if not sentinel:
+        return stop == "boundary-reached"
+    if stop or proc.returncode:
+        return False
+    result = subprocess.check_output(
+        ["xcrun", "xcresulttool", "get", "test-results", "summary", "--path", str(bundle)],
+        timeout=45,
+    )
+    (OUT / "test-summary.json").write_bytes(result)
+    summary = json.loads(result)
+    event("sentinel-verified", passed=summary.get("passedTests"),
+          failed=summary.get("failedTests"), skipped=summary.get("skippedTests"))
+    return 0 < summary.get("passedTests", 0) < 100 and summary.get("failedTests") == 0
 
 
 event("probe-start", mode=MODE, image=os.getenv("ImageVersion"),
