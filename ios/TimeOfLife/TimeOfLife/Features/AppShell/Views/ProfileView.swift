@@ -187,9 +187,11 @@ struct ProfileView: View {
                 ListRow(title: L10n.profileEnableSync.text, icon: "arrow.triangle.2.circlepath")
             }
             .accessibilityIdentifier("ProfileEnableSyncRow")
-            // Unavailable while a guest erase is in flight (the erase owns
-            // the dataset until it settles).
-            .disabled(isErasingGuest)
+            // Unavailable while a guest erase or an enrollment is in
+            // flight: re-opening sign-in mid-adoption can swap the session
+            // under the running handoff (the erase row below gates on the
+            // same busy state).
+            .disabled(isErasingGuest || adoption.isBusy)
         }
     }
 

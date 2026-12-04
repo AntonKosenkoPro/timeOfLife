@@ -1,6 +1,5 @@
 import Testing
 import Foundation
-import GRDB
 @testable import TimeOfLife
 
 /// Dormant-draft resume affordance (optional-account-sync): after adoption
@@ -76,19 +75,13 @@ struct DormantResumeTests {
         await vm.loadIfNeeded()
         try #require(vm.dormantResumeTitle != nil)
 
-        // Park the queues with the GRDB suspension post directly — WITHOUT
-        // flipping the process-global `DatabaseSuspension` flag. The flag is
-        // what makes foreign suites fail with `.suspended` refusals (the
-        // `isSuspended` pre-check); parking alone only affects queues, the
-        // same blast radius as a genuine suspension, and this suite's own
-        // store is the only queue under test. The write below then fails
-        // with a suspension-classified GRDB abort — the same classification
-        // the flag path produces — and the affordance is still consumed.
-        NotificationCenter.default.post(name: Database.suspendNotification, object: nil)
-        defer {
-            NotificationCenter.default.post(name: Database.resumeNotification, object: nil)
-        }
+        // Store-level suspension: this store alone refuses with a
+        // suspension-classified error — the same classification a genuine
+        // suspension produces — without parking every observing queue in
+        // the process, so concurrently running suites keep their queues.
+        await store.setSuspendForTests(true)
         await vm.resumeDormantDraft()
+        await store.setSuspendForTests(false)
 
         #expect(vm.dormantResumeTitle == nil)
         // Deterministic now that no global flag can flip mid-test: the

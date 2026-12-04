@@ -14,16 +14,14 @@ import Foundation
 @Suite("Welcome auth actions — equal weight")
 struct WelcomeAuthActionsTests {
 
-    /// Both prominent buttons share the 54 pt filled geometry: the native
-    /// Apple control is framed at 54 pt and `PrimaryButton` mirrors it.
-    /// Fails if either side changes height independently.
+    /// Both prominent buttons share the same filled geometry: the email
+    /// `PrimaryButton` mirrors the Apple button's height constant, so the
+    /// pairing survives refactors that move either frame. Fails if either
+    /// side changes height independently.
     @Test("email PrimaryButton matches the Apple button height")
-    func emailButtonMatchesAppleHeight() throws {
-        let appleSource = try viewsSource(named: "AppleSignInButton.swift", in: "AppleSignIn")
-        #expect(appleSource.contains(".frame(height: 54)"),
-                "Apple button must keep its 54 pt frame")
-        #expect(PrimaryButton.minHeight == 54,
-                "email PrimaryButton must mirror the Apple button's 54 pt height")
+    func emailButtonMatchesAppleHeight() {
+        #expect(PrimaryButton.minHeight == AppleSignInButton.height,
+                "email PrimaryButton must mirror the Apple button height")
     }
 
     @Test("Welcome renders email as a PrimaryButton with its identifier")

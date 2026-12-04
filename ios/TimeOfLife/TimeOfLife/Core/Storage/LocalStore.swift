@@ -84,6 +84,21 @@ actor LocalStore {
     /// adoption settle, and retry against the rebound store.
     private(set) var datasetRetired = false
 
+    #if DEBUG
+    /// Test-only suspension override: when true, the fenced `queue`
+    /// accessor throws `LocalStoreError.suspended` without parking GRDB's
+    /// global suspend notification — one store refuses while every other
+    /// queue in the process keeps running. `DatabaseSuspension` classifies
+    /// it identically to a genuine refusal, so callers exercise the same
+    /// fail-closed paths without stalling concurrently running suites.
+    var suspendForTests = false
+
+    /// Sets the test-only suspension override (see `suspendForTests`).
+    func setSuspendForTests(_ suspended: Bool) {
+        suspendForTests = suspended
+    }
+    #endif
+
     /// The most recently bound file's URL, retained across `closeAccount()`
     /// so `eraseAll()` can still delete the account's file when erase runs
     /// right after logout (the Profile erase flow signs out as part of the
@@ -628,6 +643,11 @@ actor LocalStore {
             guard !DatabaseSuspension.shared.isSuspended else {
                 throw LocalStoreError.suspended
             }
+            #if DEBUG
+            guard !suspendForTests else {
+                throw LocalStoreError.suspended
+            }
+            #endif
             // A dataset retired for guest-to-account handoff refuses every
             // access until the store rebinds (optional-account-sync): the
             // handoff snapshot already captured this dataset, so any later

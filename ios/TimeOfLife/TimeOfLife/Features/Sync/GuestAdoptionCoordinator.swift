@@ -122,15 +122,13 @@ final class GuestAdoptionCoordinator: ObservableObject, AdoptionHandoffGate {
             let snapshot = try await guest.claimGuestForHandoff(transferID: transferID)
             phase = .committing
             handoffInFlight = true
-            defer {
-                handoffInFlight = false
-                let waiters = handoffWaiters
-                handoffWaiters = []
-                for waiter in waiters { waiter.resume() }
-            }
-            try await commitClaim(staging, snapshot: snapshot, accountID: accountID)
+            try await runCommit(staging, guest: guest, snapshot: snapshot, accountID: accountID)
             phase = .done(accountID: accountID)
             pendingAccountID = nil
+            // Success settles the store fence first (the commit rebound the
+            // main store), so resumed Stops retry against the bound account
+            // file — never against a stale retire fence.
+            finishHandoff()
         } catch is CancellationError {
             await staging.closeAccount()
             // A cancel before the claim leaves the guest untouched; a
@@ -151,19 +149,19 @@ final class GuestAdoptionCoordinator: ObservableObject, AdoptionHandoffGate {
             } else if case .committing = phase {
                 await guest.reopenAfterFailedCommit()
                 phase = .failed(AdoptionError.preflightFailed.message)
+                finishHandoff()
             }
             throw AdoptionError.cancelled
         } catch {
             await staging.closeAccount()
             if case .committing = phase {
-                // The claim retired the guest and the import is atomic: on
-                // failure nothing committed, so lift the fence (the guest
-                // stays usable and enrollment is retryable); on success the
-                // receipt makes a repeated import a no-op. Never roll back
-                // to a half-state here.
+                // Defensive-only (`runCommit` owns real commit failures):
+                // a future checkpoint that throws here must still lift the
+                // fence before resuming parked Stops.
                 await guest.reopenAfterFailedCommit()
                 phase = .failed(Self.describe(error))
                 pendingAccountID = nil
+                finishHandoff()
             } else if token == enrollmentGeneration, case .preparing = phase {
                 // Same stale-task guard as above: a late failure from a
                 // superseded enrollment must not overwrite the new one.
@@ -224,6 +222,32 @@ final class GuestAdoptionCoordinator: ObservableObject, AdoptionHandoffGate {
         try await onCommit?(adoption, accountID)
     }
 
+    /// Runs the post-claim commit: destination import plus the main-store
+    /// handoff. A commit failure reopens the guest BEFORE resuming parked
+    /// Stops, so the retry lands on the usable guest instead of a stale
+    /// retire fence (the atomic import committed nothing).
+    private func runCommit(
+        _ staging: LocalStore,
+        guest: LocalStore,
+        snapshot: GuestHandoffSnapshot,
+        accountID: String
+    ) async throws {
+        do {
+            try await commitClaim(staging, snapshot: snapshot, accountID: accountID)
+        } catch {
+            // Impossible today (no checkpoint runs between claim and
+            // commit) — route cancellation outward so the defensive
+            // `.committing` arm in `enroll` owns the fence, like before.
+            if error is CancellationError { throw error }
+            await staging.closeAccount()
+            await guest.reopenAfterFailedCommit()
+            phase = .failed(Self.describe(error))
+            pendingAccountID = nil
+            finishHandoff()
+            throw error
+        }
+    }
+
     /// Validates an enrollment request: no other enrollment in flight, a
     /// bound guest dataset to adopt, and a commit handler to publish the
     /// handoff. Never redirects an in-flight adoption to a second account.
@@ -245,9 +269,9 @@ final class GuestAdoptionCoordinator: ObservableObject, AdoptionHandoffGate {
         pendingAccountID = nil
     }
 
-    /// AdoptionHandoffGate: waits while a commit is in flight. Stops that
-    /// raced the handoff retry after this returns, against the rebound
-    /// store (or the still-active guest when preparation failed).
+    /// AdoptionHandoffGate: waits while a commit is in flight (fence-before-
+    /// resume: waiters resume only after the store fence has settled, so a
+    /// resumed Stop never observes a stale `datasetRetired` fence).
     ///
     /// The guard-then-park is atomic (no suspension point between the
     /// `handoffInFlight` check and the append — the coordinator is
@@ -260,6 +284,24 @@ final class GuestAdoptionCoordinator: ObservableObject, AdoptionHandoffGate {
         await withCheckedContinuation { continuation in
             handoffWaiters.append(continuation)
         }
+    }
+
+    /// The single fence-before-resume site: clears the commit flag and
+    /// resumes all parked Stops. Call only after the store fence has
+    /// settled (rebind on success, reopen on failure).
+    private func finishHandoff() {
+        handoffInFlight = false
+        let waiters = handoffWaiters
+        handoffWaiters = []
+        for waiter in waiters { waiter.resume() }
+    }
+
+    /// Surfaces a terminal enrollment outcome (e.g. user-cancelled) as a
+    /// retryable failure. No-op while an enrollment is in flight.
+    func fail(_ message: String) {
+        guard !isBusy else { return }
+        phase = .failed(message)
+        pendingAccountID = nil
     }
 
     /// Resets to idle after the shell consumed `.done` (or surfaced

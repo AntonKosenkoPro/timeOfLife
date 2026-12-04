@@ -420,6 +420,12 @@ struct RootView: View {
             if Task.isCancelled { return }
             guard case let .signedIn(current) = session.state, current.id == userID else { return }
             boundUserID = userID
+            // Direct sign-in owns its account dataset: publish it before
+            // activation so sync resume/history paths (which read
+            // `syncAccountID()`) work for the rest of the process, not just
+            // after a relaunch. The guest branch never runs this — adoption
+            // publishes the account dataset on commit instead.
+            container.activeDataset = .account(userID)
             // The account shell is mounted: no stale guest reveal may
             // survive beside it (covers the missed-commit-notification
             // path — the fast-path already clears these on commit).
@@ -523,6 +529,11 @@ struct RootView: View {
                     Button(L10n.syncEnrollmentCancel.text) {
                         adoption.cancel()
                         adoptionTask?.cancel()
+                        // A bare cancel would strand the signed-in guest
+                        // shell with no retry path (the sheet only
+                        // dismisses on a session transition). Surface the
+                        // cancel as a retryable failure instead.
+                        adoption.fail(AdoptionError.cancelled.message)
                     }
                     .accessibilityIdentifier("AdoptionCancelButton")
                 }

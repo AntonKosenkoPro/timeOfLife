@@ -154,4 +154,65 @@ struct GuestStopSerializationTests {
         }
         #expect(completions.count == 1)
     }
+
+    @Test("stop after the claim remaps retired guest categories and prunes unknown ids")
+    func stopAfterClaimRemapsCategories() async throws {
+        let base = temporaryBaseDirectory()
+        // Guest file: an untouched seeded starter on the running draft.
+        // Untouched starters reuse the same-name destination row, so this
+        // guest id will NOT exist in the destination catalog — exactly the
+        // case the handoff remap exists for.
+        let guest = LocalStore()
+        let datasetID = UUID().uuidString.lowercased()
+        try await guest.openGuest(datasetID: datasetID, in: base)
+        let seeded: [Category]
+        switch try await guest.seedStarterCategoriesIfNeeded(names: String.starterCategoryNames) {
+        case .seeded(let categories):
+            seeded = categories
+        case .alreadySeeded:
+            Issue.record("expected fresh guest seeding")
+            return
+        }
+        guard let starter = seeded.first else {
+            Issue.record("expected starter categories")
+            return
+        }
+        let startedAt = Date(timeIntervalSinceReferenceDate: 4_000)
+        try await guest.saveTimerDraft(
+            activityText: "Jam", categoryIDs: [starter.id], startedAt: startedAt, notes: "n"
+        )
+        let snapshot = try await guest.claimGuestForHandoff(transferID: "t-catmap")
+
+        // Destination file: a same-name rival for the untouched starter,
+        // then the real import so the committed category map is exactly
+        // what production writes.
+        let scratch = LocalStore()
+        try await scratch.openAccount(userID: "dest-1", in: base)
+        let rival = Category(
+            id: "dest-rival", name: starter.name, icon: "moonStars",
+            createdAt: Date(timeIntervalSinceReferenceDate: 1_000),
+            updatedAt: Date(timeIntervalSinceReferenceDate: 1_000)
+        )
+        _ = try await scratch.createCategory(rival)
+        let mapping = GuestAdoptionCoordinator.resolveCategoryMapping(
+            snapshot: snapshot,
+            destinationCategories: try await scratch.categories()
+        )
+        try #require(mapping[starter.id] == rival.id)
+        try await scratch.importGuestAdoption(GuestAdoptionImport(snapshot: snapshot, categoryMapping: mapping))
+        await scratch.closeAccount()
+
+        // A stop racing the handoff carries the stale guest id plus an
+        // unknown id: after settle it must keep the mapped destination id
+        // and prune the unknown one — never a silent loss of attribution.
+        let service = TimerService(store: guest)
+        service.handoffGate = RebindingGate(store: guest, base: base, accountID: "dest-1")
+        let receipt = try await service.stopTimerDraft(
+            text: "Jam", categoryIDs: [starter.id, "ghost-id"], startedAt: startedAt,
+            endedAt: startedAt.addingTimeInterval(60), notes: "n", entryID: "entry-catmap"
+        )
+        #expect(receipt.entryID == "entry-catmap")
+        #expect(receipt.accountUserID == "dest-1")
+        #expect(try await guest.entry(id: "entry-catmap")?.categoryIDs == [rival.id])
+    }
 }

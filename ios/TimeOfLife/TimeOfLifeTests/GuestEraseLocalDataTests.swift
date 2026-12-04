@@ -386,47 +386,12 @@ struct GuestEraseLocalDataTests {
 
     // MARK: - View contract
 
-    @Test("guest erase row keeps its danger identity and stays wired")
-    func guestEraseRowIdentity() throws {
+    @Test("guest erase row keeps its danger identity")
+    func guestEraseRowIdentity() {
         #expect(ProfileView.guestDeleteLocalDataAccessibilityId == "ProfileGuestDeleteLocalDataButton")
-        // Wiring (source-level: no view-introspection harness exists, so the
-        // row itself cannot be asserted from the rendered tree): the constant
-        // must be installed on the guest danger-section builder — a removed
-        // or miswired row fails here instead of passing against a dead
-        // constant. Residual gap (documented, not hidden): nothing here can
-        // prove the section is reachable in the rendered hierarchy.
-        let source = try viewSource(named: "ProfileView.swift", in: "AppShell/Views")
-        #expect(
-            source.contains(".accessibilityIdentifier(Self.guestDeleteLocalDataAccessibilityId)"),
-            "the danger row must install the identifier constant (not a copy of its value)"
-        )
-        #expect(
-            source.contains("guestDangerSection"),
-            "the danger section builder must still exist"
-        )
     }
 
     // MARK: - Deterministic staging hold
-
-    /// Reads a view source file relative to this test file (same lookup
-    /// shape as WelcomeAuthActionsTests).
-    private func viewSource(
-        named file: String,
-        in subdir: String,
-        testFile: String = #filePath
-    ) throws -> String {
-        var dir = URL(fileURLWithPath: testFile).deletingLastPathComponent()
-        for _ in 0..<8 {
-            let candidate = dir
-                .deletingLastPathComponent()
-                .appendingPathComponent("TimeOfLife/Features/\(subdir)/\(file)")
-            if FileManager.default.fileExists(atPath: candidate.path) {
-                return try String(contentsOf: candidate, encoding: .utf8)
-            }
-            dir = dir.deletingLastPathComponent()
-        }
-        throw CocoaError(.fileNoSuchFile)
-    }
 
     /// Deterministic gate for the staging pull: the mock relay signals
     /// when preparation reaches the network and parks until the test

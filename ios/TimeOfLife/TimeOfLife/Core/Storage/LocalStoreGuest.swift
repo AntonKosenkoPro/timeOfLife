@@ -52,7 +52,7 @@ struct GuestHandoffSnapshot: Sendable {
         }
         if let draft {
             let cats = draft.categoryIDs.joined(separator: ",")
-            parts.append("draft|\(draft.activityText)|\(draft.startedAt?.timeIntervalSinceReferenceDate ?? 0)|\(draft.status)|\(cats)")
+            parts.append("draft|\(draft.activityText)|\(draft.notes)|\(draft.startedAt?.timeIntervalSinceReferenceDate ?? 0)|\(draft.status)|\(draft.plannerTaskID ?? "")|\(cats)")
         } else {
             parts.append("draft|-")
         }
@@ -334,10 +334,15 @@ extension LocalStore {
             if receiptMatches, hashMatches {
                 return
             }
+            // First import for this transfer only while no receipt names it:
+            // a re-import (receipt present, hash differs) converges without
+            // re-stashing, so the previously imported run never overwrites
+            // the real dormant draft.
+            let isFirstImport = !receiptMatches
             let mapping = try Self.importCategories(db, adoption: adoption, guestBound: guestBound)
             try Self.importEntries(db, adoption: adoption, mapping: mapping, guestBound: guestBound)
             try Self.importTasks(db, adoption: adoption, mapping: mapping, guestBound: guestBound)
-            try Self.importDraft(db, adoption: adoption, mapping: mapping)
+            try Self.importDraft(db, adoption: adoption, mapping: mapping, isFirstImport: isFirstImport)
             try Self.writeAdoptionSeal(db, adoption: adoption, snapshotHash: snapshotHash, mapping: mapping)
         }
     }
@@ -418,10 +423,11 @@ extension LocalStore {
     }
 
     /// Inserts imported categories, returning the effective mapping
-    /// (guest id → row id). Pre-resolved ids win; same-id rows are kept;
-    /// name collisions resolve to a deterministic distinct name under the
-    /// catalog's uniqueness rules — a custom category is never silently
-    /// merged onto a relay winner.
+    /// (guest id → row id). Pre-resolved ids win; same-id rows converge
+    /// in place on re-import (never skipped); name collisions resolve to
+    /// a deterministic distinct name under the catalog's uniqueness
+    /// rules — a custom category is never silently merged onto a relay
+    /// winner.
     private static func importCategories(
         _ db: Database,
         adoption: GuestAdoptionImport,
@@ -437,40 +443,106 @@ extension LocalStore {
         var taken = Set(byLower.keys)
         for guest in adoption.snapshot.categories {
             if mapping[guest.id] != nil { continue }
-            if byID[guest.id] != nil {
-                mapping[guest.id] = guest.id
+            if let existing = byID[guest.id] {
+                // Re-import convergence: a post-crash edit to an
+                // already-imported row must converge instead of being
+                // skipped (the receipt hash covers name/icon/updated_at,
+                // so any edit re-presents the row). The row's own current
+                // name is excluded from the taken set so an unchanged
+                // name never reads as a collision.
+                mapping[guest.id] = existing.id
+                var takenWithoutSelf = taken
+                takenWithoutSelf.remove(existing.name.lowercased())
+                let converged = try Self.convergedImportRow(
+                    db, guest: guest, existing: existing,
+                    taken: takenWithoutSelf, guestBound: guestBound
+                )
+                taken.insert(converged.name.lowercased())
+                byID[existing.id] = converged
+                byLower[converged.name.lowercased()] = converged
                 continue
             }
-            var row = guest
-            let lowered = guest.name.lowercased()
-            if byLower[lowered] != nil {
-                row.name = distinctAdoptionName(base: guest.name, takenLowercased: taken)
-            }
+            let row = try Self.insertedImportRow(
+                db, guest: guest, taken: taken, guestBound: guestBound
+            )
             taken.insert(row.name.lowercased())
-            try db.execute(
-                sql: """
-                    INSERT INTO categories (id, name, icon, created_at, updated_at)
-                    VALUES (?, ?, ?, ?, ?)
-                    ON CONFLICT(id) DO UPDATE SET
-                        name = excluded.name,
-                        icon = excluded.icon,
-                        updated_at = excluded.updated_at
-                    """,
-                arguments: [row.id, row.name, row.icon, row.createdAt, row.updatedAt]
-            )
-            try Self.enqueueAdoptionOutbox(
-                db: db,
-                guestBound: guestBound,
-                resource: "category",
-                recordID: row.id,
-                op: "create",
-                payload: row
-            )
             byID[row.id] = row
             byLower[row.name.lowercased()] = row
             mapping[guest.id] = row.id
         }
         return mapping
+    }
+
+    /// Inserts one new imported category with its relay `create` outbox row,
+    /// resolving name collisions to a deterministic distinct name. Extracted
+    /// so `importCategories` stays within the function-body limit.
+    private static func insertedImportRow(
+        _ db: Database,
+        guest: Category,
+        taken: Set<String>,
+        guestBound: Bool
+    ) throws -> Category {
+        var row = guest
+        if taken.contains(guest.name.lowercased()) {
+            row.name = distinctAdoptionName(base: guest.name, takenLowercased: taken)
+        }
+        try db.execute(
+            sql: """
+                INSERT INTO categories (id, name, icon, created_at, updated_at)
+                VALUES (?, ?, ?, ?, ?)
+                ON CONFLICT(id) DO UPDATE SET
+                    name = excluded.name,
+                    icon = excluded.icon,
+                    updated_at = excluded.updated_at
+                """,
+            arguments: [row.id, row.name, row.icon, row.createdAt, row.updatedAt]
+        )
+        try Self.enqueueAdoptionOutbox(
+            db: db,
+            guestBound: guestBound,
+            resource: "category",
+            recordID: row.id,
+            op: "create",
+            payload: row
+        )
+        return row
+    }
+
+    /// Converges one already-imported category on re-import: upserts the
+    /// guest's post-crash name/icon/updated_at onto the existing row and
+    /// stages a relay `update` (the first import already staged the
+    /// `create`, so the operations stay ordered). The row keeps its
+    /// previously resolved name when the guest's edited name collides with
+    /// another destination row — it is never re-renamed or merged.
+    /// `taken` must exclude the row's own current name (the caller does
+    /// that), so an unchanged name never reads as a collision.
+    private static func convergedImportRow(
+        _ db: Database,
+        guest: Category,
+        existing: Category,
+        taken: Set<String>,
+        guestBound: Bool
+    ) throws -> Category {
+        var converged = guest
+        if taken.contains(guest.name.lowercased()) {
+            converged.name = existing.name
+        }
+        try db.execute(
+            sql: """
+                UPDATE categories SET name = ?, icon = ?, updated_at = ?
+                WHERE id = ?
+                """,
+            arguments: [converged.name, converged.icon, converged.updatedAt, existing.id]
+        )
+        try Self.enqueueAdoptionOutbox(
+            db: db,
+            guestBound: guestBound,
+            resource: "category",
+            recordID: existing.id,
+            op: "update",
+            payload: converged
+        )
+        return converged
     }
 
     /// Inserts imported entries with mapped category joins plus one
@@ -602,16 +674,32 @@ extension LocalStore {
     /// link (task ids are preserved, so the link survives). A conflicting
     /// destination draft is stashed as the dormant draft — retained
     /// privately for explicit account-only resume after the continued run
-    /// ends, never auto-started or exposed to the guest.
+    /// ends, never auto-started or exposed to the guest. The stash runs on
+    /// the first import only: a re-import's active row is the previously
+    /// imported guest run, and re-stashing would overwrite the real dormant
+    /// run. When a re-imported snapshot carries no draft, the imported
+    /// active run is cleared instead of lingering as a phantom timer.
     private static func importDraft(
         _ db: Database,
         adoption: GuestAdoptionImport,
-        mapping: [String: String]
+        mapping: [String: String],
+        isFirstImport: Bool
     ) throws {
-        guard var draft = adoption.snapshot.draft, draft.startedAt != nil else { return }
-        draft.categoryIDs = deduplicate(draft.categoryIDs.compactMap { mapping[$0] })
-        try Self.stashDestinationDraft(db)
-        try Self.writeTimerDraftRow(db, draft: draft)
+        guard let draft = adoption.snapshot.draft, draft.startedAt != nil else {
+            if !isFirstImport { try Self.clearTimerDraftRow(db) }
+            return
+        }
+        var mapped = draft
+        mapped.categoryIDs = deduplicate(draft.categoryIDs.compactMap { mapping[$0] })
+        if isFirstImport { try Self.stashDestinationDraft(db) }
+        try Self.writeTimerDraftRow(db, draft: mapped)
+    }
+
+    /// Deletes the singleton timer row (re-import convergence only): the
+    /// guest stopped the run after the first import committed, so the
+    /// imported active run must not linger as a phantom timer.
+    private static func clearTimerDraftRow(_ db: Database) throws {
+        try db.execute(sql: "DELETE FROM timer_state WHERE id = 'singleton'")
     }
 
     /// Stashes the destination's active draft as the dormant draft before

@@ -803,6 +803,21 @@ final class TrackViewModel: ObservableObject {
         }
     }
 
+    /// Whether the review's dataset still owns this store: the same
+    /// ownership the retain path uses, so a review retained across the
+    /// adoption rebind (guest identity converging onto the account file)
+    /// is not silently discarded on confirm. Suspension keeps the review
+    /// (the write re-validates); any other failure falls back to the
+    /// direct binding comparison.
+    private func ownsReviewDataset(_ identity: String?) async -> Bool {
+        do {
+            return try await service.store.ownsDataset(identity)
+        } catch {
+            if DatabaseSuspension.isSuspensionError(error) { return true }
+            return await service.store.boundUserID == identity
+        }
+    }
+
     /// Retains the unconfirmed running-notes text against the exact completed
     /// entry when the editor held changes at stop time. Clean sessions (no
     /// editor, unchanged or already-confirmed text) resolve with no decision.
@@ -917,7 +932,7 @@ final class TrackViewModel: ObservableObject {
         // stand down — at most one successful notes resolution.
         review.phase = .savingReview
         pendingReview = review
-        guard await service.store.boundUserID == review.accountUserID else {
+        guard await ownsReviewDataset(review.accountUserID) else {
             // Account teardown: invalidate — never write another account,
             // store generation, or replacement run.
             pendingReview = nil
