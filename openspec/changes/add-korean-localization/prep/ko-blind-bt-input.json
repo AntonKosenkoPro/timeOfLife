@@ -1,0 +1,1582 @@
+[
+  {
+    "id": "K001",
+    "candidate": "지금 정리하기",
+    "context": "Account settings"
+  },
+  {
+    "id": "K002",
+    "candidate": "계정은 삭제되었으나 일부 로컬 데이터가 남아 있습니다. 지금 정리를 다시 시도하세요.",
+    "context": "Account settings"
+  },
+  {
+    "id": "K003",
+    "candidate": "계정 정리 마무리하기",
+    "context": "Account settings"
+  },
+  {
+    "id": "K004",
+    "candidate": "계정 및 로컬 데이터 삭제",
+    "context": "Account settings"
+  },
+  {
+    "id": "K005",
+    "candidate": "계정을 삭제하지 못했습니다. 다시 시도하세요.",
+    "context": "Account settings"
+  },
+  {
+    "id": "K006",
+    "candidate": "계정을 삭제하지 못했습니다",
+    "context": "Account settings"
+  },
+  {
+    "id": "K007",
+    "candidate": "로컬 데이터 삭제",
+    "context": "Account settings"
+  },
+  {
+    "id": "K008",
+    "candidate": "Lifio 계정과 동기화된 모든 기록, 카테고리, 메모를 영구적으로 삭제하고, 이 기기의 해당 계정 데이터를 제거합니다. 다른 기기에서는 로그아웃됩니다.",
+    "context": "Account settings"
+  },
+  {
+    "id": "K009",
+    "candidate": "오프라인 상태입니다. 연결 후 다시 시도하세요.",
+    "context": "Account settings"
+  },
+  {
+    "id": "K010",
+    "candidate": "오프라인 상태입니다",
+    "context": "Account settings"
+  },
+  {
+    "id": "K011",
+    "candidate": "계정과 로컬 데이터를 삭제할까요?",
+    "context": "Account settings"
+  },
+  {
+    "id": "K012",
+    "candidate": "계정을 삭제하고 있습니다…",
+    "context": "Account settings"
+  },
+  {
+    "id": "K013",
+    "candidate": "로그아웃해도 이 기기의 데이터는 유지되며, 다시 로그인하면 복원됩니다.",
+    "context": "Account settings"
+  },
+  {
+    "id": "K014",
+    "candidate": "계정",
+    "context": "Account settings"
+  },
+  {
+    "id": "K015",
+    "candidate": "계정이 삭제되었습니다. Apple 인증 해제는 진행 중이며 자동으로 완료됩니다.",
+    "context": "Account settings"
+  },
+  {
+    "id": "K016",
+    "candidate": "Lifio 계정과 동기화된 데이터를 영구적으로 삭제하고, 이 기기의 해당 계정 데이터도 삭제합니다. 다른 기기에서는 로그아웃됩니다.",
+    "context": "Account settings"
+  },
+  {
+    "id": "K017",
+    "candidate": "영구 삭제",
+    "context": "Account settings"
+  },
+  {
+    "id": "K018",
+    "candidate": "이 기기에서 로그아웃됩니다. 데이터는 이 기기와 서버에 남아 있습니다.",
+    "context": "Account settings"
+  },
+  {
+    "id": "K019",
+    "candidate": "로그아웃할까요?",
+    "context": "Account settings"
+  },
+  {
+    "id": "K020",
+    "candidate": "계정이 그대로 있습니다. 삭제된 데이터가 없습니다.",
+    "context": "Account settings"
+  },
+  {
+    "id": "K021",
+    "candidate": "계정이 그대로 있습니다",
+    "context": "Account settings"
+  },
+  {
+    "id": "K022",
+    "candidate": "이 계정의 데이터만 이 기기에서 삭제하고 로그아웃합니다. 동기화된 데이터는 서버에 남아 있습니다.",
+    "context": "Account settings"
+  },
+  {
+    "id": "K023",
+    "candidate": "이 기기",
+    "context": "Account settings"
+  },
+  {
+    "id": "K024",
+    "candidate": "계정",
+    "context": "Account settings"
+  },
+  {
+    "id": "K025",
+    "candidate": "%@ 저장됨",
+    "context": "Live Activity end card"
+  },
+  {
+    "id": "K026",
+    "candidate": "Lifio",
+    "context": "App name"
+  },
+  {
+    "id": "K027",
+    "candidate": "Apple로 로그인하지 못했습니다. 다시 시도하세요.",
+    "context": "Sign in with Apple"
+  },
+  {
+    "id": "K028",
+    "candidate": "Apple로 로그인",
+    "context": "Sign in with Apple"
+  },
+  {
+    "id": "K029",
+    "candidate": "기록을 시작하려면 로그인하세요",
+    "context": "Launch gate"
+  },
+  {
+    "id": "K030",
+    "candidate": "비행기",
+    "context": "Icon accessibility name"
+  },
+  {
+    "id": "K031",
+    "candidate": "침대",
+    "context": "Icon accessibility name"
+  },
+  {
+    "id": "K032",
+    "candidate": "자전거",
+    "context": "Icon accessibility name"
+  },
+  {
+    "id": "K033",
+    "candidate": "새",
+    "context": "Icon accessibility name"
+  },
+  {
+    "id": "K034",
+    "candidate": "책",
+    "context": "Icon accessibility name"
+  },
+  {
+    "id": "K035",
+    "candidate": "도서",
+    "context": "Icon accessibility name"
+  },
+  {
+    "id": "K036",
+    "candidate": "뇌",
+    "context": "Icon accessibility name"
+  },
+  {
+    "id": "K037",
+    "candidate": "서류 가방",
+    "context": "Icon accessibility name"
+  },
+  {
+    "id": "K038",
+    "candidate": "카메라",
+    "context": "Icon accessibility name"
+  },
+  {
+    "id": "K039",
+    "candidate": "자동차",
+    "context": "Icon accessibility name"
+  },
+  {
+    "id": "K040",
+    "candidate": "당근",
+    "context": "Icon accessibility name"
+  },
+  {
+    "id": "K041",
+    "candidate": "장바구니",
+    "context": "Icon accessibility name"
+  },
+  {
+    "id": "K042",
+    "candidate": "고양이",
+    "context": "Icon accessibility name"
+  },
+  {
+    "id": "K043",
+    "candidate": "시계",
+    "context": "Icon accessibility name"
+  },
+  {
+    "id": "K044",
+    "candidate": "컵과 받침",
+    "context": "Icon accessibility name"
+  },
+  {
+    "id": "K045",
+    "candidate": "데스크톱 컴퓨터",
+    "context": "Icon accessibility name"
+  },
+  {
+    "id": "K046",
+    "candidate": "식기세척기",
+    "context": "Icon accessibility name"
+  },
+  {
+    "id": "K047",
+    "candidate": "개",
+    "context": "Icon accessibility name"
+  },
+  {
+    "id": "K048",
+    "candidate": "건조기",
+    "context": "Icon accessibility name"
+  },
+  {
+    "id": "K049",
+    "candidate": "덤벨",
+    "context": "Icon accessibility name"
+  },
+  {
+    "id": "K050",
+    "candidate": "가족",
+    "context": "Icon accessibility name"
+  },
+  {
+    "id": "K051",
+    "candidate": "농구",
+    "context": "Icon accessibility name"
+  },
+  {
+    "id": "K052",
+    "candidate": "코어 운동",
+    "context": "Icon accessibility name"
+  },
+  {
+    "id": "K053",
+    "candidate": "자전거 타기",
+    "context": "Icon accessibility name"
+  },
+  {
+    "id": "K054",
+    "candidate": "체조",
+    "context": "Icon accessibility name"
+  },
+  {
+    "id": "K055",
+    "candidate": "마음과 몸",
+    "context": "Icon accessibility name"
+  },
+  {
+    "id": "K056",
+    "candidate": "달리기",
+    "context": "Icon accessibility name"
+  },
+  {
+    "id": "K057",
+    "candidate": "축구",
+    "context": "Icon accessibility name"
+  },
+  {
+    "id": "K058",
+    "candidate": "근력 운동",
+    "context": "Icon accessibility name"
+  },
+  {
+    "id": "K059",
+    "candidate": "수영",
+    "context": "Icon accessibility name"
+  },
+  {
+    "id": "K060",
+    "candidate": "테니스",
+    "context": "Icon accessibility name"
+  },
+  {
+    "id": "K061",
+    "candidate": "걷기",
+    "context": "Icon accessibility name"
+  },
+  {
+    "id": "K062",
+    "candidate": "요가",
+    "context": "Icon accessibility name"
+  },
+  {
+    "id": "K063",
+    "candidate": "영화",
+    "context": "Icon accessibility name"
+  },
+  {
+    "id": "K064",
+    "candidate": "물고기",
+    "context": "Icon accessibility name"
+  },
+  {
+    "id": "K065",
+    "candidate": "포크와 나이프",
+    "context": "Icon accessibility name"
+  },
+  {
+    "id": "K066",
+    "candidate": "게임 컨트롤러",
+    "context": "Icon accessibility name"
+  },
+  {
+    "id": "K067",
+    "candidate": "학사모",
+    "context": "Icon accessibility name"
+  },
+  {
+    "id": "K068",
+    "candidate": "기타",
+    "context": "Icon accessibility name"
+  },
+  {
+    "id": "K069",
+    "candidate": "망치",
+    "context": "Icon accessibility name"
+  },
+  {
+    "id": "K070",
+    "candidate": "하트",
+    "context": "Icon accessibility name"
+  },
+  {
+    "id": "K071",
+    "candidate": "집",
+    "context": "Icon accessibility name"
+  },
+  {
+    "id": "K072",
+    "candidate": "키보드",
+    "context": "Icon accessibility name"
+  },
+  {
+    "id": "K073",
+    "candidate": "탁상등",
+    "context": "Icon accessibility name"
+  },
+  {
+    "id": "K074",
+    "candidate": "노트북",
+    "context": "Icon accessibility name"
+  },
+  {
+    "id": "K075",
+    "candidate": "나뭇잎",
+    "context": "Icon accessibility name"
+  },
+  {
+    "id": "K076",
+    "candidate": "달과 별",
+    "context": "Icon accessibility name"
+  },
+  {
+    "id": "K077",
+    "candidate": "잠자는 달",
+    "context": "Icon accessibility name"
+  },
+  {
+    "id": "K078",
+    "candidate": "음표",
+    "context": "Icon accessibility name"
+  },
+  {
+    "id": "K079",
+    "candidate": "음표",
+    "context": "Icon accessibility name"
+  },
+  {
+    "id": "K080",
+    "candidate": "붓",
+    "context": "Icon accessibility name"
+  },
+  {
+    "id": "K081",
+    "candidate": "발자국",
+    "context": "Icon accessibility name"
+  },
+  {
+    "id": "K082",
+    "candidate": "연필과 자",
+    "context": "Icon accessibility name"
+  },
+  {
+    "id": "K083",
+    "candidate": "사람들",
+    "context": "Icon accessibility name"
+  },
+  {
+    "id": "K084",
+    "candidate": "전화",
+    "context": "Icon accessibility name"
+  },
+  {
+    "id": "K085",
+    "candidate": "알약",
+    "context": "Icon accessibility name"
+  },
+  {
+    "id": "K086",
+    "candidate": "냉장고",
+    "context": "Icon accessibility name"
+  },
+  {
+    "id": "K087",
+    "candidate": "샤워",
+    "context": "Icon accessibility name"
+  },
+  {
+    "id": "K088",
+    "candidate": "소파",
+    "context": "Icon accessibility name"
+  },
+  {
+    "id": "K089",
+    "candidate": "반짝임",
+    "context": "Icon accessibility name"
+  },
+  {
+    "id": "K090",
+    "candidate": "청진기",
+    "context": "Icon accessibility name"
+  },
+  {
+    "id": "K091",
+    "candidate": "유모차",
+    "context": "Icon accessibility name"
+  },
+  {
+    "id": "K092",
+    "candidate": "태그",
+    "context": "Icon accessibility name"
+  },
+  {
+    "id": "K093",
+    "candidate": "테디베어",
+    "context": "Icon accessibility name"
+  },
+  {
+    "id": "K094",
+    "candidate": "텔레비전",
+    "context": "Icon accessibility name"
+  },
+  {
+    "id": "K095",
+    "candidate": "세탁기",
+    "context": "Icon accessibility name"
+  },
+  {
+    "id": "K096",
+    "candidate": "카테고리 이름을 입력하세요.",
+    "context": "Starter category name"
+  },
+  {
+    "id": "K097",
+    "candidate": "이름은 60자 이하여야 합니다.",
+    "context": "Starter category name"
+  },
+  {
+    "id": "K098",
+    "candidate": "학습",
+    "context": "Starter category name"
+  },
+  {
+    "id": "K099",
+    "candidate": "여가",
+    "context": "Starter category name"
+  },
+  {
+    "id": "K100",
+    "candidate": "음식",
+    "context": "Starter category name"
+  },
+  {
+    "id": "K101",
+    "candidate": "취미",
+    "context": "Starter category name"
+  },
+  {
+    "id": "K102",
+    "candidate": "휴식",
+    "context": "Starter category name"
+  },
+  {
+    "id": "K103",
+    "candidate": "수면",
+    "context": "Starter category name"
+  },
+  {
+    "id": "K104",
+    "candidate": "운동",
+    "context": "Starter category name"
+  },
+  {
+    "id": "K105",
+    "candidate": "업무",
+    "context": "Starter category name"
+  },
+  {
+    "id": "K106",
+    "candidate": "취소",
+    "context": "Category editor"
+  },
+  {
+    "id": "K107",
+    "candidate": "카테고리 저장",
+    "context": "Category editor"
+  },
+  {
+    "id": "K108",
+    "candidate": "새 카테고리",
+    "context": "Category editor"
+  },
+  {
+    "id": "K109",
+    "candidate": "카테고리 삭제",
+    "context": "Category editor"
+  },
+  {
+    "id": "K110",
+    "candidate": "닫기",
+    "context": "Category editor"
+  },
+  {
+    "id": "K111",
+    "candidate": "카테고리 편집",
+    "context": "Category editor"
+  },
+  {
+    "id": "K112",
+    "candidate": "아이콘",
+    "context": "Category editor"
+  },
+  {
+    "id": "K113",
+    "candidate": "이 아이콘은 이 iOS 버전에서 사용할 수 없어 태그로 표시됩니다.",
+    "context": "Category editor"
+  },
+  {
+    "id": "K114",
+    "candidate": "이름",
+    "context": "Category editor"
+  },
+  {
+    "id": "K115",
+    "candidate": "예: 운동",
+    "context": "Category editor"
+  },
+  {
+    "id": "K116",
+    "candidate": "저장",
+    "context": "Category editor"
+  },
+  {
+    "id": "K117",
+    "candidate": " 및 ",
+    "context": "Shared word"
+  },
+  {
+    "id": "K118",
+    "candidate": "확인",
+    "context": "Shared word"
+  },
+  {
+    "id": "K119",
+    "candidate": "삭제",
+    "context": "Delete category confirm"
+  },
+  {
+    "id": "K120",
+    "candidate": "%@이(가) 모든 기록에서 해제됩니다. 기록은 유지됩니다. 흔들어서 실행 취소할 수 있습니다.",
+    "context": "Delete category confirm"
+  },
+  {
+    "id": "K121",
+    "candidate": "카테고리를 삭제할까요?",
+    "context": "Delete category confirm"
+  },
+  {
+    "id": "K122",
+    "candidate": "이메일",
+    "context": "Email entry screen"
+  },
+  {
+    "id": "K123",
+    "candidate": "계속하기",
+    "context": "Email entry screen"
+  },
+  {
+    "id": "K124",
+    "candidate": "이메일을 입력하시면 일회용 코드를 보내드립니다.",
+    "context": "Email entry screen"
+  },
+  {
+    "id": "K125",
+    "candidate": "이메일로 계속하기",
+    "context": "Email entry screen"
+  },
+  {
+    "id": "K126",
+    "candidate": "카테고리",
+    "context": "Entry editor"
+  },
+  {
+    "id": "K127",
+    "candidate": "기록 추가",
+    "context": "Entry editor"
+  },
+  {
+    "id": "K128",
+    "candidate": "기록 저장",
+    "context": "Entry editor"
+  },
+  {
+    "id": "K129",
+    "candidate": "삭제",
+    "context": "Entry editor"
+  },
+  {
+    "id": "K130",
+    "candidate": "이 기록이 삭제됩니다. 흔들어서 실행 취소할 수 있습니다.",
+    "context": "Entry editor"
+  },
+  {
+    "id": "K131",
+    "candidate": "이 기록을 삭제할까요?",
+    "context": "Entry editor"
+  },
+  {
+    "id": "K132",
+    "candidate": "닫기",
+    "context": "Entry editor"
+  },
+  {
+    "id": "K133",
+    "candidate": "기간: %@",
+    "context": "Entry editor"
+  },
+  {
+    "id": "K134",
+    "candidate": "기록 편집",
+    "context": "Entry editor"
+  },
+  {
+    "id": "K135",
+    "candidate": "종료 시간은 시작 시간보다 이후여야 합니다",
+    "context": "Entry editor"
+  },
+  {
+    "id": "K136",
+    "candidate": "이름",
+    "context": "Entry editor"
+  },
+  {
+    "id": "K137",
+    "candidate": "예: 헬스",
+    "context": "Entry editor"
+  },
+  {
+    "id": "K138",
+    "candidate": "메모",
+    "context": "Entry editor"
+  },
+  {
+    "id": "K139",
+    "candidate": "선택 메모",
+    "context": "Entry editor"
+  },
+  {
+    "id": "K140",
+    "candidate": "이 기록이 다른 곳에서 변경되었습니다. 닫았다가 다시 연 뒤 시도하세요.",
+    "context": "Entry editor"
+  },
+  {
+    "id": "K141",
+    "candidate": "Apple로 로그인을 일시적으로 사용할 수 없습니다. 나중에 다시 시도하세요.",
+    "context": "Error message"
+  },
+  {
+    "id": "K142",
+    "candidate": "같은 이름의 카테고리가 이미 있습니다.",
+    "context": "Error message"
+  },
+  {
+    "id": "K143",
+    "candidate": "다른 기기에서 편집되었습니다. 최신 버전을 표시합니다.",
+    "context": "Error message"
+  },
+  {
+    "id": "K144",
+    "candidate": "서버 오류가 발생했습니다. 다시 시도하세요.",
+    "context": "Error message"
+  },
+  {
+    "id": "K145",
+    "candidate": "Apple로 로그인하지 못했습니다. 다시 시도하세요.",
+    "context": "Error message"
+  },
+  {
+    "id": "K146",
+    "candidate": "입력 내용을 확인하세요.",
+    "context": "Error message"
+  },
+  {
+    "id": "K147",
+    "candidate": "코드가 올바르지 않습니다. 다시 시도하세요.",
+    "context": "Error message"
+  },
+  {
+    "id": "K148",
+    "candidate": "세션이 만료되었습니다. 다시 로그인하세요.",
+    "context": "Error message"
+  },
+  {
+    "id": "K149",
+    "candidate": "기기 정보가 없습니다. 앱을 업데이트한 뒤 다시 시도하세요.",
+    "context": "Error message"
+  },
+  {
+    "id": "K150",
+    "candidate": "로컬에 저장하지 못했습니다. 다시 시도하세요.",
+    "context": "Error message"
+  },
+  {
+    "id": "K151",
+    "candidate": "오프라인 상태입니다.",
+    "context": "Error message"
+  },
+  {
+    "id": "K152",
+    "candidate": "시도 횟수가 너무 많습니다. 새 코드를 요청하세요.",
+    "context": "Error message"
+  },
+  {
+    "id": "K153",
+    "candidate": "이 코드는 만료되었습니다. 새 코드를 요청하세요.",
+    "context": "Error message"
+  },
+  {
+    "id": "K154",
+    "candidate": "시도 횟수가 너무 많습니다. 나중에 다시 시도하세요.",
+    "context": "Error message"
+  },
+  {
+    "id": "K155",
+    "candidate": "세션이 이미 업데이트되었습니다. 다시 시도하세요.",
+    "context": "Error message"
+  },
+  {
+    "id": "K156",
+    "candidate": "로그인 충돌이 발생했습니다. 다시 시도하세요.",
+    "context": "Error message"
+  },
+  {
+    "id": "K157",
+    "candidate": "세션이 만료되었습니다. 다시 로그인하세요.",
+    "context": "Error message"
+  },
+  {
+    "id": "K158",
+    "candidate": "보안상의 이유로 세션이 무효화되었습니다. 다시 로그인하세요.",
+    "context": "Error message"
+  },
+  {
+    "id": "K159",
+    "candidate": "세션이 만료되었습니다. 다시 로그인하세요.",
+    "context": "Error message"
+  },
+  {
+    "id": "K160",
+    "candidate": "문제가 발생했습니다. 다시 시도하세요.",
+    "context": "Error message"
+  },
+  {
+    "id": "K161",
+    "candidate": "로컬 데이터 삭제",
+    "context": "Guest data settings"
+  },
+  {
+    "id": "K162",
+    "candidate": "이 기기의 모든 시간 기록, 할 일, 카테고리, 임시 저장 내용 및 동기화 대기 중인 로컬 데이터를 영구적으로 삭제합니다. 계정이 연결되어 있지 않으므로 동기화하거나 복구할 수 없습니다.",
+    "context": "Guest data settings"
+  },
+  {
+    "id": "K163",
+    "candidate": "로컬 데이터를 삭제할까요?",
+    "context": "Guest data settings"
+  },
+  {
+    "id": "K164",
+    "candidate": "오늘",
+    "context": "History screen"
+  },
+  {
+    "id": "K165",
+    "candidate": "어제",
+    "context": "History screen"
+  },
+  {
+    "id": "K166",
+    "candidate": "완료된 세션이 여기에 타임라인으로 표시됩니다.",
+    "context": "History screen"
+  },
+  {
+    "id": "K167",
+    "candidate": "아직 내용이 없습니다",
+    "context": "History screen"
+  },
+  {
+    "id": "K168",
+    "candidate": "메모 있음",
+    "context": "History screen"
+  },
+  {
+    "id": "K169",
+    "candidate": "진행 중",
+    "context": "History screen"
+  },
+  {
+    "id": "K170",
+    "candidate": "시간 기록",
+    "context": "History screen"
+  },
+  {
+    "id": "K171",
+    "candidate": "일치",
+    "context": "History screen"
+  },
+  {
+    "id": "K172",
+    "candidate": "오프라인 상태입니다. 연결 후 다시 시도하세요.",
+    "context": "History screen"
+  },
+  {
+    "id": "K173",
+    "candidate": "검색 지우기",
+    "context": "History screen"
+  },
+  {
+    "id": "K174",
+    "candidate": "“%@” 뒤의 날짜를 확인하세요. YYYY-MM-DD, YYYY-MM-DDTHH:MM:SSZ 또는 HH:MM 형식을 사용하세요.",
+    "context": "History screen"
+  },
+  {
+    "id": "K175",
+    "candidate": "“%@” 안의 기간을 확인하세요. d/h/m/s 단위를 사용하세요(예: 1h, 90m, 2d5h, 큰 단위부터).",
+    "context": "History screen"
+  },
+  {
+    "id": "K176",
+    "candidate": "“%@” 뒤에 값이 없습니다.",
+    "context": "History screen"
+  },
+  {
+    "id": "K177",
+    "candidate": "has:“%@”를 확인하세요. has:notes 또는 has:category를 사용하세요(-has:로 부정).",
+    "context": "History screen"
+  },
+  {
+    "id": "K178",
+    "candidate": "“%@”를 확인하세요. 그룹 사이에는 AND/OR를 사용하세요. 괄호와 부정 한정자(-has:notes, -has:category 제외)는 지원되지 않습니다.",
+    "context": "History screen"
+  },
+  {
+    "id": "K179",
+    "candidate": "따옴표가 닫히지 않았습니다. 모든 \\\"를 닫고 구문 안에서는 \\\\\\\" 또는 \\\\\\\\를 사용하세요.",
+    "context": "History screen"
+  },
+  {
+    "id": "K180",
+    "candidate": "범위 “%@”를 확인하세요. A..B, A..*, *..B 형식을 사용하고 이른 경계를 먼저 쓰세요.",
+    "context": "History screen"
+  },
+  {
+    "id": "K181",
+    "candidate": "알 수 없는 필드 “%@”입니다. name, categories, notes를 사용하세요.",
+    "context": "History screen"
+  },
+  {
+    "id": "K182",
+    "candidate": "“%@” 안의 시간을 확인하세요. HH:MM 또는 HH:MM:SS(00:00–23:59) 형식을 사용하세요.",
+    "context": "History screen"
+  },
+  {
+    "id": "K183",
+    "candidate": "알 수 없는 한정자 “%@”입니다. in:, started:, ended:, duration:, has:를 사용하세요.",
+    "context": "History screen"
+  },
+  {
+    "id": "K184",
+    "candidate": "예: morning gym in:name,notes started:2026-10-01..2026-10-31 OR swim has:notes",
+    "context": "History screen"
+  },
+  {
+    "id": "K185",
+    "candidate": "일치하는 기록이 없습니다",
+    "context": "History screen"
+  },
+  {
+    "id": "K186",
+    "candidate": "다른 단어나 날짜로 시도해 보세요.",
+    "context": "History screen"
+  },
+  {
+    "id": "K187",
+    "candidate": "메모:",
+    "context": "History screen"
+  },
+  {
+    "id": "K188",
+    "candidate": "이름과 카테고리로 기록 검색",
+    "context": "History screen"
+  },
+  {
+    "id": "K189",
+    "candidate": "동기화 실패",
+    "context": "History screen"
+  },
+  {
+    "id": "K190",
+    "candidate": "기록됨",
+    "context": "History screen"
+  },
+  {
+    "id": "K191",
+    "candidate": "오늘은 아직 기록이 없습니다.",
+    "context": "Insights screen"
+  },
+  {
+    "id": "K192",
+    "candidate": "이번 주에는 아직 기록이 없습니다.",
+    "context": "Insights screen"
+  },
+  {
+    "id": "K193",
+    "candidate": "시간을 조금 기록하면 패턴이 나타납니다.",
+    "context": "Insights screen"
+  },
+  {
+    "id": "K194",
+    "candidate": "아직 내용이 없습니다",
+    "context": "Insights screen"
+  },
+  {
+    "id": "K195",
+    "candidate": "여러 카테고리가 있는 기록은 각 카테고리에 전체가 집계됩니다.",
+    "context": "Insights screen"
+  },
+  {
+    "id": "K196",
+    "candidate": "활동별",
+    "context": "Insights screen"
+  },
+  {
+    "id": "K197",
+    "candidate": "카테고리별",
+    "context": "Insights screen"
+  },
+  {
+    "id": "K198",
+    "candidate": "카테고리 없음",
+    "context": "Insights screen"
+  },
+  {
+    "id": "K199",
+    "candidate": "전체 기간",
+    "context": "Insights screen"
+  },
+  {
+    "id": "K200",
+    "candidate": "오늘",
+    "context": "Insights screen"
+  },
+  {
+    "id": "K201",
+    "candidate": "이번 주",
+    "context": "Insights screen"
+  },
+  {
+    "id": "K202",
+    "candidate": "취소",
+    "context": "Log Time sheet"
+  },
+  {
+    "id": "K203",
+    "candidate": "종료",
+    "context": "Log Time sheet"
+  },
+  {
+    "id": "K204",
+    "candidate": "시작",
+    "context": "Log Time sheet"
+  },
+  {
+    "id": "K205",
+    "candidate": "시간 기록",
+    "context": "Log Time sheet"
+  },
+  {
+    "id": "K206",
+    "candidate": "카테고리 추가",
+    "context": "Manage categories"
+  },
+  {
+    "id": "K207",
+    "candidate": "두 번 탭하여 편집하세요.",
+    "context": "Manage categories"
+  },
+  {
+    "id": "K208",
+    "candidate": "기록에 태그할 카테고리를 추가하세요.",
+    "context": "Manage categories"
+  },
+  {
+    "id": "K209",
+    "candidate": "아직 카테고리가 없습니다",
+    "context": "Manage categories"
+  },
+  {
+    "id": "K210",
+    "candidate": "카테고리를 불러오고 있습니다…",
+    "context": "Manage categories"
+  },
+  {
+    "id": "K211",
+    "candidate": "카테고리",
+    "context": "Manage categories"
+  },
+  {
+    "id": "K212",
+    "candidate": "카테고리",
+    "context": "Manage categories"
+  },
+  {
+    "id": "K213",
+    "candidate": "이름 지우기",
+    "context": "Name picker"
+  },
+  {
+    "id": "K214",
+    "candidate": "일치하는 항목이 없습니다 — 완료하면 “%@”을(를) 새 이름으로 사용합니다.",
+    "context": "Name picker"
+  },
+  {
+    "id": "K215",
+    "candidate": "이름 선택",
+    "context": "Name picker"
+  },
+  {
+    "id": "K216",
+    "candidate": "%d/2000",
+    "context": "Notes editor"
+  },
+  {
+    "id": "K217",
+    "candidate": "오늘의 기록을 적어보세요...",
+    "context": "Notes editor"
+  },
+  {
+    "id": "K218",
+    "candidate": "%@ • %d/2000",
+    "context": "Notes editor"
+  },
+  {
+    "id": "K219",
+    "candidate": "변경 사항 버리기",
+    "context": "Notes editor"
+  },
+  {
+    "id": "K220",
+    "candidate": "저장하지 않은 메모 변경 사항이 있습니다. 저장하기 전에 확인하시겠습니까?",
+    "context": "Notes editor"
+  },
+  {
+    "id": "K221",
+    "candidate": "메모 확인하기",
+    "context": "Notes editor"
+  },
+  {
+    "id": "K222",
+    "candidate": "타이머가 중지되었습니다",
+    "context": "Notes editor"
+  },
+  {
+    "id": "K223",
+    "candidate": "두 번 탭하여 편집하기",
+    "context": "One-time-code screen"
+  },
+  {
+    "id": "K224",
+    "candidate": "일회용 코드, %d자리",
+    "context": "One-time-code screen"
+  },
+  {
+    "id": "K225",
+    "candidate": "코드 다시 보내기",
+    "context": "One-time-code screen"
+  },
+  {
+    "id": "K226",
+    "candidate": "%ds 후에 코드 다시 보내기",
+    "context": "One-time-code screen"
+  },
+  {
+    "id": "K227",
+    "candidate": "%@ 주소로 보낸 6자리 코드를 입력하세요",
+    "context": "One-time-code screen"
+  },
+  {
+    "id": "K228",
+    "candidate": "코드 입력",
+    "context": "One-time-code screen"
+  },
+  {
+    "id": "K229",
+    "candidate": "추가",
+    "context": "Day planner"
+  },
+  {
+    "id": "K230",
+    "candidate": "먼저 타이머를 중지하세요.",
+    "context": "Day planner"
+  },
+  {
+    "id": "K231",
+    "candidate": "할 일 추가하기",
+    "context": "Day planner"
+  },
+  {
+    "id": "K232",
+    "candidate": "새 할 일",
+    "context": "Day planner"
+  },
+  {
+    "id": "K233",
+    "candidate": "실행 중인 할 일은 삭제할 수 없습니다",
+    "context": "Day planner"
+  },
+  {
+    "id": "K234",
+    "candidate": "할 일 편집",
+    "context": "Day planner"
+  },
+  {
+    "id": "K235",
+    "candidate": "아직 할 일이 없습니다. 아래에서 추가하세요.",
+    "context": "Day planner"
+  },
+  {
+    "id": "K236",
+    "candidate": "진행 중",
+    "context": "Day planner"
+  },
+  {
+    "id": "K237",
+    "candidate": "완료로 표시",
+    "context": "Day planner"
+  },
+  {
+    "id": "K238",
+    "candidate": "이름이 너무 깁니다(최대 %lld자).",
+    "context": "Day planner"
+  },
+  {
+    "id": "K239",
+    "candidate": "일치하는 항목이 없습니다",
+    "context": "Day planner"
+  },
+  {
+    "id": "K240",
+    "candidate": "%2$d개 중 %1$d개 완료",
+    "context": "Day planner"
+  },
+  {
+    "id": "K241",
+    "candidate": "다시 열기",
+    "context": "Day planner"
+  },
+  {
+    "id": "K242",
+    "candidate": "순서 변경",
+    "context": "Day planner"
+  },
+  {
+    "id": "K243",
+    "candidate": "저장",
+    "context": "Day planner"
+  },
+  {
+    "id": "K244",
+    "candidate": "오늘 할 일",
+    "context": "Day planner"
+  },
+  {
+    "id": "K245",
+    "candidate": "계정",
+    "context": "Profile screen"
+  },
+  {
+    "id": "K246",
+    "candidate": "카테고리",
+    "context": "Profile screen"
+  },
+  {
+    "id": "K247",
+    "candidate": "동기화 켜기",
+    "context": "Profile screen"
+  },
+  {
+    "id": "K248",
+    "candidate": "취소",
+    "context": "Profile screen"
+  },
+  {
+    "id": "K249",
+    "candidate": "지우기",
+    "context": "Profile screen"
+  },
+  {
+    "id": "K250",
+    "candidate": "로컬 데이터 지우기",
+    "context": "Profile screen"
+  },
+  {
+    "id": "K251",
+    "candidate": "이 기기의 모든 카테고리, 기록 및 동기화 대기 데이터를 영구적으로 삭제하고 로그아웃합니다.",
+    "context": "Profile screen"
+  },
+  {
+    "id": "K252",
+    "candidate": "로컬 데이터를 지울까요?",
+    "context": "Profile screen"
+  },
+  {
+    "id": "K253",
+    "candidate": "동기화를 켜기 전까지 기록은 이 기기에만 저장됩니다.",
+    "context": "Profile screen"
+  },
+  {
+    "id": "K254",
+    "candidate": "%@ 전",
+    "context": "Profile screen"
+  },
+  {
+    "id": "K255",
+    "candidate": "1분 이내",
+    "context": "Profile screen"
+  },
+  {
+    "id": "K256",
+    "candidate": "이 기기",
+    "context": "Profile screen"
+  },
+  {
+    "id": "K257",
+    "candidate": "카테고리와 시간 기록은 이 기기에 저장됩니다. 동기화는 선택 사항입니다.",
+    "context": "Profile screen"
+  },
+  {
+    "id": "K258",
+    "candidate": "로그아웃",
+    "context": "Profile screen"
+  },
+  {
+    "id": "K259",
+    "candidate": "동기화하지 못했습니다. 다시 시도하세요.",
+    "context": "Profile screen"
+  },
+  {
+    "id": "K260",
+    "candidate": "지금 동기화",
+    "context": "Profile screen"
+  },
+  {
+    "id": "K261",
+    "candidate": "동기화 완료",
+    "context": "Profile screen"
+  },
+  {
+    "id": "K262",
+    "candidate": "동기화 중…",
+    "context": "Profile screen"
+  },
+  {
+    "id": "K263",
+    "candidate": "프로필",
+    "context": "Profile screen"
+  },
+  {
+    "id": "K264",
+    "candidate": "Debug",
+    "context": "Profile screen"
+  },
+  {
+    "id": "K265",
+    "candidate": "Internal",
+    "context": "Profile screen"
+  },
+  {
+    "id": "K266",
+    "candidate": "취소",
+    "context": "Sign-out confirmation"
+  },
+  {
+    "id": "K267",
+    "candidate": "취소",
+    "context": "Sync enrollment sheet"
+  },
+  {
+    "id": "K268",
+    "candidate": "동기화 설정이 취소되었습니다.",
+    "context": "Sync enrollment sheet"
+  },
+  {
+    "id": "K269",
+    "candidate": "동기화 설정이 이미 진행 중입니다.",
+    "context": "Sync enrollment sheet"
+  },
+  {
+    "id": "K270",
+    "candidate": "가져올 기기 내 기록이 없습니다.",
+    "context": "Sync enrollment sheet"
+  },
+  {
+    "id": "K271",
+    "candidate": "계정을 준비하지 못했습니다. 연결을 확인하고 다시 시도하세요.",
+    "context": "Sync enrollment sheet"
+  },
+  {
+    "id": "K272",
+    "candidate": "동기화 설정을 사용할 수 없습니다. 다시 시도하세요.",
+    "context": "Sync enrollment sheet"
+  },
+  {
+    "id": "K273",
+    "candidate": "이 기기의 기록, 카테고리, 할 일이 계정에 자동으로 추가됩니다. 기존 계정 데이터는 유지됩니다.",
+    "context": "Sync enrollment sheet"
+  },
+  {
+    "id": "K274",
+    "candidate": "계정을 준비하고 있습니다…",
+    "context": "Sync enrollment sheet"
+  },
+  {
+    "id": "K275",
+    "candidate": "다시 시도",
+    "context": "Sync enrollment sheet"
+  },
+  {
+    "id": "K276",
+    "candidate": "동기화 켜기",
+    "context": "Sync enrollment sheet"
+  },
+  {
+    "id": "K277",
+    "candidate": "내역",
+    "context": "Tab bar"
+  },
+  {
+    "id": "K278",
+    "candidate": "인사이트",
+    "context": "Tab bar"
+  },
+  {
+    "id": "K279",
+    "candidate": "기록",
+    "context": "Tab bar"
+  },
+  {
+    "id": "K280",
+    "candidate": "최근",
+    "context": "Track timer"
+  },
+  {
+    "id": "K281",
+    "candidate": "%@, 타이머 실행 중",
+    "context": "Track timer"
+  },
+  {
+    "id": "K282",
+    "candidate": "타이머 중지 및 저장",
+    "context": "Track timer"
+  },
+  {
+    "id": "K283",
+    "candidate": "시작하려면 활동 이름을 입력하세요",
+    "context": "Track timer"
+  },
+  {
+    "id": "K284",
+    "candidate": "무엇을 하셨나요?",
+    "context": "Track timer"
+  },
+  {
+    "id": "K285",
+    "candidate": "준비됨",
+    "context": "Track timer"
+  },
+  {
+    "id": "K286",
+    "candidate": "기록한 활동이 여기에 표시됩니다.",
+    "context": "Track timer"
+  },
+  {
+    "id": "K287",
+    "candidate": "실행 중",
+    "context": "Track timer"
+  },
+  {
+    "id": "K288",
+    "candidate": "저장됨",
+    "context": "Track timer"
+  },
+  {
+    "id": "K289",
+    "candidate": "저장 중…",
+    "context": "Track timer"
+  },
+  {
+    "id": "K290",
+    "candidate": "%@ 선택하기",
+    "context": "Track timer"
+  },
+  {
+    "id": "K291",
+    "candidate": "시작",
+    "context": "Track timer"
+  },
+  {
+    "id": "K292",
+    "candidate": "시작 시간 확인",
+    "context": "Track timer"
+  },
+  {
+    "id": "K293",
+    "candidate": "시작 시간",
+    "context": "Track timer"
+  },
+  {
+    "id": "K294",
+    "candidate": "시작 시간을 15분 늦추기",
+    "context": "Track timer"
+  },
+  {
+    "id": "K295",
+    "candidate": "시작 시간을 30분 늦추기",
+    "context": "Track timer"
+  },
+  {
+    "id": "K296",
+    "candidate": "오늘",
+    "context": "Track timer"
+  },
+  {
+    "id": "K297",
+    "candidate": "어제",
+    "context": "Track timer"
+  },
+  {
+    "id": "K298",
+    "candidate": "%@에 시작",
+    "context": "Track timer"
+  },
+  {
+    "id": "K299",
+    "candidate": "어제 %@에 시작",
+    "context": "Track timer"
+  },
+  {
+    "id": "K300",
+    "candidate": "중지",
+    "context": "Track timer"
+  },
+  {
+    "id": "K301",
+    "candidate": "타이머를 중지하고 기록을 저장합니다",
+    "context": "Track timer"
+  },
+  {
+    "id": "K302",
+    "candidate": "%@ 계속하기",
+    "context": "Track resume banner"
+  },
+  {
+    "id": "K303",
+    "candidate": "선택되지 않음",
+    "context": "Accessibility selection state"
+  },
+  {
+    "id": "K304",
+    "candidate": "선택됨",
+    "context": "Accessibility selection state"
+  },
+  {
+    "id": "K305",
+    "candidate": "선택됨, %1$d / %2$d",
+    "context": "Accessibility selection state"
+  },
+  {
+    "id": "K306",
+    "candidate": "이메일은",
+    "context": "Validation message"
+  },
+  {
+    "id": "K307",
+    "candidate": "유효한 이메일 주소여야 합니다",
+    "context": "Validation message"
+  },
+  {
+    "id": "K308",
+    "candidate": "254자 이하여야 합니다",
+    "context": "Validation message"
+  },
+  {
+    "id": "K309",
+    "candidate": "이메일을 입력하세요.",
+    "context": "Validation message"
+  },
+  {
+    "id": "K310",
+    "candidate": "코드는",
+    "context": "Validation message"
+  },
+  {
+    "id": "K311",
+    "candidate": "6자리 코드여야 합니다",
+    "context": "Validation message"
+  },
+  {
+    "id": "K312",
+    "candidate": "코드를 입력하세요.",
+    "context": "Validation message"
+  },
+  {
+    "id": "K313",
+    "candidate": "이메일로 계속하기",
+    "context": "Welcome screen"
+  },
+  {
+    "id": "K314",
+    "candidate": "계정 없이 계속하기",
+    "context": "Welcome screen"
+  },
+  {
+    "id": "K315",
+    "candidate": "계정은 기기 간 동기화에만 필요합니다.",
+    "context": "Welcome screen"
+  },
+  {
+    "id": "K316",
+    "candidate": "개인 시간 기록 앱.",
+    "context": "Welcome screen"
+  }
+]
