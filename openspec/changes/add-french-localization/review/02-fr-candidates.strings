@@ -250,7 +250,7 @@
 "name.pickerNoMatchHint" = "Aucun résultat — OK utilisera « %@ » comme nouveau nom.";
 "notes.editorSubtitle" = "%@ • %d/2000";
 "notes.editorCounter" = "%d/2000";
-"notes.editorPlaceholder" = "Cher journal...";
+"notes.editorPlaceholder" = "Cher journal…";
 /* Post-stop notes decision (preserve-running-notes-on-live-stop) */
 "notes.stopDecisionTitle" = "Minuteur arrêté";
 "notes.stopDecisionMessage" = "Vous avez des modifications de notes non enregistrées. Les vérifier avant d’enregistrer ?";

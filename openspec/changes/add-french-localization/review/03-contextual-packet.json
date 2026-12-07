@@ -2226,7 +2226,7 @@
    "surface": "Notes",
    "purpose": "Notes",
    "source": "Dear diary...",
-   "candidate": "Cher journal...",
+   "candidate": "Cher journal…",
    "placeholders": [],
    "fixtures": [],
    "tight": false
