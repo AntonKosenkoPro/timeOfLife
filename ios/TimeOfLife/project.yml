@@ -68,6 +68,7 @@ targets:
         type: file
         buildPhase: none
       - path: TimeOfLife/Localization/en.lproj
+      - path: TimeOfLife/Localization/ja.lproj
       - path: TimeOfLife/Localization/ru.lproj
       - path: TimeOfLife/Localization/zh-Hans.lproj
       - path: TimeOfLife/Localization/es-419.lproj
@@ -314,6 +315,9 @@ targets:
       # shipping an appex with no executable. Both failure modes produced
       # real breakage; keep all entries in this one list.
       - path: TimeOfLife/Localization/en.lproj/Localizable.strings
+        type: file
+        buildPhase: resources
+      - path: TimeOfLife/Localization/ja.lproj/Localizable.strings
         type: file
         buildPhase: resources
       - path: TimeOfLife/Localization/ru.lproj/Localizable.strings

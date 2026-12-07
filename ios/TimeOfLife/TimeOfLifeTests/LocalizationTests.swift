@@ -14,7 +14,7 @@ struct LocalizationTests {
     /// Every shipped locale, derived from the app bundle so a newly added
     /// `.lproj` is covered automatically. Pinned by `shippedLocales` below
     /// so a dropped locale fails loudly instead of passing vacuously.
-    private static let expectedLocales = ["de", "en", "es-419", "pt-BR", "ru", "zh-Hans"]
+    private static let expectedLocales = ["de", "en", "es-419", "ja", "pt-BR", "ru", "zh-Hans"]
 
     private static var allLocales: [String] {
         Bundle.main.localizations.filter { $0 != "Base" }.sorted()
@@ -274,6 +274,7 @@ struct LocalizationTests {
     func historySearchHint() throws {
         let expectedPrefixes = [
             "en": "Example:",
+            "ja": "例：",
             "ru": "Пример:",
             "zh-Hans": "示例：",
             "es-419": "Ejemplo:",
@@ -503,6 +504,39 @@ struct LocalizationTests {
             #expect(value != key, "Fallback bundle misses \(key)")
             #expect(!value.isEmpty)
         }
+    }
+
+    /// Japanese starter seeding: a new dataset created under a Japanese device
+    /// language materializes the Japanese names once; a later seed call with
+    /// another language's names (the language-switch path) renames nothing.
+    @Test("japanese starters seed once and never rename on language switch")
+    func japaneseSeedingMaterializesOnce() async throws {
+        let ja = try bundle(for: "ja")
+        let keys = [
+            "category.seed.work", "category.seed.hobby", "category.seed.sport",
+            "category.seed.education", "category.seed.relax", "category.seed.sleep",
+            "category.seed.entertainment", "category.seed.food",
+        ]
+        let jaNames = keys.map { NSLocalizedString($0, bundle: ja, comment: "") }
+        #expect(Set(jaNames) == [
+            "仕事", "趣味", "スポーツ", "学習",
+            "リラックス", "睡眠", "エンターテイメント", "食事",
+        ])
+        let url = URL(fileURLWithPath: NSTemporaryDirectory())
+            .appendingPathComponent(UUID().uuidString)
+            .appendingPathComponent(LocalStore.databaseFileName(userID: "ja-seed-u1"))
+        let store = try LocalStore(url: url, userID: "ja-seed-u1")
+        let first = try await store.seedStarterCategoriesIfNeeded(names: jaNames)
+        guard case .seeded(let seeded) = first else {
+            Issue.record("expected a fresh seed, got \(first)")
+            return
+        }
+        #expect(seeded.map(\.name) == jaNames)
+        let en = try bundle(for: "en")
+        let enNames = keys.map { NSLocalizedString($0, bundle: en, comment: "") }
+        let second = try await store.seedStarterCategoriesIfNeeded(names: enNames)
+        #expect(second == .alreadySeeded)
+        #expect(Set(try await store.categories().map(\.name)) == Set(jaNames))
     }
 
     // MARK: - L10n enum allCases matches strings files

@@ -137,10 +137,33 @@ struct HistorySearchSummaryTests {
         #expect(plural.hasPrefix("2 matching entries · "))
     }
 
+    /// Japanese uses CLDR `other` for every count (no `one` form): 1 and N
+    /// share the native counter phrasing with no English singular/plural.
+    @Test("japanese search summary uses the other form for one and many")
+    func japaneseSummaryOtherForm() throws {
+        let ja = try bundle(for: "ja")
+        let singular = try #require(HistorySearchSummary.text(
+            count: 1,
+            totalSeconds: 60,
+            locale: Locale(identifier: "ja"),
+            bundle: ja
+        ))
+        #expect(singular.contains("1件が一致"), "singular in ja: \(singular)")
+        let plural = try #require(HistorySearchSummary.text(
+            count: 12,
+            totalSeconds: 120,
+            locale: Locale(identifier: "ja"),
+            bundle: ja
+        ))
+        #expect(plural.contains("12件が一致"), "plural in ja: \(plural)")
+        #expect(!plural.contains("match"), "no English plural wording in ja")
+    }
+
     @Test("every locale resolves a summary with its own plural forms")
     func localePluralSpotChecks() throws {
         let expectations: [(locale: String, one: String, other: String)] = [
             ("ru", "1 совпадение", "5 совпадений"),
+            ("ja", "1件が一致", "2件が一致"),
             ("es-419", "1 resultado encontrado", "2 resultados encontrados"),
             ("pt-BR", "1 resultado encontrado", "2 resultados encontrados"),
             ("zh-Hans", "1 条匹配", "2 条匹配"),
@@ -172,10 +195,11 @@ struct HistorySearchSummaryTests {
             "en": ["one", "other"],
             "ru": ["one", "few", "many", "other"],
             "zh-Hans": ["other"],
+            "ja": ["other"],
             "es-419": ["one", "other"],
             "pt-BR": ["one", "other"],
         ]
-        for locale in ["en", "ru", "zh-Hans", "es-419", "pt-BR"] {
+        for locale in ["en", "ru", "zh-Hans", "ja", "es-419", "pt-BR"] {
             let lproj = try #require(Bundle.main.path(forResource: locale, ofType: "lproj"))
             let dictPath = "\(lproj)/Localizable.stringsdict"
             let data = try #require(FileManager.default.contents(atPath: dictPath))

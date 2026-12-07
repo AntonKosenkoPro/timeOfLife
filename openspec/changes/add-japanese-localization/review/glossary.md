@@ -1,7 +1,9 @@
-# 日本語 (ja) — Glossary & Register Declaration (DRAFT prep, single-family)
+# 日本語 (ja) — Glossary & Register Declaration (staggered review complete 2026-12-07)
 
-Status: preparation only. No three-family review has run. Result is LLM-unreviewed,
-never native-verified. Shared wiring/shipment gated on German #287 landing on `origin/main`.
+Status: staggered review complete (316 PASS, 0 block; single-family deviation D1 recorded in
+`reviewer-packet.md` §6). Result is LLM-reviewed, never native-verified. Regime at apply time:
+baseline (German #287 still DRAFT/OPEN) — 1.3× hard block; sole flag `emailEntry.email`
+adjudicated PASS (short-source artifact + shipped-locale precedent + fit proof).
 
 ## Regime in force at prep time (2026-12-07)
 

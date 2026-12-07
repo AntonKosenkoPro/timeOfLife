@@ -59,3 +59,11 @@ Additive: one new `.lproj` dir + `project.yml` entries + test-pin union. No migr
 ## Open Questions
 
 - None that change specs, approach, or task breakdown. Register edge cases (loanword katakana vs kanji choices, counter-per-noun picks) are adjudicator decisions recorded in the packet, not design questions.
+
+## Apply-time re-confirmation (2026-12-07, implementer)
+
+- Regime: German #287 (PR #306) still DRAFT/OPEN, not on `origin/main` (`9f978e8f`); #241 epic OPEN. Baseline governs: three-family LLM review, 1.3× hard block. Per-key EN ratios recorded either way.
+- Context7 drift check: same library IDs/pins as proposal §Research bundle, reference-only usage (no versioned API calls, no ICU dependency) → **no drift**.
+- Single-family deviation (recorded per Risk #2): the implementing session exposes one model family (`muse-spark-1.3-contributor`), so translator/back-translator/judge run in procedurally separated passes (blind opaque-ID input, mapping never consulted during back-translation, planted-blocker calibration before judging) but NOT three distinct families. Residual tone risk transfers to explicit author sign-off; result is called LLM-reviewed, never native-verified.
+- Length-rule note: the sole >1.3× key is `emailEntry.email` ("Email"→"メールアドレス", 1.40×) — a short-source artifact; shipped es-419 exceeds the same key at 3.6× ("Correo electrónico"), and the label renders unclipped in the form. Kept with rendered-fit proof + precedent citation, not shortened to an unnatural abbreviation.
+- Task 7.1 ("no commits, no pushes, no PR") is superseded by the apply directive: push to existing `opsx/add-japanese-localization`, reuse draft PR #304, no second PR, no ready-for-review, no `/review`.

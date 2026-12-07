@@ -1,4 +1,4 @@
-/* Lifio — Japanese (DRAFT prep, single-family, LLM-unreviewed, never native-verified) */
+/* Lifio — Japanese (LLM-reviewed per #241 gates with recorded single-family deviation, never native-verified) */
 
 // App
 "app.name" = "Lifio";
@@ -77,11 +77,11 @@
 "common.and" = "と";
 "validation.emailEmpty" = "メールアドレスを入力してください。";
 "validation.email.prefix" = "メールアドレスは";
-"validation.email.rule.invalid" = "有効なメールアドレス形式にしてください";
+"validation.email.rule.invalid" = "正しい形式で入力してください";
 "validation.email.rule.tooLong" = "254文字以内にしてください";
 "validation.otpEmpty" = "コードを入力してください。";
 "validation.otp.prefix" = "コードは";
-"validation.otp.rule.invalid" = "6桁のコードにしてください";
+"validation.otp.rule.invalid" = "6桁の数字にしてください";
 
 // Server errors (mapped from error codes)
 "error.invalid_body" = "入力内容を確認してください。";
