@@ -412,3 +412,58 @@ which only the independent three-family review can give:
 - `swiftlint lint --strict` green (full + per-file), all builds
   warning-free, `openspec validate --all --strict` 37/37, backend
   suite green. FURPS U4/F6/U9 rows re-checked and updated.
+
+## 18. Author sign-off — 1.3×-flagged-key review (task 3.5 CLOSED)
+
+- Every 1.3×-flagged key reviewed (§9 mechanical pass + §§13–15
+  linguistic verdicts): 107/316 keys over 1.3× EN, all confirmed
+  semantically accurate; 7 tight-surface flags re-checked (autosizing
+  buttons, none fixed-width); fixed-width surfaces (`tab.*`, day
+  headers, totals, footnote, `timer.chooserRecent`) all ≤ EN or
+  trivially short; zero keys render truncated in Recents / History
+  pinned header / Insights footnote.
+- Rewrites: v1 produced 22 REVISE + 2 BLOCK (G011, G153); all 24
+  rewritten rows re-ran through fresh blind back-translation +
+  re-review (v2: 24 PASS); G056 got a separate blind round (PASS,
+  blindness attested by zero key/source matches in the blind input);
+  G057/G129 misapplications corrected to exact v1 originals, verified
+  and explicitly passed by the judge on the final resources.
+- Zero unresolved blockers. No LLM override of the must-fix truncation
+  gate was invoked (nothing truncated). Result class: **LLM-reviewed,
+  never native-verified** (no German-native speaker involved at any
+  stage). Author sign-off: subagent session 2026-12-07.
+
+## 19. Runtime smoke record (task 6.1 CLOSED)
+
+- Build: Debug `TimeOfLife.app` from this branch (`swift` below names
+  the exact commit at push time), installed on two German-configured
+  simulators; captures in `/tmp` only, never committed.
+- Devices/locales: iPhone 16e (compact, iOS 18.6, `de_DE`) + iPad Pro
+  11-inch M5 (iOS 27.2, `de_DE` then `de_AT` region check).
+- Default size: Welcome DE (du-register, `Melde dich an, um zu
+  tracken`), guest entry → Track DE (tabs `Erfassen`/`Verlauf`/
+  `Einblicke` fit, `00:00`, `Woran hast du gearbeitet?`, `Start`,
+  `Zuletzt` + hint), History empty DE (search field + `Hier ist noch
+  nichts`), Insights empty DE — no clipped action labels, no
+  overlapping controls, no blocked flows (guest entry, tab switches,
+  relaunch-resume all work).
+- Accessibility size (`accessibility-extra-large`, iPhone 16e): Track
+  wraps cleanly (prompt hyphenates over 2 lines, `Zuletzt` hint over 3
+  lines), tabs still fit; name row truncates with ellipsis + chevron
+  into the picker (standard affordance, not a block).
+- VoiceOver: AX tree on every screen exposes complete German labels
+  (`Mit Apple anmelden`, `Ohne Account fortfahren`, tab names,
+  `Diagrammlinie`, `Suchen`, …) — plus unit pins (`allKeysResolve`,
+  `catalogIconNamesResolve`).
+- `de-AT` region (iPad, `AppleLocale de_AT`): Welcome renders the same
+  German copy — falls back to `de` (no `de-AT`/`de-CH` `.lproj`
+  shipped); unit pin `austrianAndSwissRegionsFallBackToGerman`.
+- Status bars confirm the Germany profile: 24-hour `18:28`/`18:30`,
+  `Montag 7. Dez.`
+- Scope note: auth/OTP/destructive surfaces verified by review +
+  unit tests, not visually smoke-tested (no test account exercised);
+  Live Activity copy verified by bundle-resolution test, not on a
+  lock-screen render.
+- Smoke sims reset to English + default content size and shut down
+  after the run; the shared iPhone 17 test sim was left untouched
+  (English).

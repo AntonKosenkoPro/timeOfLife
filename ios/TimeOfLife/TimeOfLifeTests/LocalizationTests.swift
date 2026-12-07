@@ -1,5 +1,6 @@
 import Testing
 import Foundation
+// swiftlint:disable file_length
 @testable import TimeOfLife
 
 @Suite("Localization")
@@ -377,6 +378,80 @@ struct LocalizationTests {
         let day = DurationFormatting.unit(1, .day, locale)
         #expect(!day.isEmpty)
         #expect(day.contains("1"))
+    }
+
+    /// Natural-language intervals in the Germany region (History D5 grammar
+    /// through Foundation unit words): the `min` minute abbreviation (vs
+    /// EN `m`) proves locale-sensitive rendering for every tier.
+    @Test("German natural durations use German intervals")
+    func germanNaturalDurations() {
+        let locale = Locale(identifier: "de_DE")
+        #expect(DurationFormatting.natural(0, locale: locale) == "0s")
+        #expect(DurationFormatting.natural(33, locale: locale) == "33s")
+        #expect(DurationFormatting.natural(60, locale: locale) == "1min")
+        #expect(DurationFormatting.natural(80, locale: locale) == "1min 20s")
+        #expect(DurationFormatting.natural(3_320, locale: locale) == "55min 20s")
+        #expect(DurationFormatting.natural(3_600, locale: locale) == "1h")
+        #expect(DurationFormatting.natural(4_320, locale: locale) == "1h 12min")
+        #expect(DurationFormatting.natural(43_200, locale: locale) == "12h")
+        #expect(DurationFormatting.natural(86_400, locale: locale) == "1d")
+        #expect(DurationFormatting.natural(129_600, locale: locale) == "1d 12h")
+        #expect(DurationFormatting.natural(259_200, locale: locale) == "3d")
+    }
+
+    /// 12-hour (US) vs 24-hour (Germany) clock contrast on the same instant.
+    @Test("US region uses 12-hour times while Germany uses 24-hour")
+    func twelveVsTwentyFourHourClock() {
+        let timeZone = TimeZone(secondsFromGMT: 0)!
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = timeZone
+        var components = DateComponents()
+        components.year = 2026
+        components.month = 12
+        components.day = 7
+        components.hour = 14
+        components.minute = 30
+        let date = calendar.date(from: components)!
+
+        let us = DateFormatter()
+        us.locale = Locale(identifier: "en_US")
+        us.timeZone = timeZone
+        us.timeStyle = .short
+        let usText = us.string(from: date)
+        #expect(usText.contains("2:30"))
+        #expect(usText.localizedCaseInsensitiveContains("PM"))
+
+        let de = DateFormatter()
+        de.locale = Locale(identifier: "de_DE")
+        de.timeZone = timeZone
+        de.timeStyle = .short
+        #expect(de.string(from: date) == "14:30")
+    }
+
+    /// Sync-age quantities (Profile "Last synced" row) count in German.
+    @Test("German sync quantities use German plurals")
+    func germanSyncQuantities() {
+        let locale = Locale(identifier: "de_DE")
+        #expect(DurationFormatting.syncQuantity(for: .minutes(5), locale: locale) == "5 Minuten")
+        #expect(DurationFormatting.syncQuantity(for: .minutes(59), locale: locale) == "59 Minuten")
+        #expect(DurationFormatting.syncQuantity(for: .hours(2), locale: locale) == "2 Stunden")
+        #expect(DurationFormatting.syncQuantity(for: .days(3), locale: locale) == "3 Tage")
+    }
+
+    /// `de-AT` / `de-CH` devices ship no dedicated `.lproj`, so they fall
+    /// back to the `de` bundle (same language, Germany-region profile).
+    @Test("Austrian and Swiss regions fall back to the German bundle")
+    func austrianAndSwissRegionsFallBackToGerman() throws {
+        #expect(Bundle.main.path(forResource: "de-AT", ofType: "lproj") == nil)
+        #expect(Bundle.main.path(forResource: "de-CH", ofType: "lproj") == nil)
+        #expect(Locale(identifier: "de_AT").language.languageCode == "de")
+        #expect(Locale(identifier: "de_CH").language.languageCode == "de")
+        let de = try bundle(for: "de")
+        for key in ["tab.track", "history.day.today", "insights.footnote"] {
+            let value = NSLocalizedString(key, bundle: de, comment: "")
+            #expect(value != key, "Fallback bundle misses \(key)")
+            #expect(!value.isEmpty)
+        }
     }
 
     // MARK: - L10n enum allCases matches strings files

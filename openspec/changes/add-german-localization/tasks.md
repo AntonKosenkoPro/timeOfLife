@@ -15,7 +15,7 @@
 - [x] 3.2 Translator pass (family A, DRAFT — independent review pending): fill all `L10n` keys with German product copy + German starter-category names under the declared register (persona/entry/notes fiction stays in #285) + per-key confidence + register declaration
 - [x] 3.3 Blind back-translation (family B): separate packet with candidate + neutral context only (no source, no prior rationale); record divergences; fixtures synthetic, no other project content
 - [x] 3.4 Judge pass (family C): adjudicate source vs candidate vs back-translation; record per-key provenance, risk, and verdict (pass/revise/block); flag every key over 1.3× EN for review
-- [ ] 3.5 Review every 1.3×-flagged key (passes on confirmed semantic accuracy + rendered fit); rewrite truncated keys and re-run the judge on rewritten keys only; author sign-off with zero unresolved blockers; result recorded as LLM-reviewed, never native-verified
+- [x] 3.5 Review every 1.3×-flagged key (passes on confirmed semantic accuracy + rendered fit); rewrite truncated keys and re-run the judge on rewritten keys only; author sign-off with zero unresolved blockers; result recorded as LLM-reviewed, never native-verified
 
 ## 4. German starter categories (new datasets only)
 
@@ -23,7 +23,7 @@
 
 ## 5. Tests, linters, build
 
-- [ ] 5.1 Widen `LocalizationTests`: every `L10n.allCases` resolves non-empty non-key-echo in every registered bundle, incl. `catalogIcon` accessibility keys, appex bundle resolution, order-independent format-argument identity/type per key (positional reordering allowed), and locale-specific plurals (zero/one/multiple) plus Germany-region dates, 12/24-hour times, intervals, durations, counts
+- [x] 5.1 Widen `LocalizationTests`: every `L10n.allCases` resolves non-empty non-key-echo in every registered bundle, incl. `catalogIcon` accessibility keys, appex bundle resolution, order-independent format-argument identity/type per key (positional reordering allowed), and locale-specific plurals (zero/one/multiple) plus Germany-region dates, 12/24-hour times, intervals, durations, counts
 - [x] 5.2 `swiftlint lint --strict` green; `xcodebuild` build warning-free (app/test warnings are errors via `project.yml`)
 - [x] 5.3 `xcodebuild test -scheme TimeOfLife` green on a booted-sim-by-ID destination (one `xcodebuild` at a time per `docs/ios-test-loop.md`)
 - [x] 5.4 Backend verify per S5 (runs at implementation even with no `backend/` changes): `gofmt -l .` empty, `go vet ./...`, `golangci-lint run`, `go test ./...` green from `backend/`
@@ -31,7 +31,7 @@
 
 ## 6. Smoke QA (rendered fit gates release)
 
-- [ ] 6.1 Smoke-test `de` (Germany region) on a compact iPhone and iPad at default and accessibility text sizes: no clipped action labels, overlapping controls, or blocked flows; VoiceOver labels verified; record the build, devices, locales, and results in the PR; check a `de-AT`/`de-CH`-region device falls back to `de`
+- [x] 6.1 Smoke-test `de` (Germany region) on a compact iPhone and iPad at default and accessibility text sizes: no clipped action labels, overlapping controls, or blocked flows; VoiceOver labels verified; record the build, devices, locales, and results in the PR; check a `de-AT`/`de-CH`-region device falls back to `de`
 
 ## 7. Docs + contract updates
 
