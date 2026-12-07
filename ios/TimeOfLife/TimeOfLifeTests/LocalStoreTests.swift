@@ -979,10 +979,15 @@ struct LocalStoreSeedingTests {
         )
         let bundle = try #require(Bundle(path: path))
         let seedKeys = [
-            "category.seed.work", "category.seed.hobby", "category.seed.sport",
-            "category.seed.education", "category.seed.relax", "category.seed.sleep",
-            "category.seed.entertainment", "category.seed.food",
-        ]
+            L10n.categorySeedWork,
+            .categorySeedHobby,
+            .categorySeedSport,
+            .categorySeedEducation,
+            .categorySeedRelax,
+            .categorySeedSleep,
+            .categorySeedEntertainment,
+            .categorySeedFood,
+        ].map(\.rawValue)
         let resolved = seedKeys.map { NSLocalizedString($0, bundle: bundle, comment: "") }
         #expect(resolved == deNames)
 

@@ -71,12 +71,15 @@ struct LocalizationTests {
     }
 
     /// Format specifiers must match `en` in every locale as an unordered
-    /// multiset: German word order legitimately reorders placeholders
-    /// (`%1$d von %2$d`), so positional comparison would false-block. The
-    /// check parses each key's format specifiers and compares identity/type
-    /// per key (positional markers stripped, then sorted) — reordering
-    /// allowed, added/dropped/changed types rejected. A dropped or
-    /// duplicated `%@`/`%d` still shows up as garbage text at runtime.
+    /// multiset of indexed placeholders: German word order legitimately
+    /// reorders placeholders (`%1$d von %2$d`), so comparison is
+    /// order-independent only for genuine positional moves. The check
+    /// parses each key's format specifiers into `(index, specifier)` pairs
+    /// (unnumbered specifiers numbered sequentially in call order, matching
+    /// how `String.localizedStringWithFormat` fills arguments) and compares
+    /// the sorted pairs per key — reordering allowed, added/dropped/
+    /// duplicated-index/changed-type rejected. A dropped or duplicated
+    /// `%@`/`%d` still shows up as garbage text at runtime.
     @Test("format specifiers match en in every locale")
     func formatSpecifiersMatchEN() throws {
         let keys = l10nCases.map(\.rawValue)
@@ -109,28 +112,56 @@ struct LocalizationTests {
         let single = try Self.formatSpecifiers(in: "%@")
         let double = try Self.formatSpecifiers(in: "%@ %@")
         #expect(single != double)
+        // Duplicate argument indices render the same value twice, so they
+        // must not compare equal to distinct indices.
+        let duplicated = try Self.formatSpecifiers(in: "%1$d von %1$d")
+        let distinct = try Self.formatSpecifiers(in: "%1$d von %2$d")
+        #expect(duplicated != distinct)
+        // Unnumbered specifiers fill in call order, so a type swap across
+        // positions renders wrong and must not compare equal.
+        let unnumbered = try Self.formatSpecifiers(in: "%d für %@")
+        let swapped = try Self.formatSpecifiers(in: "%@ für %d")
+        #expect(unnumbered != swapped)
     }
 
     private static func formatSpecifiers(in text: String) throws -> [String] {
-        // Normalized markers (`%ds` → `%d`, every `%N$` positional marker
-        // stripped) then sorted: German reorders placeholders, so only the
-        // multiset of (identity, type) per key must match en.
-        let pattern = "%ds|%(?:\\d+\\$)?[@dfsu]"
+        // Indexed `(index, specifier)` pairs, encoded as "index:specifier"
+        // then sorted: explicit `%N$` indices are kept, unnumbered
+        // specifiers consume arguments in call order so they are numbered
+        // sequentially. German reorders placeholders, so only genuine
+        // positional moves compare equal — duplicate indices
+        // (`%1$d von %1$d`) and unnumbered type swaps (`%d für %@` vs
+        // `%@ für %d`) compare unequal, matching how
+        // `String.localizedStringWithFormat` fills arguments in call order.
+        // (`%ds` is a legacy `%d` spelling and counts as unnumbered `%d`.)
+        let pattern = "%ds|%(?:(\\d+)\\$)?[@dfsu]"
         let regex = try NSRegularExpression(pattern: pattern)
         let range = NSRange(text.startIndex..<text.endIndex, in: text)
-        return try regex.matches(in: text, range: range).compactMap { match -> String? in
+        var nextUnnumbered = 1
+        var pairs: [String] = []
+        for match in regex.matches(in: text, range: range) {
             guard let range = Range(match.range, in: text) else {
                 throw CocoaError(.coderInvalidValue)
             }
-            var specifier = String(text[range])
+            let specifier = String(text[range])
             if specifier == "%ds" {
-                return "%d"
+                pairs.append("\(nextUnnumbered):%d")
+                nextUnnumbered += 1
+                continue
             }
-            if let dollar = specifier.firstIndex(of: "$") {
-                specifier = "%" + specifier[specifier.index(after: dollar)...]
+            let index: Int
+            let indexRange = match.range(at: 1)
+            if indexRange.location != NSNotFound,
+               let swiftRange = Range(indexRange, in: text),
+               let explicit = Int(text[swiftRange]) {
+                index = explicit
+            } else {
+                index = nextUnnumbered
+                nextUnnumbered += 1
             }
-            return specifier
-        }.sorted()
+            pairs.append("\(index):%\(specifier.suffix(1))")
+        }
+        return pairs.sorted()
     }
 
     // MARK: - Notes placeholders
@@ -303,9 +334,11 @@ struct LocalizationTests {
 
     /// German plural rule (CLDR `de`: `one` for exactly 1, `other`
     /// otherwise — no zero/few/many) through the same stringsdict path
-    /// production uses for the search summary, plus raw specimens proving
-    /// the real 0/1/2 selection (count 0 renders via `other`, never nil,
-    /// when the format is applied directly).
+    /// production uses for the search summary, plus a deterministic
+    /// stringsdict assertion pinning the `one`/`other` plural keys
+    /// (`String.localizedStringWithFormat` uses the ambient process locale,
+    /// not the German bundle, so raw specimens cannot pin the German rule —
+    /// and `de` shares the rule with `en` anyway).
     @Test("German search summary uses one/other plurals")
     func germanSearchSummaryPlurals() throws {
         let de = try bundle(for: "de")
@@ -321,18 +354,30 @@ struct LocalizationTests {
         #expect(
             HistorySearchSummary.text(count: 0, totalSeconds: 0, locale: locale, bundle: de) == nil
         )
-        let format = NSLocalizedString(
-            L10n.historySearchSummary.rawValue, bundle: de, comment: ""
+        let stringsdictURL = try #require(
+            de.url(forResource: "Localizable", withExtension: "stringsdict"),
+            "Missing de Localizable.stringsdict"
         )
-        #expect(
-            String.localizedStringWithFormat(format, 0, "") == "0 passende Einträge · "
+        let stringsdict = try #require(
+            PropertyListSerialization.propertyList(
+                from: try Data(contentsOf: stringsdictURL), format: nil
+            ) as? [String: Any],
+            "de Localizable.stringsdict is not a dictionary plist"
         )
-        #expect(
-            String.localizedStringWithFormat(format, 1, "").hasPrefix("1 passender Eintrag")
+        let entry = try #require(
+            stringsdict[L10n.historySearchSummary.rawValue] as? [String: Any],
+            "Missing history.search.summary in de stringsdict"
         )
-        #expect(
-            String.localizedStringWithFormat(format, 2, "").hasPrefix("2 passende Einträge")
+        let entries = try #require(
+            entry["entries"] as? [String: Any],
+            "Missing entries variable in de history.search.summary"
         )
+        let pluralKeys = Set(entries.keys).subtracting(
+            ["NSStringFormatSpecTypeKey", "NSStringFormatValueTypeKey"]
+        )
+        #expect(pluralKeys == ["one", "other"], "German plural keys changed: \(pluralKeys.sorted())")
+        #expect(entries["one"] as? String == "%d passender Eintrag")
+        #expect(entries["other"] as? String == "%d passende Einträge")
     }
 
     /// Germany-region assumptions the `de` product profile pins: 24-hour
@@ -446,6 +491,14 @@ struct LocalizationTests {
         #expect(Bundle.main.path(forResource: "de-CH", ofType: "lproj") == nil)
         #expect(Locale(identifier: "de_AT").language.languageCode == "de")
         #expect(Locale(identifier: "de_CH").language.languageCode == "de")
+        for preference in ["de-AT", "de-CH"] {
+            #expect(
+                Bundle.preferredLocalizations(
+                    from: Self.allLocales, forPreferences: [preference]
+                ).first == "de",
+                "Preference \(preference) did not resolve to de"
+            )
+        }
         let de = try bundle(for: "de")
         for key in ["tab.track", "history.day.today", "insights.footnote"] {
             let value = NSLocalizedString(key, bundle: de, comment: "")
