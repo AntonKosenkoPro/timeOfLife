@@ -68,7 +68,6 @@ class WrapperRoutingTests(unittest.TestCase):
             _fm, body = frontmatter(read(name))
             self.assertIn(f"`{skill}`", body, f"{name} must load skill {skill}")
 
-  
 
     def test_generated_files_untouched(self):
         for name in GENERATED:
