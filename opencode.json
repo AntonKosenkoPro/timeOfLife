@@ -29,7 +29,7 @@
       "model": "opencode-go/muse-spark-1.3-contributor#high"
     },
     "lifio-implementer": {
-      "description": "Code implementer subagent for PR work. Owns all file edits, repros, and test/verify runs. Spawned by process-pr orchestrator.",
+      "description": "Code implementer subagent, available for optional ad-hoc use. No longer the mandatory worker for apply/PR orchestrators (both implement in-session).",
       "model": "opencode-go/muse-spark-1.3-contributor#xhigh",
       "mode": "subagent"
     },

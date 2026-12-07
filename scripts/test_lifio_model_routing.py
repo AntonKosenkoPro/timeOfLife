@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Focused tests for Lifio-owned model-routing wrappers.
 
-Proves: 5 model pins, $ARGUMENTS forwarding, lifio-implementer delegation
-in pr only (apply implements in-session), skill references without duplicated workflows, generated
+Proves: 5 model pins, $ARGUMENTS forwarding, no mandatory lifio-implementer
+delegation (apply + pr both implement in-session), skill references without duplicated workflows, generated
 opsx-* files untouched (no pins), and opencode.json V2 agent shape.
 
 Run: python3 scripts/test_lifio_model_routing.py
@@ -68,17 +68,15 @@ class WrapperRoutingTests(unittest.TestCase):
             _fm, body = frontmatter(read(name))
             self.assertIn(f"`{skill}`", body, f"{name} must load skill {skill}")
 
-    def test_delegation_in_pr_only(self):
+    def test_no_delegation_in_pr(self):
         _fm, body = frontmatter(read("lifio-pr"))
-        self.assertIn("lifio-implementer", body, "lifio-pr must delegate")
-        self.assertIn("Do not implement", body, "lifio-pr orchestrator guard")
+        self.assertNotIn("lifio-implementer", body, "lifio-pr must not delegate")
+        self.assertNotIn("Delegate", body, "lifio-pr must not demand delegation")
 
     def test_no_delegation_in_apply(self):
         _fm, body = frontmatter(read("lifio-apply"))
-        self.assertNotIn("Delegate ALL", body, "lifio-apply must not demand delegation")
-        self.assertNotIn("Do not implement or run tests in the orchestrator", body)
-        self.assertIn("directly in this session", body, "lifio-apply implements in-session")
-        self.assertIn("Do not spawn", body, "lifio-apply must forbid implementer spawn")
+        self.assertNotIn("lifio-implementer", body, "lifio-apply must not delegate")
+        self.assertNotIn("Delegate", body, "lifio-apply must not demand delegation")
 
     def test_generated_files_untouched(self):
         for name in GENERATED:
