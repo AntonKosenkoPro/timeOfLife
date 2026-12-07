@@ -1,0 +1,26 @@
+G011 | PASS | Restores pending local data, permanence, device scope, and no sync or recovery.
+G050 | PASS | Clearly restores network connection and retries; this is the error body.
+G057 | REVISE | Wrong key was edited; restore the concise original CTA, and put the retry instruction in G056.
+G099 | PASS | Retains the exact time argument in idiomatic German order.
+G100 | PASS | Retains yesterday and the exact clock-time placeholder.
+G108 | PASS | Concise German time-capture tab action.
+G114 | PASS | Short action clearly starts manual sync.
+G129 | REVISE | Preserve established untranslated technical marker `Internal`, matching the other bundles and stated context.
+G131 | PASS | Preserves completed sessions and their chronological presentation.
+G139 | PASS | Correctly clarifies the duration is time in matching entries.
+G144 | PASS | Localizes free text and preserves every query qualifier and operator.
+G153 | PASS | Restores ASCII syntax quotes, `%@`, and all literal qualifiers.
+G156 | PASS | Clearly identifies network recovery then retry.
+G175 | PASS | Preserves entry object and standard save action.
+G188 | PASS | Clearly clears field text without implying record deletion.
+G190 | PASS | Preserves no matches, Done, and the proposed name `%@` in natural informal German.
+G227 | PASS | Accurately distinguishes unsupported icon from the shown fallback symbol.
+G228 | PASS | Standard save CTA, not backup.
+G231 | PASS | Standard save verb with the category named.
+G252 | PASS | Accurate spoken German name for core training.
+G256 | PASS | Labels a general graduation cap, without implying a doctorate.
+G271 | PASS | Clearly labels the musical notes.
+G309 | PASS | Standard save action consistent with the editors.
+G311 | PASS | Clearly changes task status back to open.
+S01 | PASS | Correct singular branch with preserved `%d` and grammar.
+S02 | PASS | Correct German plural branch with preserved `%d`, including zero.

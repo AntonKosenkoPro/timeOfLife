@@ -63,3 +63,17 @@ No migration: additive `de.lproj` + test widening. Rollback = revert the `de` di
 - `/websites/developer_apple_swiftui` — "iOS 18 SDK (Xcode 16+) SwiftUI localization locale environment, formatting numbers dates and durations, testing with Dynamic Type and semantically mirroring RTL controls".
 - `/websites/developer_apple_activitykit` — "iOS 18 SDK (Xcode 16+) Live Activities widget extension Lock Screen and Dynamic Island leading trailing layout, attributes and content state, system clock updates".
 - External runtime libraries/services: N/A — LLM review runs out of band, not an app/relay integration. Cross-reference Apple testing docs and the CLDR plural chart for exact cases.
+
+## Apply-time re-confirmation (2026-12-07, task 1.1/1.2 — no drift)
+
+- `/unicode-org/icu` still resolves (library rank 3, benchmark 60.01;
+  `/websites/unicode-org_github_io_icu*` now rank higher — same content
+  family, no pin change needed). German CLDR cardinal rule re-confirmed:
+  `one` (integer 1) + `other` (everything else incl. 0) — matches the
+  `de` stringsdict shape (one/other, same as `en`).
+- `/websites/developer_apple_design_human-interface-guidelines`,
+  `/websites/developer_apple_swiftui`,
+  `/websites/developer_apple_activitykit` all resolve as top hits — no
+  drift, no proposal/design changes.
+- External runtime libraries/services stay N/A (translation review is
+  out of band; no app/relay integration).

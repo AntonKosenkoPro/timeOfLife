@@ -1,0 +1,388 @@
+/* Lifio — German (Deutschland) */
+
+// App
+"app.name" = "Lifio";
+
+// Welcome
+"welcome.tagline" = "Persönlicher Zeit-Tracker.";
+"welcome.continueWithEmail" = "Mit E-Mail fortfahren";
+
+// Auth gate (account-bound-local-data: required-voice launch gate)
+"authGate.title" = "Melde dich an, um zu tracken";
+
+// Guest use (optional-account-sync: account is optional, sync only)
+"welcome.guestAction" = "Ohne Account fortfahren";
+"welcome.syncOptionalNote" = "Ein Account ist nur zum Synchronisieren zwischen Geräten nötig.";
+"profile.enableSync" = "Sync aktivieren";
+"profile.guestFooter" = "Dein Verlauf bleibt auf diesem Gerät, bis du Sync aktivierst.";
+"guest.deleteLocalData" = "Lokale Daten löschen";
+"guest.deleteLocalDataConfirmTitle" = "Lokale Daten löschen?";
+"guest.deleteLocalDataConfirmMessage" = "Das löscht alle Zeiteinträge, Aufgaben, Kategorien, Entwürfe und ausstehenden lokalen Daten auf diesem Gerät endgültig. Ohne Account kannst du nichts synchronisieren oder wiederherstellen.";
+"syncEnrollment.title" = "Sync aktivieren";
+"syncEnrollment.message" = "Dein Verlauf, deine Kategorien und Aufgaben auf diesem Gerät werden automatisch zu deinem Account hinzugefügt. Bestehende Account-Daten bleiben erhalten.";
+"syncEnrollment.preparing" = "Dein Account wird vorbereitet…";
+"syncEnrollment.cancel" = "Abbrechen";
+"syncEnrollment.retry" = "Erneut versuchen";
+"syncEnrollment.error.preparation" = "Dein Account konnte nicht vorbereitet werden. Prüfe deine Verbindung und versuche es erneut.";
+"syncEnrollment.error.inProgress" = "Die Sync-Einrichtung läuft bereits.";
+"syncEnrollment.error.noDataset" = "Auf diesem Gerät gibt es keinen Verlauf zum Importieren.";
+"syncEnrollment.error.cancelled" = "Die Sync-Einrichtung wurde abgebrochen.";
+"syncEnrollment.error.unavailable" = "Die Sync-Einrichtung ist nicht verfügbar. Versuche es erneut.";
+"track.resumeDormant" = "%@ fortsetzen";
+
+// Email entry (passwordless: sign-in + sign-up collapse into email → OTP)
+"emailEntry.title" = "Mit E-Mail fortfahren";
+"emailEntry.email" = "E-Mail";
+"emailEntry.subtitle" = "Gib deine E-Mail-Adresse ein, und wir senden dir einen Einmalcode.";
+"emailEntry.submit" = "Weiter";
+
+// OTP entry
+"otp.title" = "Code eingeben";
+"otp.sentTo" = "Gib den 6-stelligen Code ein, der an %@ gesendet wurde";
+"otp.resend" = "Code erneut senden";
+"otp.resendCountdown" = "Code in %d s erneut senden";
+"otp.codeLabel" = "Einmalcode, %d Stellen";
+"otp.codeHint" = "Doppeltippen zum Bearbeiten.";
+
+// Sign out confirmation
+"signOut.cancel" = "Abbrechen";
+
+// Account (Profile → Account; app-shell + account-deletion specs)
+"account.title" = "Account";
+"account.identitySection" = "Account";
+"account.identityFooter" = "Beim Abmelden bleiben die Daten auf diesem Gerät erhalten. Bei der nächsten Anmeldung werden sie wiederhergestellt.";
+"account.thisDeviceSection" = "Dieses Gerät";
+"account.thisDeviceFooter" = "Entfernt nur die Daten dieses Accounts von diesem Gerät und meldet dich ab. Synchronisierte Daten bleiben auf dem Server.";
+"account.deleteLocalData" = "Lokale Daten löschen";
+"account.signOutConfirmTitle" = "Abmelden?";
+"account.signOutConfirmMessage" = "Du wirst auf diesem Gerät abgemeldet. Deine Daten bleiben auf diesem Gerät und auf dem Server.";
+"account.permanentSection" = "Endgültiges Löschen";
+"account.permanentFooter" = "Löscht deinen Lifio-Account und die synchronisierten Daten sowie die Daten dieses Accounts auf diesem Gerät endgültig. Deine anderen Geräte werden abgemeldet.";
+"account.deleteTitle" = "Account und lokale Daten löschen?";
+"account.deleteMessage" = "Dies löscht deinen Lifio-Account sowie alle synchronisierten Einträge, Kategorien und Notizen endgültig und entfernt die Daten dieses Accounts von diesem Gerät. Deine anderen Geräte werden abgemeldet.";
+"account.deleteConfirm" = "Account und lokale Daten löschen";
+"account.deletingProgress" = "Account wird gelöscht…";
+"account.deleteError" = "Dein Account konnte nicht gelöscht werden. Bitte versuche es erneut.";
+"account.deleteFailedTitle" = "Account konnte nicht gelöscht werden";
+"account.deleteOffline" = "Du bist offline. Stelle eine Internetverbindung her und versuche es erneut.";
+"account.deleteOfflineTitle" = "Du bist offline";
+"account.stillExists" = "Dein Account existiert weiterhin. Es wurden keine Daten gelöscht.";
+"account.stillExistsTitle" = "Account existiert weiterhin";
+"account.pendingAppleUnlink" = "Account gelöscht. Die Trennung der Apple-Berechtigung läuft noch und wird automatisch abgeschlossen.";
+"account.cleanupRetryTitle" = "Account-Bereinigung abschließen";
+"account.cleanupRetryMessage" = "Dein Account wurde gelöscht, aber einige lokale Daten konnten nicht entfernt werden. Starte die Bereinigung jetzt erneut.";
+"account.cleanupRetryConfirm" = "Jetzt bereinigen";
+
+// Validation (unified messages — Requirements U2/U4: one merged message per field)
+"common.and" = "und";
+"validation.emailEmpty" = "E-Mail ist erforderlich.";
+"validation.email.prefix" = "E-Mail muss";
+"validation.email.rule.invalid" = "eine gültige E-Mail-Adresse sein";
+"validation.email.rule.tooLong" = "höchstens 254 Zeichen lang sein";
+"validation.otpEmpty" = "Gib den Code ein.";
+"validation.otp.prefix" = "Der Code muss";
+"validation.otp.rule.invalid" = "ein 6-stelliger Code sein";
+
+// Server errors (mapped from error codes)
+"error.invalid_body" = "Bitte prüfe deine Eingabe.";
+"error.internal_error" = "Auf dem Server ist ein Fehler aufgetreten. Bitte versuche es erneut.";
+"error.rate_limited" = "Zu viele Versuche. Versuche es später erneut.";
+"error.invalid_otp" = "Falscher Code. Versuche es erneut.";
+"error.otp_expired" = "Dieser Code ist abgelaufen. Fordere einen neuen an.";
+"error.otp_attempts_exceeded" = "Zu viele Versuche. Fordere einen neuen Code an.";
+"error.invalid_refresh" = "Sitzung abgelaufen. Bitte melde dich erneut an.";
+"error.token_reuse" = "Sitzung aus Sicherheitsgründen ungültig. Bitte melde dich erneut an.";
+"error.offline" = "Du bist offline.";
+"error.unknown" = "Etwas ist schiefgelaufen. Bitte versuche es erneut.";
+"error.unauthorized" = "Sitzung abgelaufen. Bitte melde dich erneut an.";
+"error.invalid_request" = "Geräteinformationen fehlen. Bitte aktualisiere die App und versuche es erneut.";
+"error.refresh_expired" = "Sitzung abgelaufen. Bitte melde dich erneut an.";
+"error.refresh_attempt_completed" = "Sitzung wurde bereits aktualisiert. Bitte versuche es erneut.";
+"error.refresh_attempt_conflict" = "Anmeldekonflikt. Bitte versuche es erneut.";
+"error.apple_not_configured" = "„Mit Apple anmelden“ ist vorübergehend nicht verfügbar. Bitte versuche es später erneut.";
+"error.invalid_apple_token" = "„Mit Apple anmelden“ ist fehlgeschlagen. Bitte versuche es erneut.";
+
+// Apple sign in
+"appleSignIn.title" = "Mit Apple anmelden";
+"appleSignIn.error" = "„Mit Apple anmelden“ ist fehlgeschlagen. Bitte versuche es erneut.";
+
+// Timer
+"timer.start" = "Start";
+"timer.stop" = "Stopp";
+"timer.stopHint" = "Stoppt den Timer und speichert den Eintrag";
+"timer.idlePrompt" = "Gib einen Aktivitätsnamen ein, um zu starten";
+"timer.namePlaceholder" = "Woran hast du gearbeitet?";
+"timer.saved" = "Gespeichert";
+"timer.saving" = "Wird gespeichert…";
+"timer.running" = "Läuft";
+"timer.ready" = "Bereit";
+"timer.chooserRecent" = "Zuletzt";
+"timer.recentsEmptyHint" = "Aktivitäten, die du trackst, erscheinen hier.";
+"timer.selectActivity" = "%@ auswählen";
+"timer.compactStop" = "Timer stoppen und speichern";
+"timer.compactRunning" = "%@: Timer läuft";
+"timer.startedAt" = "Um %@ gestartet";
+"timer.startedYesterday" = "Gestern um %@ gestartet";
+"timer.startEditorTitle" = "Startzeit";
+"timer.startToday" = "Heute";
+"timer.startYesterday" = "Gestern";
+"timer.startConfirm" = "Startzeit bestätigen";
+"timer.startForward15" = "Start um 15 Minuten nach hinten verschieben";
+"timer.startForward30" = "Start um 30 Minuten nach hinten verschieben";
+
+// Live Activity (renders in the widget extension from the shared strings)
+"activity.savedWithDuration" = "%@ gespeichert";
+
+// App shell
+"tab.track" = "Erfassen";
+"tab.history" = "Verlauf";
+"tab.insights" = "Einblicke";
+"profile.title" = "Profil";
+"profile.account" = "Account";
+"profile.signOut" = "Abmelden";
+"profile.syncNow" = "Sync starten";
+"profile.syncing" = "Wird synchronisiert…";
+"profile.syncedSuccessfully" = "Erfolgreich synchronisiert";
+"profile.lastSynced.ago" = "vor %@";
+"profile.lastSynced.justNow" = "Vor weniger als einer Minute";
+"profile.syncError" = "Sync fehlgeschlagen. Versuche es erneut.";
+"profile.categories" = "Kategorien";
+"profile.onDevice" = "Auf diesem Gerät";
+"profile.onDeviceFooter" = "Kategorien und Zeiteinträge werden auf diesem Gerät gespeichert. Sync ist optional.";
+"profile.eraseLocalData" = "Lokale Daten löschen";
+"profile.eraseLocalDataConfirmTitle" = "Lokale Daten löschen?";
+"profile.eraseLocalDataConfirmMessage" = "Dies löscht alle Kategorien, Einträge und ausstehenden Sync-Daten auf diesem Gerät endgültig und meldet dich ab.";
+"profile.eraseConfirm" = "Löschen";
+"profile.eraseCancel" = "Abbrechen";
+// Build-configuration suffix for the Profile version row (universal
+// technical term — identical in de).
+"profile.versionDebugSuffix" = "Debug";
+// Release-channel badge for the Profile version row (manual-tag-releases;
+// universal technical term — identical in de).
+"profile.versionInternalSuffix" = "Internal";
+
+// Destination empty states
+"history.emptyTitle" = "Hier ist noch nichts";
+"history.emptySubtitle" = "Hier siehst du deine abgeschlossenen Zeiterfassungen in zeitlicher Reihenfolge.";
+"insights.emptyTitle" = "Hier ist noch nichts";
+"insights.emptySubtitle" = "Muster zeigen sich, sobald du etwas Zeit getrackt hast.";
+
+// History day-group labels
+"history.day.today" = "Heute";
+"history.day.yesterday" = "Gestern";
+
+// In-progress indicator
+"history.inProgress" = "Läuft";
+
+// Day total suffix
+"history.tracked" = "erfasst";
+
+// Notes indicator (history-entry-list)
+"history.hasNotes" = "hat Notizen";
+
+// History search (history-search)
+"history.matching" = "in Treffern";
+"history.search.prompt" = "Einträge nach Name und Kategorie suchen";
+"history.search.noResults" = "Keine passenden Einträge";
+"history.search.noResults.subtitle" = "Versuche es mit anderen Wörtern oder Daten.";
+"history.search.clear" = "Suche löschen";
+"history.search.hint" = "Beispiel: morgens Training in:name,notes started:2026-10-01..2026-10-31 OR Schwimmen has:notes";
+"history.search.notesLabel" = "Notizen:";
+"history.search.error.unknown" = "Unbekannter Qualifizierer „%@“. Verwende in:, started:, ended:, duration: oder has:.";
+"history.search.error.scope" = "Unbekanntes Feld „%@“. Verwende name, categories oder notes.";
+"history.search.error.empty" = "Wert fehlt nach „%@“.";
+"history.search.error.quote" = "Offenes Anführungszeichen. Schließe jedes \" und verwende \\\" oder \\\\ in Phrasen.";
+"history.search.error.date" = "Prüfe das Datum nach „%@“. Verwende YYYY-MM-DD, YYYY-MM-DDTHH:MM:SSZ oder HH:MM.";
+"history.search.error.range" = "Prüfe den Bereich „%@“. Verwende A..B, A..* oder *..B mit der früheren Grenze zuerst.";
+"history.search.error.operator" = "Prüfe „%@“. Verwende AND/OR zwischen Gruppen; Klammern und negierte Qualifizierer (außer -has:notes und -has:category) werden nicht unterstützt.";
+"history.search.error.has" = "Prüfe has:\"%@\". Verwende has:notes oder has:category (negieren mit -has:).";
+"history.search.error.time" = "Prüfe die Uhrzeit in „%@“. Verwende HH:MM oder HH:MM:SS (00:00–23:59).";
+"history.search.error.duration" = "Prüfe die Dauer in „%@“. Verwende d/h/m/s-Einheiten, z. B. 1h, 90m, 2d5h (größte Einheit zuerst).";
+
+// History pull-to-refresh (history-pull-to-sync)
+"history.pull.offline" = "Du bist offline. Stelle eine Internetverbindung her und versuche es erneut.";
+"history.syncError.title" = "Sync fehlgeschlagen";
+"common.ok" = "OK";
+
+// Insights breakdown (insights-breakdown)
+"insights.period.today" = "Heute";
+"insights.period.week" = "Diese Woche";
+"insights.period.all" = "Gesamt";
+"insights.lens.category" = "Nach Kategorie";
+"insights.lens.activity" = "Nach Aktivität";
+"insights.noCategory" = "Ohne Kategorie";
+"insights.footnote" = "Ein Eintrag mit mehreren Kategorien zählt jeweils voll.";
+"insights.empty.today" = "Heute noch nichts getrackt.";
+"insights.empty.week" = "Diese Woche noch nichts getrackt.";
+
+
+
+// Log Time sheet (manual-entry spec)
+"logTime.title" = "Zeit eintragen";
+"logTime.cancel" = "Abbrechen";
+"logTime.starts" = "Beginn";
+"logTime.ends" = "Ende";
+
+// Unified entry form (entry-editor spec: EDIT modes)
+"entry.editTitle" = "Eintrag bearbeiten";
+"entry.dismissLabel" = "Schließen";
+"entry.confirmAddLabel" = "Eintrag hinzufügen";
+"entry.confirmSaveLabel" = "Eintrag speichern";
+"entry.deleteTitle" = "Diesen Eintrag löschen?";
+"entry.deleteMessage" = "Dieser Eintrag wird gelöscht. Zum Rückgängigmachen schütteln.";
+"entry.deleteConfirm" = "Löschen";
+"entry.staleError" = "Dieser Eintrag wurde andernorts geändert. Schließe ihn und öffne ihn erneut, dann versuche es noch einmal.";
+"entry.nameLabel" = "Name";
+"entry.namePlaceholder" = "z. B. Fitnessstudio";
+"entry.duration" = "Dauer: %@";
+"entry.invalidInterval" = "Das Ende muss nach dem Beginn liegen";
+"entry.categoriesLabel" = "Kategorien";
+"entry.notesLabel" = "Notizen";
+"entry.notesPlaceholder" = "Optionale Notizen";
+
+// History manual entry (add-manual-entry)
+"history.logTime" = "Zeit eintragen";
+
+// Name picker (dedicated-name-picker: shared push page)
+"name.clear" = "Namensfeld leeren";
+"name.pickerTitle" = "Namen wählen";
+"name.pickerNoMatchHint" = "Keine Treffer – mit „Fertig“ übernimmst du „%@“ als neuen Namen.";
+"notes.editorSubtitle" = "%@ • %d/2000";
+"notes.editorCounter" = "%d/2000";
+"notes.editorPlaceholder" = "Liebes Tagebuch…";
+// Post-stop notes decision (preserve-running-notes-on-live-stop)
+"notes.stopDecisionTitle" = "Timer gestoppt";
+"notes.stopDecisionMessage" = "Du hast ungespeicherte Notizänderungen. Vor dem Speichern prüfen?";
+"notes.stopDecisionReview" = "Notizen prüfen";
+"notes.stopDecisionDiscard" = "Änderungen verwerfen";
+
+// Starter categories (category-management spec, seed requirement)
+"category.seed.work" = "Arbeit";
+"category.seed.hobby" = "Hobby";
+"category.seed.sport" = "Sport";
+"category.seed.education" = "Bildung";
+"category.seed.relax" = "Entspannung";
+"category.seed.sleep" = "Schlaf";
+"category.seed.entertainment" = "Unterhaltung";
+"category.seed.food" = "Essen";
+
+// Undo (chip selection accessibility)
+"undo.selected" = "Ausgewählt";
+"undo.notSelected" = "Nicht ausgewählt";
+"undo.selectedPosition" = "Ausgewählt, %d von %d";
+
+// Manage categories (category-management D4)
+"manage.categories.title" = "Kategorien";
+"manage.categories.add" = "Kategorie hinzufügen";
+"manage.categories.emptyTitle" = "Noch keine Kategorien";
+"manage.categories.emptySubtitle" = "Füge eine hinzu, um deine Einträge zu taggen.";
+"manage.categories.rowA11y" = "Kategorie";
+"manage.categories.editHint" = "Doppeltippen zum Bearbeiten.";
+"manage.categories.loading" = "Kategorien werden geladen…";
+"delete.category.title" = "Kategorie löschen?";
+"delete.category.message" = "%@ wird aus allen Einträgen entfernt. Deine Einträge bleiben erhalten. Zum Rückgängigmachen schütteln.";
+"delete.category.confirm" = "Löschen";
+"error.categoryExists" = "Eine Kategorie mit diesem Namen existiert bereits.";
+"error.conflict" = "Auf einem anderen Gerät bearbeitet. Die neueste Version wird angezeigt.";
+"error.localPersistence" = "Konnte nicht lokal gespeichert werden. Bitte versuche es erneut.";
+
+// Category editor (category-management D4)
+"categoryEditor.createTitle" = "Neue Kategorie";
+"categoryEditor.editTitle" = "Kategorie bearbeiten";
+"categoryEditor.nameLabel" = "Name";
+"categoryEditor.namePlaceholder" = "z. B. Sport";
+"categoryEditor.iconLabel" = "Symbol";
+"categoryEditor.iconUnavailable" = "Dieses Symbol ist auf dieser iOS-Version nicht verfügbar. Stattdessen wird ein Etikett-Symbol angezeigt.";
+"categoryEditor.save" = "Speichern";
+"categoryEditor.cancel" = "Abbrechen";
+"categoryEditor.dismissLabel" = "Schließen";
+"categoryEditor.confirmSaveLabel" = "Kategorie speichern";
+"categoryEditor.delete" = "Kategorie löschen";
+"category.nameRequired" = "Gib einen Kategorienamen ein.";
+"category.nameTooLong" = "Der Name darf höchstens 60 Zeichen lang sein.";
+
+// Catalog icon accessibility names
+"catalogIcon.clock" = "Uhr";
+"catalogIcon.laptopcomputer" = "Laptop";
+"catalogIcon.briefcase" = "Aktentasche";
+"catalogIcon.book" = "Buch";
+"catalogIcon.pencil.and.ruler" = "Stift und Lineal";
+"catalogIcon.brain.head.profile" = "Gehirn";
+"catalogIcon.figure.walk" = "Gehen";
+"catalogIcon.figure.run" = "Laufen";
+"catalogIcon.figure.strengthtraining" = "Krafttraining";
+"catalogIcon.figure.yoga" = "Yoga";
+"catalogIcon.figure.cycling" = "Radfahren";
+"catalogIcon.figure.swimming" = "Schwimmen";
+"catalogIcon.figure.soccer" = "Fußball";
+"catalogIcon.figure.basketball" = "Basketball";
+"catalogIcon.figure.tennis" = "Tennis";
+"catalogIcon.figure.gymnastics" = "Turnen";
+"catalogIcon.figure.mindandbody" = "Körper und Geist";
+"catalogIcon.figure.core.training" = "Rumpftraining";
+"catalogIcon.dumbbell" = "Hantel";
+"catalogIcon.bicycle" = "Fahrrad";
+"catalogIcon.books" = "Bücher";
+"catalogIcon.graduationcap" = "Absolventenhut";
+"catalogIcon.desktopcomputer" = "Desktopcomputer";
+"catalogIcon.keyboard" = "Tastatur";
+"catalogIcon.gamecontroller" = "Gamecontroller";
+"catalogIcon.fork.knife" = "Gabel und Messer";
+"catalogIcon.cup.and.saucer" = "Tasse und Untertasse";
+"catalogIcon.carrot" = "Karotte";
+"catalogIcon.bed.double" = "Bett";
+"catalogIcon.moon.stars" = "Mond und Sterne";
+"catalogIcon.moon.zzz" = "Schlafender Mond";
+"catalogIcon.film" = "Film";
+"catalogIcon.music.note" = "Musiknote";
+"catalogIcon.guitar" = "Gitarre";
+"catalogIcon.camera" = "Kamera";
+"catalogIcon.tv" = "Fernseher";
+"catalogIcon.musicalnotes" = "Musiknoten";
+"catalogIcon.paintbrush" = "Pinsel";
+"catalogIcon.house" = "Haus";
+"catalogIcon.car.fill" = "Auto";
+"catalogIcon.airplane" = "Flugzeug";
+"catalogIcon.cart" = "Einkaufswagen";
+"catalogIcon.phone" = "Telefon";
+"catalogIcon.hammer" = "Hammer";
+"catalogIcon.heart" = "Herz";
+"catalogIcon.leaf" = "Blatt";
+"catalogIcon.sparkles" = "Glitzer";
+"catalogIcon.pawprint" = "Pfotenabdruck";
+"catalogIcon.dog" = "Hund";
+"catalogIcon.cat" = "Katze";
+"catalogIcon.fish" = "Fisch";
+"catalogIcon.bird" = "Vogel";
+"catalogIcon.washer" = "Waschmaschine";
+"catalogIcon.dryer" = "Trockner";
+"catalogIcon.dishwasher" = "Geschirrspüler";
+"catalogIcon.refrigerator" = "Kühlschrank";
+"catalogIcon.sofa" = "Sofa";
+"catalogIcon.shower" = "Dusche";
+"catalogIcon.lamp.table" = "Tischlampe";
+"catalogIcon.person.2" = "Personen";
+"catalogIcon.figure.and.child.holdinghands" = "Familie";
+"catalogIcon.stroller" = "Kinderwagen";
+"catalogIcon.teddybear" = "Teddybär";
+"catalogIcon.stethoscope" = "Stethoskop";
+"catalogIcon.pill" = "Tablette";
+"catalogIcon.tag" = "Etikett";
+
+// Day planner (add-day-planner)
+"planner.title" = "Mein Tag";
+"planner.progressLabel" = "Erledigt: %1$d von %2$d";
+"planner.emptyHint" = "Noch keine Aufgaben. Füge unten eine hinzu.";
+"planner.inProgress" = "Läuft";
+"planner.composerPlaceholder" = "Aufgabe hinzufügen";
+"planner.createTitle" = "Neue Aufgabe";
+"planner.add" = "Hinzufügen";
+"planner.editorTitle" = "Aufgabe bearbeiten";
+"planner.save" = "Speichern";
+"planner.markDone" = "Als erledigt markieren";
+"planner.reopen" = "Als offen markieren";
+"planner.noMatch" = "Keine Treffer";
+"planner.reorder" = "Neu anordnen";
+"planner.blockedStart" = "Stoppe zuerst den Timer.";
+"planner.nameTooLong" = "Der Name ist zu lang (max. %lld Zeichen).";
+"planner.deleteRunning" = "Die laufende Aufgabe kann nicht gelöscht werden";
