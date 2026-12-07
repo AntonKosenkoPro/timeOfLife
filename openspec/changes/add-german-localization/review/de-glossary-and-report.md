@@ -399,3 +399,16 @@ which only the independent three-family review can give:
 - Publish proceeds as a draft checkpoint so CI runs on the real diff;
   full iOS green (5.2/5.3), smoke (6.1), and owner sign-off (3.5) stay
   unchecked. No ready/review/merge.
+
+## 17. Final-tree confirmation (tasks 4.1/5.2/5.3/5.5)
+
+- Full suite on the v2 tree: 1432/1432 TEST SUCCEEDED (iPhone 17,
+  iOS 27.2; first attempt hit the known lane flake - runner hung
+  pre-connection, exit 65 after 362 s - retry green in 41 s).
+- Filtered confirmation on the final committed tree (covers the 3
+  post-build string corrections G056/G057/G129, unpinned by tests):
+  first attempt hit the same pre-connection hang; retry green -
+  35/35 in LocalizationTests + LocalStoreSeedingTests, 0.35 s.
+- `swiftlint lint --strict` green (full + per-file), all builds
+  warning-free, `openspec validate --all --strict` 37/37, backend
+  suite green. FURPS U4/F6/U9 rows re-checked and updated.

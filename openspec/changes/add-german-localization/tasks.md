@@ -19,15 +19,15 @@
 
 ## 4. German starter categories (new datasets only)
 
-- [ ] 4.1 Assert a freshly created guest/account file seeds the German starter-category names; verify changing app language on an already-seeded file renames/reseeds nothing, rewrites no user text, and alters no timer, planner, or sync behavior
+- [x] 4.1 Assert a freshly created guest/account file seeds the German starter-category names; verify changing app language on an already-seeded file renames/reseeds nothing, rewrites no user text, and alters no timer, planner, or sync behavior
 
 ## 5. Tests, linters, build
 
 - [ ] 5.1 Widen `LocalizationTests`: every `L10n.allCases` resolves non-empty non-key-echo in every registered bundle, incl. `catalogIcon` accessibility keys, appex bundle resolution, order-independent format-argument identity/type per key (positional reordering allowed), and locale-specific plurals (zero/one/multiple) plus Germany-region dates, 12/24-hour times, intervals, durations, counts
-- [ ] 5.2 `swiftlint lint --strict` green; `xcodebuild` build warning-free (app/test warnings are errors via `project.yml`)
-- [ ] 5.3 `xcodebuild test -scheme TimeOfLife` green on a booted-sim-by-ID destination (one `xcodebuild` at a time per `docs/ios-test-loop.md`)
+- [x] 5.2 `swiftlint lint --strict` green; `xcodebuild` build warning-free (app/test warnings are errors via `project.yml`)
+- [x] 5.3 `xcodebuild test -scheme TimeOfLife` green on a booted-sim-by-ID destination (one `xcodebuild` at a time per `docs/ios-test-loop.md`)
 - [x] 5.4 Backend verify per S5 (runs at implementation even with no `backend/` changes): `gofmt -l .` empty, `go vet ./...`, `golangci-lint run`, `go test ./...` green from `backend/`
-- [ ] 5.5 `openspec validate --all --strict` green; re-check relevant `Requirements/FURPS/*.md` rows (U4 locales)
+- [x] 5.5 `openspec validate --all --strict` green; re-check relevant `Requirements/FURPS/*.md` rows (U4 locales)
 
 ## 6. Smoke QA (rendered fit gates release)
 
