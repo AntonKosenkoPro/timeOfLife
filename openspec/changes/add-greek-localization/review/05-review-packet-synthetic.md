@@ -13,9 +13,9 @@ Glossary/register: review/01-glossary-register.md. Plurals: review/03 (one/other
 | account.deleteFailedTitle | Account | Couldn't delete account | Αδυναμία διαγραφής λογαριασμού | —; — | — | 1.30x | PENDING |
 | account.deleteLocalData | Account | Delete local data | Διαγραφή τοπικών δεδομένων | —; — | — | 1.53x | PENDING |
 | account.deleteMessage | Account | This permanently deletes your Lifio account and all synced entries, categories, and notes, and removes this account's data from this device. Your other devices will be signed out. | Αυτό διαγράφει οριστικά τον λογαριασμό Lifio και όλες τις συγχρονισμένες εγγραφές, κατηγορίες και σημειώσεις, και καταργεί τα δεδομένα αυτού του λογαριασμού από αυτήν τη συσκευή. Οι άλλες συσκευές σας θα αποσυνδεθούν. | —; — | — | — | PENDING |
-| account.deleteOffline | Account | You are offline. Connect and try again. | Είστε εκτός σύνδεσης. Συνδεθείτε και δοκιμάστε ξανά. | —; — | — | 1.33x | PENDING |
+| account.deleteOffline | Account | You are offline. Connect and try again. | Είστε εκτός σύνδεσης. Συνδεθείτε στο διαδίκτυο και δοκιμάστε ξανά. | —; — | — | 1.33x | PENDING |
 | account.deleteOfflineTitle | Account | You're offline | Είστε εκτός σύνδεσης | —; — | — | 1.43x | PENDING |
-| account.deleteTitle | Account | Delete account and local data? | Διαγραφή λογαριασμού και τοπικών δεδομένων; | —; — | — | 1.43x | PENDING |
+| account.deleteTitle | Account | Delete account and local data? | Διαγραφή λογαριασμού και τοπικών δεδομένων; | —; — | — | 1.43x | PENDING |
 | account.deletingProgress | Account | Deleting account… | Διαγραφή λογαριασμού… | —; — | — | — | PENDING |
 | account.identityFooter | Account | Signing out keeps this device's data. Signing back in restores it. | Η αποσύνδεση διατηρεί τα δεδομένα αυτής της συσκευής. Η επανασύνδεση τα επαναφέρει. | —; — | — | — | PENDING |
 | account.identitySection | Account | Account | Λογαριασμός | —; — | — | 1.57x | PENDING |
@@ -23,7 +23,7 @@ Glossary/register: review/01-glossary-register.md. Plurals: review/03 (one/other
 | account.permanentFooter | Account | Permanently deletes your Lifio account and synced data, plus this account's data on this device. Your other devices will be signed out. | Διαγράφει οριστικά τον λογαριασμό Lifio και τα συγχρονισμένα δεδομένα σας, καθώς και τα δεδομένα αυτού του λογαριασμού σε αυτήν τη συσκευή. Οι άλλες συσκευές σας θα αποσυνδεθούν. | —; — | — | 1.32x | PENDING |
 | account.permanentSection | Account | Permanent Deletion | Οριστική διαγραφή | —; — | — | — | PENDING |
 | account.signOutConfirmMessage | Account | You will be signed out on this device. Your data stays on this device and on the relay. | Θα αποσυνδεθείτε σε αυτήν τη συσκευή. Τα δεδομένα σας παραμένουν σε αυτήν τη συσκευή και στο ρελέ. | —; — | — | — | PENDING |
-| account.signOutConfirmTitle | Account | Sign out? | Αποσύνδεση; | —; — | — | — | PENDING |
+| account.signOutConfirmTitle | Account | Sign out? | Αποσύνδεση; | —; — | — | — | PENDING |
 | account.stillExists | Account | Your account still exists. No data was deleted. | Ο λογαριασμός σας εξακολουθεί να υπάρχει. Δεν διαγράφηκαν δεδομένα. | —; — | — | 1.43x | PENDING |
 | account.stillExistsTitle | Account | Account still exists | Ο λογαριασμός εξακολουθεί να υπάρχει | —; — | — | 1.80x | PENDING |
 | account.thisDeviceFooter | Account | Removes only this account's data from this device and signs you out. Synced data stays on the relay. | Καταργεί μόνο τα δεδομένα αυτού του λογαριασμού από αυτήν τη συσκευή και σας αποσυνδέει. Τα συγχρονισμένα δεδομένα παραμένουν στο ρελέ. | —; — | — | 1.35x | PENDING |
@@ -82,8 +82,8 @@ Glossary/register: review/01-glossary-register.md. Plurals: review/03 (one/other
 | catalogIcon.leaf | Icon a11y | Leaf | Φύλλο | —; — | — | — | PENDING |
 | catalogIcon.moon.stars | Icon a11y | Moon and stars | Φεγγάρι και αστέρια | —; — | — | 1.36x | PENDING |
 | catalogIcon.moon.zzz | Icon a11y | Sleeping moon | Φεγγάρι ύπνου | —; — | — | — | PENDING |
-| catalogIcon.music.note | Icon a11y | Music note | Νότα | —; — | — | — | PENDING |
-| catalogIcon.musicalnotes | Icon a11y | Music notes | Νότες | —; — | — | — | PENDING |
+| catalogIcon.music.note | Icon a11y | Music note | Μουσική νότα | —; — | — | — | PENDING |
+| catalogIcon.musicalnotes | Icon a11y | Music notes | Μουσικές νότες | —; — | — | — | PENDING |
 | catalogIcon.paintbrush | Icon a11y | Paintbrush | Πινέλο | —; — | — | — | PENDING |
 | catalogIcon.pawprint | Icon a11y | Paw print | Πατημασιά | —; — | — | — | PENDING |
 | catalogIcon.pencil.and.ruler | Icon a11y | Pencil and ruler | Μολύβι και χάρακας | —; — | — | — | PENDING |
@@ -125,7 +125,7 @@ Glossary/register: review/01-glossary-register.md. Plurals: review/03 (one/other
 | common.ok | Common | OK | Εντάξει | —; — | Y | 3.50x | PENDING |
 | delete.category.confirm | Delete category | Delete | Διαγραφή | —; — | — | 1.33x | PENDING |
 | delete.category.message | Delete category | %@ will be untagged from all entries. Your entries are kept. You can shake to undo. | Το %@ θα αφαιρεθεί από όλες τις εγγραφές. Οι εγγραφές σας διατηρούνται. Μπορείτε να ανακινήσετε για αναίρεση. | %@; %@→«Γυμναστήριο»/«Αθλητισμός» | — | 1.31x | PENDING |
-| delete.category.title | Delete category | Delete category? | Διαγραφή κατηγορίας; | —; — | — | — | PENDING |
+| delete.category.title | Delete category | Delete category? | Διαγραφή κατηγορίας; | —; — | — | — | PENDING |
 | emailEntry.email | Email entry | Email | Email | —; — | — | — | PENDING |
 | emailEntry.submit | Email entry | Continue | Συνέχεια | —; — | — | — | PENDING |
 | emailEntry.subtitle | Email entry | Enter your email and we’ll send you a one-time code. | Εισαγάγετε το email σας και θα σας στείλουμε έναν κωδικό μίας χρήσης. | —; — | — | 1.33x | PENDING |
@@ -135,7 +135,7 @@ Glossary/register: review/01-glossary-register.md. Plurals: review/03 (one/other
 | entry.confirmSaveLabel | Entry form | Save entry | Αποθήκευση εγγραφής | —; — | Y | 1.90x | PENDING |
 | entry.deleteConfirm | Entry form | Delete | Διαγραφή | —; — | — | 1.33x | PENDING |
 | entry.deleteMessage | Entry form | This entry will be deleted. You can shake to undo. | Αυτή η εγγραφή θα διαγραφεί. Μπορείτε να ανακινήσετε για αναίρεση. | —; — | — | 1.32x | PENDING |
-| entry.deleteTitle | Entry form | Delete this entry? | Διαγραφή αυτής της εγγραφής; | —; — | — | 1.56x | PENDING |
+| entry.deleteTitle | Entry form | Delete this entry? | Διαγραφή αυτής της εγγραφής; | —; — | — | 1.56x | PENDING |
 | entry.dismissLabel | Entry form | Close | Κλείσιμο | —; — | — | 1.60x | PENDING |
 | entry.duration | Entry form | Duration: %@ | Διάρκεια: %@ | %@; %@→«Γυμναστήριο»/«Αθλητισμός» | — | — | PENDING |
 | entry.editTitle | Entry form | Edit entry | Επεξεργασία εγγραφής | —; — | — | 2.00x | PENDING |
@@ -167,7 +167,7 @@ Glossary/register: review/01-glossary-register.md. Plurals: review/03 (one/other
 | error.unknown | Server error | Something went wrong. Please try again. | Κάτι πήγε στραβά. Δοκιμάστε ξανά. | —; — | — | — | PENDING |
 | guest.deleteLocalData | Guest | Delete local data | Διαγραφή τοπικών δεδομένων | —; — | — | 1.53x | PENDING |
 | guest.deleteLocalDataConfirmMessage | Guest | This permanently deletes all time entries, tasks, categories, drafts, and pending local data on this device. No account is involved, so there is nothing to sync or recover afterwards. | Αυτό διαγράφει οριστικά όλες τις χρονικές εγγραφές, τις εργασίες, τις κατηγορίες, τα πρόχειρα και τα εκκρεμή τοπικά δεδομένα σε αυτήν τη συσκευή. Δεν υπάρχει λογαριασμός, επομένως δεν υπάρχει τίποτα για συγχρονισμό ή ανάκτηση στη συνέχεια. | —; — | — | 1.31x | PENDING |
-| guest.deleteLocalDataConfirmTitle | Guest | Delete local data? | Διαγραφή τοπικών δεδομένων; | —; — | — | 1.50x | PENDING |
+| guest.deleteLocalDataConfirmTitle | Guest | Delete local data? | Διαγραφή τοπικών δεδομένων; | —; — | — | 1.50x | PENDING |
 | history.day.today | History | Today | Σήμερα | —; — | — | — | PENDING |
 | history.day.yesterday | History | Yesterday | Χθες | —; — | — | — | PENDING |
 | history.emptySubtitle | History | Your completed sessions will form a timeline here. | Οι ολοκληρωμένες συνεδρίες σας θα σχηματίσουν εδώ ένα χρονολόγιο. | —; — | — | — | PENDING |
@@ -175,20 +175,20 @@ Glossary/register: review/01-glossary-register.md. Plurals: review/03 (one/other
 | history.hasNotes | History | has notes | έχει σημειώσεις | —; — | — | 1.67x | PENDING |
 | history.inProgress | History | In progress | Σε εξέλιξη | —; — | — | — | PENDING |
 | history.logTime | History | Log time | Καταγραφή χρόνου | —; — | — | 2.00x | PENDING |
-| history.matching | History | matching | αντίστοιχα | —; — | — | — | PENDING |
-| history.pull.offline | History | You're offline. Connect and try again. | Είστε εκτός σύνδεσης. Συνδεθείτε και δοκιμάστε ξανά. | —; — | — | 1.37x | PENDING |
+| history.matching | History | matching | που ταιριάζουν | —; — | — | — | PENDING |
+| history.pull.offline | History | You're offline. Connect and try again. | Είστε εκτός σύνδεσης. Συνδεθείτε στο διαδίκτυο και δοκιμάστε ξανά. | —; — | — | 1.37x | PENDING |
 | history.search.clear | History | Clear search | Εκκαθάριση αναζήτησης | —; — | Y | 1.75x | PENDING |
 | history.search.error.date | History | Check the date after \"%@\". Use YYYY-MM-DD, YYYY-MM-DDTHH:MM:SSZ, or HH:MM. | Ελέγξτε την ημερομηνία μετά το «%@». Χρησιμοποιήστε YYYY-MM-DD, YYYY-MM-DDTHH:MM:SSZ ή HH:MM. | \" / %@ / \"; %@→«Γυμναστήριο»/«Αθλητισμός» | — | — | PENDING |
 | history.search.error.duration | History | Check the duration in \"%@\". Use d/h/m/s units, e.g. 1h, 90m, 2d5h (largest unit first). | Ελέγξτε τη διάρκεια στο «%@». Χρησιμοποιήστε μονάδες d/h/m/s, π.χ. 1h, 90m, 2d5h (με τη μεγαλύτερη μονάδα πρώτη). | \" / %@ / \"; %@→«Γυμναστήριο»/«Αθλητισμός» | — | — | PENDING |
 | history.search.error.empty | History | Missing value after \"%@\". | Λείπει τιμή μετά το «%@». | \" / %@ / \"; %@→«Γυμναστήριο»/«Αθλητισμός» | — | — | PENDING |
 | history.search.error.has | History | Check has:\"%@\". Use has:notes or has:category (negate with -has:). | Ελέγξτε το has:«%@». Χρησιμοποιήστε has:notes ή has:category (άρνηση με -has:). | \" / %@ / \"; %@→«Γυμναστήριο»/«Αθλητισμός» | — | — | PENDING |
-| history.search.error.operator | History | Check \"%@\". Use AND/OR between groups; parentheses and negated qualifiers (except -has:notes and -has:category) are not supported. | Ελέγξτε το «%@». Χρησιμοποιήστε AND/OR μεταξύ ομάδων· οι παρενθέσεις και οι αρνητικοί προσδιοριστές (εκτός από -has:notes και -has:category) δεν υποστηρίζονται. | \" / %@ / \"; %@→«Γυμναστήριο»/«Αθλητισμός» | — | — | PENDING |
+| history.search.error.operator | History | Check \"%@\". Use AND/OR between groups; parentheses and negated qualifiers (except -has:notes and -has:category) are not supported. | Ελέγξτε το «%@». Χρησιμοποιήστε AND/OR μεταξύ ομάδων· οι παρενθέσεις και οι αρνητικοί προσδιοριστές (εκτός από -has:notes και -has:category) δεν υποστηρίζονται. | \" / %@ / \"; %@→«Γυμναστήριο»/«Αθλητισμός» | — | — | PENDING |
 | history.search.error.quote | History | Unfinished quote. Close every \" and use \\\" or \\\\ inside phrases. | Μη κλεισμένο εισαγωγικό. Κλείστε κάθε \" και χρησιμοποιήστε \\\" ή \\\\ μέσα σε φράσεις. | \" / \"; — | — | — | PENDING |
 | history.search.error.range | History | Check the range \"%@\". Use A..B, A..*, or *..B with the earlier bound first. | Ελέγξτε το εύρος «%@». Χρησιμοποιήστε A..B, A..* ή *..B με το παλαιότερο όριο πρώτο. | \" / %@ / \"; %@→«Γυμναστήριο»/«Αθλητισμός» | — | — | PENDING |
 | history.search.error.scope | History | Unknown field \"%@\". Use name, categories, or notes. | Άγνωστο πεδίο «%@». Χρησιμοποιήστε name, categories ή notes. | \" / %@ / \"; %@→«Γυμναστήριο»/«Αθλητισμός» | — | — | PENDING |
 | history.search.error.time | History | Check the time in \"%@\". Use HH:MM or HH:MM:SS (00:00–23:59). | Ελέγξτε την ώρα στο «%@». Χρησιμοποιήστε HH:MM ή HH:MM:SS (00:00–23:59). | \" / %@ / \"; %@→«Γυμναστήριο»/«Αθλητισμός» | — | — | PENDING |
 | history.search.error.unknown | History | Unknown qualifier \"%@\". Use in:, started:, ended:, duration:, or has:. | Άγνωστος προσδιοριστής «%@». Χρησιμοποιήστε in:, started:, ended:, duration: ή has:. | \" / %@ / \"; %@→«Γυμναστήριο»/«Αθλητισμός» | — | — | PENDING |
-| history.search.hint | History | Example: morning gym in:name,notes started:2026-10-01..2026-10-31 OR swim has:notes | Παράδειγμα: πρωινό τρέξιμο in:name,notes started:2026-10-01..2026-10-31 OR κολύμπι has:notes | —; — | — | — | PENDING |
+| history.search.hint | History | Example: morning gym in:name,notes started:2026-10-01..2026-10-31 OR swim has:notes | Παράδειγμα: πρωινό γυμναστήριο in:name,notes started:2026-10-01..2026-10-31 OR κολύμπι has:notes | —; — | — | — | PENDING |
 | history.search.noResults | History | No matching entries | Δεν βρέθηκαν εγγραφές | —; — | — | — | PENDING |
 | history.search.noResults.subtitle | History | Try different words or dates. | Δοκιμάστε διαφορετικές λέξεις ή ημερομηνίες. | —; — | — | 1.52x | PENDING |
 | history.search.notesLabel | History | Notes: | Σημειώσεις: | —; — | — | 1.83x | PENDING |
@@ -221,10 +221,10 @@ Glossary/register: review/01-glossary-register.md. Plurals: review/03 (one/other
 | name.pickerNoMatchHint | Name picker | No matches — Done will use “%@” as a new name. | Δεν υπάρχουν αντιστοιχίες — η Ολοκλήρωση θα χρησιμοποιήσει το «%@» ως νέο όνομα. | %@; %@→«Γυμναστήριο»/«Αθλητισμός» | — | 1.74x | PENDING |
 | name.pickerTitle | Name picker | Choose name | Επιλογή ονόματος | —; — | — | 1.45x | PENDING |
 | notes.editorCounter | Notes | %d/2000 | %d/2000 | %d; — | — | — | PENDING |
-| notes.editorPlaceholder | Notes | Dear diary... | Αγαπημένο ημερολόγιο... | —; — | — | 1.77x | PENDING |
+| notes.editorPlaceholder | Notes | Dear diary... | Αγαπητό ημερολόγιο... | —; — | — | 1.77x | PENDING |
 | notes.editorSubtitle | Notes | %@ • %d/2000 | %@ • %d/2000 | %@ / %d; %@→«Γυμναστήριο»/«Αθλητισμός» | — | — | PENDING |
 | notes.stopDecisionDiscard | Notes | Discard Changes | Απόρριψη αλλαγών | —; — | — | — | PENDING |
-| notes.stopDecisionMessage | Notes | You have unsaved note changes. Review them before saving? | Έχετε μη αποθηκευμένες αλλαγές σημειώσεων. Θέλετε να τις ελέγξετε πριν από την αποθήκευση; | —; — | — | 1.58x | PENDING |
+| notes.stopDecisionMessage | Notes | You have unsaved note changes. Review them before saving? | Έχετε μη αποθηκευμένες αλλαγές σημειώσεων. Θέλετε να τις ελέγξετε πριν από την αποθήκευση; | —; — | — | 1.58x | PENDING |
 | notes.stopDecisionReview | Notes | Review Notes | Έλεγχος σημειώσεων | —; — | — | 1.50x | PENDING |
 | notes.stopDecisionTitle | Notes | Timer stopped | Το χρονόμετρο σταμάτησε | —; — | — | 1.77x | PENDING |
 | otp.codeHint | OTP | Double tap to edit | Πατήστε δύο φορές για επεξεργασία | —; — | — | 1.83x | PENDING |
@@ -241,11 +241,11 @@ Glossary/register: review/01-glossary-register.md. Plurals: review/03 (one/other
 | planner.editorTitle | Planner | Edit task | Επεξεργασία εργασίας | —; — | — | 2.22x | PENDING |
 | planner.emptyHint | Planner | No tasks yet. Add one below. | Δεν υπάρχουν εργασίες ακόμα. Προσθέστε μία παρακάτω. | —; — | — | 1.86x | PENDING |
 | planner.inProgress | Planner | In progress | Σε εξέλιξη | —; — | — | — | PENDING |
-| planner.markDone | Planner | Mark done | Σήμανση ως ολοκληρωμένης | —; — | Y | 2.67x | PENDING |
+| planner.markDone | Planner | Mark done | Ολοκλήρωση | —; — | Y | 2.67x | PENDING |
 | planner.nameTooLong | Planner | Name is too long (max %lld characters). | Το όνομα είναι πολύ μεγάλο (μέγ. %lld χαρακτήρες). | %lld; %lld→200 | — | — | PENDING |
 | planner.noMatch | Planner | No matches | Δεν υπάρχουν αντιστοιχίες | —; — | — | 2.50x | PENDING |
 | planner.progressLabel | Planner | Done %1$d of %2$d | Ολοκληρώθηκαν %1$d από %2$d | —; 1 από 4 | — | 1.59x | PENDING |
-| planner.reopen | Planner | Reopen | Εκ νέου άνοιγμα | —; — | Y | 2.50x | PENDING |
+| planner.reopen | Planner | Reopen | Επανάνοιγμα | —; — | Y | 2.50x | PENDING |
 | planner.reorder | Planner | Reorder | Αναδιάταξη | —; — | — | 1.43x | PENDING |
 | planner.save | Planner | Save | Αποθήκευση | —; — | Y | 2.50x | PENDING |
 | planner.title | Planner | My Day | Η ημέρα μου | —; — | — | 1.83x | PENDING |
@@ -256,7 +256,7 @@ Glossary/register: review/01-glossary-register.md. Plurals: review/03 (one/other
 | profile.eraseConfirm | Profile | Erase | Διαγραφή | —; — | Y | 1.60x | PENDING |
 | profile.eraseLocalData | Profile | Erase local data | Διαγραφή τοπικών δεδομένων | —; — | — | 1.62x | PENDING |
 | profile.eraseLocalDataConfirmMessage | Profile | This permanently deletes all categories, entries, and pending sync data on this device, and signs you out. | Αυτό διαγράφει οριστικά όλες τις κατηγορίες, τις εγγραφές και τα εκκρεμή δεδομένα συγχρονισμού σε αυτήν τη συσκευή, και σας αποσυνδέει. | —; — | — | — | PENDING |
-| profile.eraseLocalDataConfirmTitle | Profile | Erase local data? | Διαγραφή τοπικών δεδομένων; | —; — | — | 1.59x | PENDING |
+| profile.eraseLocalDataConfirmTitle | Profile | Erase local data? | Διαγραφή τοπικών δεδομένων; | —; — | — | 1.59x | PENDING |
 | profile.guestFooter | Profile | Your history stays on this device until you enable sync. | Το ιστορικό σας παραμένει σε αυτήν τη συσκευή μέχρι να ενεργοποιήσετε τον συγχρονισμό. | —; — | — | 1.54x | PENDING |
 | profile.lastSynced.ago | Profile | %@ ago | πριν από %@ | %@; %@→«Γυμναστήριο»/«Αθλητισμός» | — | 1.83x | PENDING |
 | profile.lastSynced.justNow | Profile | Less than a minute ago | Πριν από λιγότερο από ένα λεπτό | —; — | — | 1.41x | PENDING |
@@ -286,9 +286,9 @@ Glossary/register: review/01-glossary-register.md. Plurals: review/03 (one/other
 | tab.track | Tabs | Track | Παρακολούθηση | —; — | Y | 2.60x | PENDING |
 | timer.chooserRecent | Timer | Recent | Πρόσφατα | —; — | — | 1.33x | PENDING |
 | timer.compactRunning | Timer | %@, timer running | %@, το χρονόμετρο εκτελείται | %@; %@→«Γυμναστήριο»/«Αθλητισμός» | — | 1.65x | PENDING |
-| timer.compactStop | Timer | Stop and save timer | Διακοπή και αποθήκευση χρονομέτρου | —; — | Y | 1.79x | PENDING |
+| timer.compactStop | Timer | Stop and save timer | Διακοπή & αποθήκευση | —; — | Y | 1.79x | PENDING |
 | timer.idlePrompt | Timer | Enter an activity name to start | Εισαγάγετε όνομα δραστηριότητας για έναρξη | —; — | — | 1.35x | PENDING |
-| timer.namePlaceholder | Timer | What did you work on? | Σε τι εργαστήκατε; | —; — | — | — | PENDING |
+| timer.namePlaceholder | Timer | What did you work on? | Σε τι εργαστήκατε; | —; — | — | — | PENDING |
 | timer.ready | Timer | Ready | Έτοιμο | —; — | — | — | PENDING |
 | timer.recentsEmptyHint | Timer | Activities you track will appear here. | Οι δραστηριότητες που παρακολουθείτε θα εμφανιστούν εδώ. | —; — | — | 1.47x | PENDING |
 | timer.running | Timer | Running | Σε εξέλιξη | —; — | — | 1.43x | PENDING |
@@ -321,3 +321,18 @@ Glossary/register: review/01-glossary-register.md. Plurals: review/03 (one/other
 | welcome.guestAction | Welcome | Continue without an account | Συνέχεια χωρίς λογαριασμό | —; — | — | — | PENDING |
 | welcome.syncOptionalNote | Welcome | An account is only needed to sync across devices. | Ο λογαριασμός χρειάζεται μόνο για συγχρονισμό μεταξύ συσκευών. | —; — | — | — | PENDING |
 | welcome.tagline | Welcome | Personal time tracker. | Προσωπικός χρονομετρητής. | —; — | — | — | PENDING |
+
+## Tight surfaces + synthetic screenshot plan (task 4.1, post-gate execution)
+
+Packet table above flags 28 TIGHT keys (buttons, tabs, day headers) + 163 keys over 1.3× EN (prose/errors/alerts that wrap). No screenshots are committed to git (no-binaries rule); captures stay in `/tmp/lifio-el-shots/` or as PR attachments.
+
+Tight-surface inventory (synthetic data only — seed categories `Εργασία/Χόμπι/Αθλητισμός/Εκπαίδευση/Χαλάρωση/Ύπνος/Ψυχαγωγία/Φαγητό`, fake entry `Γυμναστήριο`, fake note `πρωινή προπόνηση`, never real user text):
+1. Tabs (`tab.track/track=Παρακολούθηση`, `tab.history`, `tab.insights`) — compact iPhone default + AX5: assert no truncation.
+2. Timer start/stop (`timer.start=Έναρξη`, `timer.stop=Διακοπή`, `timer.compactStop`) + running state (`timer.compactRunning` with `%@→Γυμναστήριο`).
+3. Entry form bar (`entry.confirmAddLabel`, `entry.confirmSaveLabel`), category editor bar (`categoryEditor.confirmSaveLabel`, `categoryEditor.save/delete/cancel`), planner rows (`planner.add/save/markDone/reopen`), profile rows (`profile.syncNow`, `profile.eraseConfirm`, `profile.signOut`), sync enrollment (`syncEnrollment.retry/cancel`), name picker (`name.clear`), search (`history.search.clear`), `common.ok`.
+4. History pinned day headers (`Σήμερα/Χθες` + `history.matching/tracked` totals), empty states (`history.emptyTitle`, `insights.emptyTitle`), Insights footnote (full-width, must not exceed two lines at AX5).
+5. Auth/destructive full-width buttons (`account.deleteConfirm`, `profile.eraseLocalData`) — accuracy over brevity, wrap allowed, no clipping.
+6. Live Activity: running (`timer.startedAt/startedYesterday` + `activity.savedWithDuration`) and saved states, Lock Screen + Dynamic Island compact/expanded.
+7. VoiceOver labels: `catalogIcon.*` (66), `undo.*`, `otp.codeLabel/codeHint`, `manage.categories.rowA11y`.
+
+Planned captures (`/tmp/lifio-el-shots/<surface>-<iphone|ipad>-<default|AX5>.png`): track-tabs, timer-idle, timer-running, entry-form, history-headers, history-search, insights-footnote, categories-manage, profile-rows, account-delete-flow, guest-enrollment, otp-entry, lockscreen-liveactivity-running, lockscreen-liveactivity-saved, dynamic-island-compact. Local simulator only; rerun after any candidate rewrite the judge orders.

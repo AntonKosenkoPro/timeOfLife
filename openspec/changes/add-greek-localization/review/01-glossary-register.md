@@ -10,9 +10,9 @@ Scope: candidate drafts only. Nothing here is registered or shipped; final `el.l
 - **Product name:** `Lifio` never translated; `Apple` stays `Apple` (`Σύνδεση με Apple`, per platform convention).
 - **`email`:** kept as `email` (lowercase Latin) in Greek copy, matching iOS convention and the shipped sibling locales' treatment of the technical term.
 - **Relay:** `ρελέ` (neuter) for the sync relay, matching the architectural term used in the synced-data footers.
-- **Question mark:** Greek erotimatiko `;` (U+037E) is NOT substituted for `?` in these drafts: iOS alert titles conventionally keep `?`, and the shipped locales keep source punctuation. The glossary rule for `;`/`·` applies to running Greek prose where a semicolon-like pause is idiomatic — currently no key needs `·` (ano teleia); do not force it in.
-- **Accents:** tonos on every stressed vowel in polysyllabic words (ά έ ή ί ό ύ ώ), dialytika where required (e.g. `ρολόι` needs none; watch `προϋποθέσεις`-type words if they appear — none currently). Monosyllabic μου/σου/του forms keep no tonos.
-- **Ellipsis:** source `…` (U+2026) preserved wherever the source has it (`Προετοιμασία…`, `Αποθήκευση…`, `Συγχρονισμός…`, `Φόρτωση…`).
+- **`?` → erotimatiko `;` (U+037E):** all 8 source `?` questions render with the Greek question mark U+037E (8 keys: `account.deleteTitle`, `account.signOutConfirmTitle`, `delete.category.title`, `entry.deleteTitle`, `guest.deleteLocalDataConfirmTitle`, `profile.eraseLocalDataConfirmTitle`, `timer.namePlaceholder`, `notes.stopDecisionMessage`). ASCII `?` (U+003F) never appears in Greek values; ASCII `;` (U+003B) never appears inside Greek values (remaining U+003B hits are `.strings` statement terminators and the packet's `—; —` column separator only). Per spec `localization` § "Greek locale-correct formatting".
+- **Ano teleia `·` (U+0387):** 1 occurrence in running prose (`history.search.error.operator`: `ομάδων· οι παρενθέσεις`). U+00B7 MIDDLE DOT never used.
+- **`…` preserved in 5 keys** (account.deletingProgress, manage.categories.loading, profile.syncing, syncEnrollment.preparing, timer.saving — exactly the EN set, verified by key-diff).
 - **Quotes:** Greek quotes `«…»` for interpolated names/values inside sentences (`«%@»`); keep `"` only inside the search-syntax error copy where the source documents literal ASCII `"` escaping.
 
 ## Verb glossary (consistent action verbs)
@@ -41,9 +41,9 @@ Scope: candidate drafts only. Nothing here is registered or shipped; final `el.l
 
 ## Punctuation map (monotonic + Greek punctuation)
 
-- Tonos: ά έ ή ί ό ύ ώ ΐ ΰ (e.g. `Συνέχεια`, `Ρυθμίσεις`-adjacent `συσκευή`, `ιστορικό`, `χρόνος`, `κωδικός`, `σύνδεση`).
-- Erotimatiko: no key currently converts `?` → `;` (alert titles keep `?` per iOS convention); recorded here so the judge checks it and finds zero forced substitutions.
-- Ano teleia `·`: zero occurrences in current drafts (correct — do not insert).
+- Tonos: ά έ ή ί ό ύ ώ ΐ ΰ (e.g. `Συνέχεια`, `συσκευή`, `ιστορικό`, `χρόνος`, `κωδικός`, `σύνδεση`).
+- Erotimatiko: 8 keys render source `?` as U+037E (list above); zero ASCII `?`/`;` inside Greek values.
+- Ano teleia U+0387: one occurrence (operator error); U+00B7 never used.
 - `…` preserved in 6 keys (preparing/saving/syncing/loading + deleting-progress + nameTooLong-adjacent none).
 - `•` preserved in `notes.editorSubtitle` (`%@ • %d/2000`).
 - `%d`, `%ds`, `%lld`, `%1$d/%2$d`, `%@` placeholders: identity and type preserved everywhere; only positional reordering used (none needed in `el` — Greek word order accommodates source order in all current keys).

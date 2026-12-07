@@ -17,7 +17,7 @@
 "profile.enableSync" = "Ενεργοποίηση συγχρονισμού";
 "profile.guestFooter" = "Το ιστορικό σας παραμένει σε αυτήν τη συσκευή μέχρι να ενεργοποιήσετε τον συγχρονισμό.";
 "guest.deleteLocalData" = "Διαγραφή τοπικών δεδομένων";
-"guest.deleteLocalDataConfirmTitle" = "Διαγραφή τοπικών δεδομένων;";
+"guest.deleteLocalDataConfirmTitle" = "Διαγραφή τοπικών δεδομένων;";
 "guest.deleteLocalDataConfirmMessage" = "Αυτό διαγράφει οριστικά όλες τις χρονικές εγγραφές, τις εργασίες, τις κατηγορίες, τα πρόχειρα και τα εκκρεμή τοπικά δεδομένα σε αυτήν τη συσκευή. Δεν υπάρχει λογαριασμός, επομένως δεν υπάρχει τίποτα για συγχρονισμό ή ανάκτηση στη συνέχεια.";
 "syncEnrollment.title" = "Ενεργοποίηση συγχρονισμού";
 "syncEnrollment.message" = "Το ιστορικό, οι κατηγορίες και οι εργασίες της συσκευής σας προστίθενται αυτόματα στον λογαριασμό σας. Τα υπάρχοντα δεδομένα του λογαριασμού διατηρούνται.";
@@ -55,17 +55,17 @@
 "account.thisDeviceSection" = "Αυτή η συσκευή";
 "account.thisDeviceFooter" = "Καταργεί μόνο τα δεδομένα αυτού του λογαριασμού από αυτήν τη συσκευή και σας αποσυνδέει. Τα συγχρονισμένα δεδομένα παραμένουν στο ρελέ.";
 "account.deleteLocalData" = "Διαγραφή τοπικών δεδομένων";
-"account.signOutConfirmTitle" = "Αποσύνδεση;";
+"account.signOutConfirmTitle" = "Αποσύνδεση;";
 "account.signOutConfirmMessage" = "Θα αποσυνδεθείτε σε αυτήν τη συσκευή. Τα δεδομένα σας παραμένουν σε αυτήν τη συσκευή και στο ρελέ.";
 "account.permanentSection" = "Οριστική διαγραφή";
 "account.permanentFooter" = "Διαγράφει οριστικά τον λογαριασμό Lifio και τα συγχρονισμένα δεδομένα σας, καθώς και τα δεδομένα αυτού του λογαριασμού σε αυτήν τη συσκευή. Οι άλλες συσκευές σας θα αποσυνδεθούν.";
-"account.deleteTitle" = "Διαγραφή λογαριασμού και τοπικών δεδομένων;";
+"account.deleteTitle" = "Διαγραφή λογαριασμού και τοπικών δεδομένων;";
 "account.deleteMessage" = "Αυτό διαγράφει οριστικά τον λογαριασμό Lifio και όλες τις συγχρονισμένες εγγραφές, κατηγορίες και σημειώσεις, και καταργεί τα δεδομένα αυτού του λογαριασμού από αυτήν τη συσκευή. Οι άλλες συσκευές σας θα αποσυνδεθούν.";
 "account.deleteConfirm" = "Διαγραφή λογαριασμού και τοπικών δεδομένων";
 "account.deletingProgress" = "Διαγραφή λογαριασμού…";
 "account.deleteError" = "Δεν ήταν δυνατή η διαγραφή του λογαριασμού σας. Δοκιμάστε ξανά.";
 "account.deleteFailedTitle" = "Αδυναμία διαγραφής λογαριασμού";
-"account.deleteOffline" = "Είστε εκτός σύνδεσης. Συνδεθείτε και δοκιμάστε ξανά.";
+"account.deleteOffline" = "Είστε εκτός σύνδεσης. Συνδεθείτε στο διαδίκτυο και δοκιμάστε ξανά.";
 "account.deleteOfflineTitle" = "Είστε εκτός σύνδεσης";
 "account.stillExists" = "Ο λογαριασμός σας εξακολουθεί να υπάρχει. Δεν διαγράφηκαν δεδομένα.";
 "account.stillExistsTitle" = "Ο λογαριασμός εξακολουθεί να υπάρχει";
@@ -112,7 +112,7 @@
 "timer.stop" = "Διακοπή";
 "timer.stopHint" = "Διακόπτει το χρονόμετρο και αποθηκεύει την εγγραφή";
 "timer.idlePrompt" = "Εισαγάγετε όνομα δραστηριότητας για έναρξη";
-"timer.namePlaceholder" = "Σε τι εργαστήκατε;";
+"timer.namePlaceholder" = "Σε τι εργαστήκατε;";
 "timer.saved" = "Αποθηκεύτηκε";
 "timer.saving" = "Αποθήκευση…";
 "timer.running" = "Σε εξέλιξη";
@@ -120,7 +120,7 @@
 "timer.chooserRecent" = "Πρόσφατα";
 "timer.recentsEmptyHint" = "Οι δραστηριότητες που παρακολουθείτε θα εμφανιστούν εδώ.";
 "timer.selectActivity" = "Επιλογή %@";
-"timer.compactStop" = "Διακοπή και αποθήκευση χρονομέτρου";
+"timer.compactStop" = "Διακοπή & αποθήκευση";
 "timer.compactRunning" = "%@, το χρονόμετρο εκτελείται";
 "timer.startedAt" = "Ξεκίνησε %@";
 "timer.startedYesterday" = "Ξεκίνησε χθες %@";
@@ -151,7 +151,7 @@
 "profile.onDevice" = "Σε αυτήν τη συσκευή";
 "profile.onDeviceFooter" = "Οι κατηγορίες και οι χρονικές εγγραφές αποθηκεύονται σε αυτήν τη συσκευή. Ο συγχρονισμός είναι προαιρετικός.";
 "profile.eraseLocalData" = "Διαγραφή τοπικών δεδομένων";
-"profile.eraseLocalDataConfirmTitle" = "Διαγραφή τοπικών δεδομένων;";
+"profile.eraseLocalDataConfirmTitle" = "Διαγραφή τοπικών δεδομένων;";
 "profile.eraseLocalDataConfirmMessage" = "Αυτό διαγράφει οριστικά όλες τις κατηγορίες, τις εγγραφές και τα εκκρεμή δεδομένα συγχρονισμού σε αυτήν τη συσκευή, και σας αποσυνδέει.";
 "profile.eraseConfirm" = "Διαγραφή";
 "profile.eraseCancel" = "Ακύρωση";
@@ -182,12 +182,12 @@
 "history.hasNotes" = "έχει σημειώσεις";
 
 // History search (history-search)
-"history.matching" = "αντίστοιχα";
+"history.matching" = "που ταιριάζουν";
 "history.search.prompt" = "Αναζήτηση εγγραφών κατά όνομα και κατηγορία";
 "history.search.noResults" = "Δεν βρέθηκαν εγγραφές";
 "history.search.noResults.subtitle" = "Δοκιμάστε διαφορετικές λέξεις ή ημερομηνίες.";
 "history.search.clear" = "Εκκαθάριση αναζήτησης";
-"history.search.hint" = "Παράδειγμα: πρωινό τρέξιμο in:name,notes started:2026-10-01..2026-10-31 OR κολύμπι has:notes";
+"history.search.hint" = "Παράδειγμα: πρωινό γυμναστήριο in:name,notes started:2026-10-01..2026-10-31 OR κολύμπι has:notes";
 "history.search.notesLabel" = "Σημειώσεις:";
 "history.search.error.unknown" = "Άγνωστος προσδιοριστής «%@». Χρησιμοποιήστε in:, started:, ended:, duration: ή has:.";
 "history.search.error.scope" = "Άγνωστο πεδίο «%@». Χρησιμοποιήστε name, categories ή notes.";
@@ -195,13 +195,13 @@
 "history.search.error.quote" = "Μη κλεισμένο εισαγωγικό. Κλείστε κάθε \" και χρησιμοποιήστε \\\" ή \\\\ μέσα σε φράσεις.";
 "history.search.error.date" = "Ελέγξτε την ημερομηνία μετά το «%@». Χρησιμοποιήστε YYYY-MM-DD, YYYY-MM-DDTHH:MM:SSZ ή HH:MM.";
 "history.search.error.range" = "Ελέγξτε το εύρος «%@». Χρησιμοποιήστε A..B, A..* ή *..B με το παλαιότερο όριο πρώτο.";
-"history.search.error.operator" = "Ελέγξτε το «%@». Χρησιμοποιήστε AND/OR μεταξύ ομάδων· οι παρενθέσεις και οι αρνητικοί προσδιοριστές (εκτός από -has:notes και -has:category) δεν υποστηρίζονται.";
+"history.search.error.operator" = "Ελέγξτε το «%@». Χρησιμοποιήστε AND/OR μεταξύ ομάδων· οι παρενθέσεις και οι αρνητικοί προσδιοριστές (εκτός από -has:notes και -has:category) δεν υποστηρίζονται.";
 "history.search.error.has" = "Ελέγξτε το has:«%@». Χρησιμοποιήστε has:notes ή has:category (άρνηση με -has:).";
 "history.search.error.time" = "Ελέγξτε την ώρα στο «%@». Χρησιμοποιήστε HH:MM ή HH:MM:SS (00:00–23:59).";
 "history.search.error.duration" = "Ελέγξτε τη διάρκεια στο «%@». Χρησιμοποιήστε μονάδες d/h/m/s, π.χ. 1h, 90m, 2d5h (με τη μεγαλύτερη μονάδα πρώτη).";
 
 // History pull-to-refresh (history-pull-to-sync)
-"history.pull.offline" = "Είστε εκτός σύνδεσης. Συνδεθείτε και δοκιμάστε ξανά.";
+"history.pull.offline" = "Είστε εκτός σύνδεσης. Συνδεθείτε στο διαδίκτυο και δοκιμάστε ξανά.";
 "history.syncError.title" = "Ο συγχρονισμός απέτυχε";
 "common.ok" = "Εντάξει";
 
@@ -229,7 +229,7 @@
 "entry.dismissLabel" = "Κλείσιμο";
 "entry.confirmAddLabel" = "Προσθήκη εγγραφής";
 "entry.confirmSaveLabel" = "Αποθήκευση εγγραφής";
-"entry.deleteTitle" = "Διαγραφή αυτής της εγγραφής;";
+"entry.deleteTitle" = "Διαγραφή αυτής της εγγραφής;";
 "entry.deleteMessage" = "Αυτή η εγγραφή θα διαγραφεί. Μπορείτε να ανακινήσετε για αναίρεση.";
 "entry.deleteConfirm" = "Διαγραφή";
 "entry.staleError" = "Αυτή η εγγραφή άλλαξε αλλού. Κλείστε την και ανοίξτε την ξανά και δοκιμάστε ξανά.";
@@ -250,10 +250,10 @@
 "name.pickerNoMatchHint" = "Δεν υπάρχουν αντιστοιχίες — η Ολοκλήρωση θα χρησιμοποιήσει το «%@» ως νέο όνομα.";
 "notes.editorSubtitle" = "%@ • %d/2000";
 "notes.editorCounter" = "%d/2000";
-"notes.editorPlaceholder" = "Αγαπημένο ημερολόγιο...";
+"notes.editorPlaceholder" = "Αγαπητό ημερολόγιο...";
 // Post-stop notes decision (preserve-running-notes-on-live-stop)
 "notes.stopDecisionTitle" = "Το χρονόμετρο σταμάτησε";
-"notes.stopDecisionMessage" = "Έχετε μη αποθηκευμένες αλλαγές σημειώσεων. Θέλετε να τις ελέγξετε πριν από την αποθήκευση;";
+"notes.stopDecisionMessage" = "Έχετε μη αποθηκευμένες αλλαγές σημειώσεων. Θέλετε να τις ελέγξετε πριν από την αποθήκευση;";
 "notes.stopDecisionReview" = "Έλεγχος σημειώσεων";
 "notes.stopDecisionDiscard" = "Απόρριψη αλλαγών";
 
@@ -280,7 +280,7 @@
 "manage.categories.rowA11y" = "Κατηγορία";
 "manage.categories.editHint" = "Πατήστε δύο φορές για επεξεργασία.";
 "manage.categories.loading" = "Φόρτωση κατηγοριών…";
-"delete.category.title" = "Διαγραφή κατηγορίας;";
+"delete.category.title" = "Διαγραφή κατηγορίας;";
 "delete.category.message" = "Το %@ θα αφαιρεθεί από όλες τις εγγραφές. Οι εγγραφές σας διατηρούνται. Μπορείτε να ανακινήσετε για αναίρεση.";
 "delete.category.confirm" = "Διαγραφή";
 "error.categoryExists" = "Υπάρχει ήδη κατηγορία με αυτό το όνομα.";
@@ -335,11 +335,11 @@
 "catalogIcon.moon.stars" = "Φεγγάρι και αστέρια";
 "catalogIcon.moon.zzz" = "Φεγγάρι ύπνου";
 "catalogIcon.film" = "Ταινία";
-"catalogIcon.music.note" = "Νότα";
+"catalogIcon.music.note" = "Μουσική νότα";
 "catalogIcon.guitar" = "Κιθάρα";
 "catalogIcon.camera" = "Κάμερα";
 "catalogIcon.tv" = "Τηλεόραση";
-"catalogIcon.musicalnotes" = "Νότες";
+"catalogIcon.musicalnotes" = "Μουσικές νότες";
 "catalogIcon.paintbrush" = "Πινέλο";
 "catalogIcon.house" = "Σπίτι";
 "catalogIcon.car.fill" = "Αυτοκίνητο";
@@ -380,8 +380,8 @@
 "planner.add" = "Προσθήκη";
 "planner.editorTitle" = "Επεξεργασία εργασίας";
 "planner.save" = "Αποθήκευση";
-"planner.markDone" = "Σήμανση ως ολοκληρωμένης";
-"planner.reopen" = "Εκ νέου άνοιγμα";
+"planner.markDone" = "Ολοκλήρωση";
+"planner.reopen" = "Επανάνοιγμα";
 "planner.noMatch" = "Δεν υπάρχουν αντιστοιχίες";
 "planner.reorder" = "Αναδιάταξη";
 "planner.blockedStart" = "Σταματήστε πρώτα το χρονόμετρο.";
