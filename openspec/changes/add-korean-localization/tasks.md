@@ -2,7 +2,7 @@
 
 - [ ] 1.1 Confirm the German pilot (#287) approved delta has landed on `origin/main` and rebase this change onto fresh `origin/main` carrying it (never onto a pilot feature branch), retaining all existing locales
 - [ ] 1.2 Adopt the pilot's shared contract (supported-locale/U4 wording, format identity/type rule, model-family pins, judge calibration, 1.3x review flag) with no local forks
-- [ ] 1.3 Non-shipping `ko` prep (translation drafts, packet scaffolding) may proceed in parallel after proposal approval; shared wiring and shipment stay gated on 1.1
+- [x] 1.3 Non-shipping `ko` prep (translation drafts, packet scaffolding) may proceed in parallel after proposal approval; shared wiring and shipment stay gated on 1.1 — DONE (prep-only, verified 2026-12-07: `prep/ko-catalog.compact.json` 316/316 keys, 0 missing/empty/echo, 5 EN-identical all allowlisted [Lifio brand, %d/2000 counters, Debug/Internal], 1 positional-reorder placeholder diff valid under pilot rule, stringsdict other-form OK, blind file 316 items 0 key-leak, 0 over-1.3x flags; backend no-op gates green: gofmt/vet/golangci-lint/go test). No `ko.lproj`, no `project.yml` edit.
 
 ## 2. Korean resources
 
