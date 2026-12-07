@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Focused tests for Lifio-owned model-routing wrappers.
 
-Proves: 5 model pins, $ARGUMENTS forwarding, lifio-implementer delegation
-in apply/pr, skill references without duplicated workflows, generated
+Proves: 5 model pins, $ARGUMENTS forwarding, no mandatory lifio-implementer
+delegation (apply + pr both implement in-session), skill references without duplicated workflows, generated
 opsx-* files untouched (no pins), and opencode.json V2 agent shape.
 
 Run: python3 scripts/test_lifio_model_routing.py
@@ -68,11 +68,6 @@ class WrapperRoutingTests(unittest.TestCase):
             _fm, body = frontmatter(read(name))
             self.assertIn(f"`{skill}`", body, f"{name} must load skill {skill}")
 
-    def test_delegation_in_apply_and_pr(self):
-        for name in ("lifio-apply", "lifio-pr"):
-            _fm, body = frontmatter(read(name))
-            self.assertIn("lifio-implementer", body, f"{name} must delegate")
-            self.assertIn("Do not implement", body, f"{name} orchestrator guard")
 
     def test_generated_files_untouched(self):
         for name in GENERATED:
