@@ -1,0 +1,3283 @@
+{
+ "locale": "fr",
+ "region": "FR",
+ "register": "vouvoiement/infinitif-actions",
+ "glossary": "01-glossary-fr.md",
+ "count": 316,
+ "items": [
+  {
+   "key": "account.cleanupRetryConfirm",
+   "surface": "Account",
+   "purpose": "Account",
+   "source": "Clean up now",
+   "candidate": "Nettoyer maintenant",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "account.cleanupRetryMessage",
+   "surface": "Account",
+   "purpose": "Account",
+   "source": "Your account was deleted, but some local data could not be removed. Retry cleanup now.",
+   "candidate": "Votre compte a été supprimé, mais certaines données locales n’ont pas pu être effacées. Relancez le nettoyage maintenant.",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": true
+  },
+  {
+   "key": "account.cleanupRetryTitle",
+   "surface": "Account",
+   "purpose": "Account",
+   "source": "Finish account cleanup",
+   "candidate": "Terminer le nettoyage du compte",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "account.deleteConfirm",
+   "surface": "Account",
+   "purpose": "Account",
+   "source": "Delete account and local data",
+   "candidate": "Supprimer le compte et les données locales",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "account.deleteError",
+   "surface": "Account",
+   "purpose": "Account",
+   "source": "Could not delete your account. Please try again.",
+   "candidate": "Impossible de supprimer votre compte. Veuillez réessayer.",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "account.deleteFailedTitle",
+   "surface": "Account",
+   "purpose": "Account",
+   "source": "Couldn't delete account",
+   "candidate": "Suppression du compte impossible",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "account.deleteLocalData",
+   "surface": "Account",
+   "purpose": "Account",
+   "source": "Delete local data",
+   "candidate": "Supprimer les données locales",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "account.deleteMessage",
+   "surface": "Account",
+   "purpose": "Account",
+   "source": "This permanently deletes your Lifio account and all synced entries, categories, and notes, and removes this account's data from this device. Your other devices will be signed out.",
+   "candidate": "Supprime définitivement votre compte Lifio ainsi que toutes les entrées, catégories et notes synchronisées, et retire les données de ce compte sur cet appareil. Vos autres appareils seront déconnectés.",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": true
+  },
+  {
+   "key": "account.deleteOffline",
+   "surface": "Account",
+   "purpose": "Account",
+   "source": "You are offline. Connect and try again.",
+   "candidate": "Vous êtes hors ligne. Connectez-vous et réessayez.",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "account.deleteOfflineTitle",
+   "surface": "Account",
+   "purpose": "Account",
+   "source": "You're offline",
+   "candidate": "Vous êtes hors ligne",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "account.deleteTitle",
+   "surface": "Account",
+   "purpose": "Account",
+   "source": "Delete account and local data?",
+   "candidate": "Supprimer le compte et les données locales ?",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "account.deletingProgress",
+   "surface": "Account",
+   "purpose": "Account",
+   "source": "Deleting account…",
+   "candidate": "Suppression du compte…",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "account.identityFooter",
+   "surface": "Account",
+   "purpose": "Account",
+   "source": "Signing out keeps this device's data. Signing back in restores it.",
+   "candidate": "La déconnexion conserve les données de cet appareil. Reconnectez-vous pour les retrouver.",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": true
+  },
+  {
+   "key": "account.identitySection",
+   "surface": "Account",
+   "purpose": "Account",
+   "source": "Account",
+   "candidate": "Compte",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "account.pendingAppleUnlink",
+   "surface": "Account",
+   "purpose": "Account",
+   "source": "Account deleted. Apple authorization unlinking is still in progress and completes automatically.",
+   "candidate": "Compte supprimé. La dissociation de l’autorisation Apple est en cours et se terminera automatiquement.",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": true
+  },
+  {
+   "key": "account.permanentFooter",
+   "surface": "Account",
+   "purpose": "Account",
+   "source": "Permanently deletes your Lifio account and synced data, plus this account's data on this device. Your other devices will be signed out.",
+   "candidate": "Supprime définitivement votre compte Lifio et les données synchronisées, ainsi que les données de ce compte sur cet appareil. Vos autres appareils seront déconnectés.",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": true
+  },
+  {
+   "key": "account.permanentSection",
+   "surface": "Account",
+   "purpose": "Account",
+   "source": "Permanent Deletion",
+   "candidate": "Suppression définitive",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "account.signOutConfirmMessage",
+   "surface": "Account",
+   "purpose": "Account",
+   "source": "You will be signed out on this device. Your data stays on this device and on the relay.",
+   "candidate": "Vous serez déconnecté sur cet appareil. Vos données restent sur cet appareil et sur le relais.",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": true
+  },
+  {
+   "key": "account.signOutConfirmTitle",
+   "surface": "Account",
+   "purpose": "Account",
+   "source": "Sign out?",
+   "candidate": "Se déconnecter ?",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "account.stillExists",
+   "surface": "Account",
+   "purpose": "Account",
+   "source": "Your account still exists. No data was deleted.",
+   "candidate": "Votre compte existe toujours. Aucune donnée n’a été supprimée.",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": true
+  },
+  {
+   "key": "account.stillExistsTitle",
+   "surface": "Account",
+   "purpose": "Account",
+   "source": "Account still exists",
+   "candidate": "Le compte existe toujours",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "account.thisDeviceFooter",
+   "surface": "Account",
+   "purpose": "Account",
+   "source": "Removes only this account's data from this device and signs you out. Synced data stays on the relay.",
+   "candidate": "Supprime uniquement les données de ce compte sur cet appareil et vous déconnecte. Les données synchronisées restent sur le relais.",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": true
+  },
+  {
+   "key": "account.thisDeviceSection",
+   "surface": "Account",
+   "purpose": "Account",
+   "source": "This Device",
+   "candidate": "Cet appareil",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "account.title",
+   "surface": "Account",
+   "purpose": "Account",
+   "source": "Account",
+   "candidate": "Compte",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "activity.savedWithDuration",
+   "surface": "Live Activity",
+   "purpose": "Live Activity",
+   "source": "Saved %@",
+   "candidate": "%@ enregistré",
+   "placeholders": [
+    "%@"
+   ],
+   "fixtures": [
+    "« Exemple »"
+   ],
+   "tight": false
+  },
+  {
+   "key": "app.name",
+   "surface": "App shell",
+   "purpose": "App shell",
+   "source": "Lifio",
+   "candidate": "Lifio",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "appleSignIn.error",
+   "surface": "Sign in with Apple",
+   "purpose": "Sign in with Apple",
+   "source": "Sign in with Apple failed. Please try again.",
+   "candidate": "La connexion avec Apple a échoué. Veuillez réessayer.",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "appleSignIn.title",
+   "surface": "Sign in with Apple",
+   "purpose": "Sign in with Apple",
+   "source": "Sign in with Apple",
+   "candidate": "Se connecter avec Apple",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "authGate.title",
+   "surface": "Auth gate",
+   "purpose": "Auth gate",
+   "source": "Log in to start tracking",
+   "candidate": "Connectez-vous pour commencer le suivi",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "catalogIcon.airplane",
+   "surface": "Icon a11y",
+   "purpose": "Icon a11y",
+   "source": "Airplane",
+   "candidate": "Avion",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "catalogIcon.bed.double",
+   "surface": "Icon a11y",
+   "purpose": "Icon a11y",
+   "source": "Bed",
+   "candidate": "Lit",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "catalogIcon.bicycle",
+   "surface": "Icon a11y",
+   "purpose": "Icon a11y",
+   "source": "Bicycle",
+   "candidate": "Vélo",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "catalogIcon.bird",
+   "surface": "Icon a11y",
+   "purpose": "Icon a11y",
+   "source": "Bird",
+   "candidate": "Oiseau",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "catalogIcon.book",
+   "surface": "Icon a11y",
+   "purpose": "Icon a11y",
+   "source": "Book",
+   "candidate": "Livre",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "catalogIcon.books",
+   "surface": "Icon a11y",
+   "purpose": "Icon a11y",
+   "source": "Books",
+   "candidate": "Livres",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "catalogIcon.brain.head.profile",
+   "surface": "Icon a11y",
+   "purpose": "Icon a11y",
+   "source": "Brain",
+   "candidate": "Cerveau",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "catalogIcon.briefcase",
+   "surface": "Icon a11y",
+   "purpose": "Icon a11y",
+   "source": "Briefcase",
+   "candidate": "Mallette",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "catalogIcon.camera",
+   "surface": "Icon a11y",
+   "purpose": "Icon a11y",
+   "source": "Camera",
+   "candidate": "Appareil photo",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "catalogIcon.car.fill",
+   "surface": "Icon a11y",
+   "purpose": "Icon a11y",
+   "source": "Car",
+   "candidate": "Voiture",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "catalogIcon.carrot",
+   "surface": "Icon a11y",
+   "purpose": "Icon a11y",
+   "source": "Carrot",
+   "candidate": "Carotte",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "catalogIcon.cart",
+   "surface": "Icon a11y",
+   "purpose": "Icon a11y",
+   "source": "Shopping cart",
+   "candidate": "Panier",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "catalogIcon.cat",
+   "surface": "Icon a11y",
+   "purpose": "Icon a11y",
+   "source": "Cat",
+   "candidate": "Chat",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "catalogIcon.clock",
+   "surface": "Icon a11y",
+   "purpose": "Icon a11y",
+   "source": "Clock",
+   "candidate": "Horloge",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "catalogIcon.cup.and.saucer",
+   "surface": "Icon a11y",
+   "purpose": "Icon a11y",
+   "source": "Cup and saucer",
+   "candidate": "Tasse et soucoupe",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "catalogIcon.desktopcomputer",
+   "surface": "Icon a11y",
+   "purpose": "Icon a11y",
+   "source": "Desktop computer",
+   "candidate": "Ordinateur de bureau",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "catalogIcon.dishwasher",
+   "surface": "Icon a11y",
+   "purpose": "Icon a11y",
+   "source": "Dishwasher",
+   "candidate": "Lave-vaisselle",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "catalogIcon.dog",
+   "surface": "Icon a11y",
+   "purpose": "Icon a11y",
+   "source": "Dog",
+   "candidate": "Chien",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "catalogIcon.dryer",
+   "surface": "Icon a11y",
+   "purpose": "Icon a11y",
+   "source": "Dryer",
+   "candidate": "Sèche-linge",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "catalogIcon.dumbbell",
+   "surface": "Icon a11y",
+   "purpose": "Icon a11y",
+   "source": "Dumbbell",
+   "candidate": "Haltère",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "catalogIcon.figure.and.child.holdinghands",
+   "surface": "Icon a11y",
+   "purpose": "Icon a11y",
+   "source": "Family",
+   "candidate": "Famille",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "catalogIcon.figure.basketball",
+   "surface": "Icon a11y",
+   "purpose": "Icon a11y",
+   "source": "Basketball",
+   "candidate": "Basket",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "catalogIcon.figure.core.training",
+   "surface": "Icon a11y",
+   "purpose": "Icon a11y",
+   "source": "Core training",
+   "candidate": "Gainage",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "catalogIcon.figure.cycling",
+   "surface": "Icon a11y",
+   "purpose": "Icon a11y",
+   "source": "Cycling",
+   "candidate": "Cyclisme",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "catalogIcon.figure.gymnastics",
+   "surface": "Icon a11y",
+   "purpose": "Icon a11y",
+   "source": "Gymnastics",
+   "candidate": "Gymnastique",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "catalogIcon.figure.mindandbody",
+   "surface": "Icon a11y",
+   "purpose": "Icon a11y",
+   "source": "Mind and body",
+   "candidate": "Corps et esprit",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "catalogIcon.figure.run",
+   "surface": "Icon a11y",
+   "purpose": "Icon a11y",
+   "source": "Running",
+   "candidate": "Course",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "catalogIcon.figure.soccer",
+   "surface": "Icon a11y",
+   "purpose": "Icon a11y",
+   "source": "Soccer",
+   "candidate": "Football",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "catalogIcon.figure.strengthtraining",
+   "surface": "Icon a11y",
+   "purpose": "Icon a11y",
+   "source": "Strength training",
+   "candidate": "Musculation",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "catalogIcon.figure.swimming",
+   "surface": "Icon a11y",
+   "purpose": "Icon a11y",
+   "source": "Swimming",
+   "candidate": "Natation",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "catalogIcon.figure.tennis",
+   "surface": "Icon a11y",
+   "purpose": "Icon a11y",
+   "source": "Tennis",
+   "candidate": "Tennis",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "catalogIcon.figure.walk",
+   "surface": "Icon a11y",
+   "purpose": "Icon a11y",
+   "source": "Walking",
+   "candidate": "Marche",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "catalogIcon.figure.yoga",
+   "surface": "Icon a11y",
+   "purpose": "Icon a11y",
+   "source": "Yoga",
+   "candidate": "Yoga",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "catalogIcon.film",
+   "surface": "Icon a11y",
+   "purpose": "Icon a11y",
+   "source": "Film",
+   "candidate": "Film",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "catalogIcon.fish",
+   "surface": "Icon a11y",
+   "purpose": "Icon a11y",
+   "source": "Fish",
+   "candidate": "Poisson",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "catalogIcon.fork.knife",
+   "surface": "Icon a11y",
+   "purpose": "Icon a11y",
+   "source": "Fork and knife",
+   "candidate": "Fourchette et couteau",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "catalogIcon.gamecontroller",
+   "surface": "Icon a11y",
+   "purpose": "Icon a11y",
+   "source": "Game controller",
+   "candidate": "Manette de jeu",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "catalogIcon.graduationcap",
+   "surface": "Icon a11y",
+   "purpose": "Icon a11y",
+   "source": "Graduation cap",
+   "candidate": "Toque de diplômé",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "catalogIcon.guitar",
+   "surface": "Icon a11y",
+   "purpose": "Icon a11y",
+   "source": "Guitar",
+   "candidate": "Guitare",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "catalogIcon.hammer",
+   "surface": "Icon a11y",
+   "purpose": "Icon a11y",
+   "source": "Hammer",
+   "candidate": "Marteau",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "catalogIcon.heart",
+   "surface": "Icon a11y",
+   "purpose": "Icon a11y",
+   "source": "Heart",
+   "candidate": "Cœur",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "catalogIcon.house",
+   "surface": "Icon a11y",
+   "purpose": "Icon a11y",
+   "source": "House",
+   "candidate": "Maison",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "catalogIcon.keyboard",
+   "surface": "Icon a11y",
+   "purpose": "Icon a11y",
+   "source": "Keyboard",
+   "candidate": "Clavier",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "catalogIcon.lamp.table",
+   "surface": "Icon a11y",
+   "purpose": "Icon a11y",
+   "source": "Table lamp",
+   "candidate": "Lampe de table",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "catalogIcon.laptopcomputer",
+   "surface": "Icon a11y",
+   "purpose": "Icon a11y",
+   "source": "Laptop",
+   "candidate": "Ordinateur portable",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "catalogIcon.leaf",
+   "surface": "Icon a11y",
+   "purpose": "Icon a11y",
+   "source": "Leaf",
+   "candidate": "Feuille",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "catalogIcon.moon.stars",
+   "surface": "Icon a11y",
+   "purpose": "Icon a11y",
+   "source": "Moon and stars",
+   "candidate": "Lune et étoiles",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "catalogIcon.moon.zzz",
+   "surface": "Icon a11y",
+   "purpose": "Icon a11y",
+   "source": "Sleeping moon",
+   "candidate": "Lune endormie",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "catalogIcon.music.note",
+   "surface": "Icon a11y",
+   "purpose": "Icon a11y",
+   "source": "Music note",
+   "candidate": "Note de musique",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "catalogIcon.musicalnotes",
+   "surface": "Icon a11y",
+   "purpose": "Icon a11y",
+   "source": "Music notes",
+   "candidate": "Notes de musique",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "catalogIcon.paintbrush",
+   "surface": "Icon a11y",
+   "purpose": "Icon a11y",
+   "source": "Paintbrush",
+   "candidate": "Pinceau",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "catalogIcon.pawprint",
+   "surface": "Icon a11y",
+   "purpose": "Icon a11y",
+   "source": "Paw print",
+   "candidate": "Empreinte de patte",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "catalogIcon.pencil.and.ruler",
+   "surface": "Icon a11y",
+   "purpose": "Icon a11y",
+   "source": "Pencil and ruler",
+   "candidate": "Crayon et règle",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "catalogIcon.person.2",
+   "surface": "Icon a11y",
+   "purpose": "Icon a11y",
+   "source": "People",
+   "candidate": "Personnes",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "catalogIcon.phone",
+   "surface": "Icon a11y",
+   "purpose": "Icon a11y",
+   "source": "Phone",
+   "candidate": "Téléphone",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "catalogIcon.pill",
+   "surface": "Icon a11y",
+   "purpose": "Icon a11y",
+   "source": "Pill",
+   "candidate": "Pilule",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "catalogIcon.refrigerator",
+   "surface": "Icon a11y",
+   "purpose": "Icon a11y",
+   "source": "Refrigerator",
+   "candidate": "Réfrigérateur",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "catalogIcon.shower",
+   "surface": "Icon a11y",
+   "purpose": "Icon a11y",
+   "source": "Shower",
+   "candidate": "Douche",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "catalogIcon.sofa",
+   "surface": "Icon a11y",
+   "purpose": "Icon a11y",
+   "source": "Sofa",
+   "candidate": "Canapé",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "catalogIcon.sparkles",
+   "surface": "Icon a11y",
+   "purpose": "Icon a11y",
+   "source": "Sparkles",
+   "candidate": "Étincelles",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "catalogIcon.stethoscope",
+   "surface": "Icon a11y",
+   "purpose": "Icon a11y",
+   "source": "Stethoscope",
+   "candidate": "Stéthoscope",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "catalogIcon.stroller",
+   "surface": "Icon a11y",
+   "purpose": "Icon a11y",
+   "source": "Stroller",
+   "candidate": "Poussette",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "catalogIcon.tag",
+   "surface": "Icon a11y",
+   "purpose": "Icon a11y",
+   "source": "Tag",
+   "candidate": "Étiquette",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "catalogIcon.teddybear",
+   "surface": "Icon a11y",
+   "purpose": "Icon a11y",
+   "source": "Teddy bear",
+   "candidate": "Ourson en peluche",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "catalogIcon.tv",
+   "surface": "Icon a11y",
+   "purpose": "Icon a11y",
+   "source": "Television",
+   "candidate": "Télévision",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "catalogIcon.washer",
+   "surface": "Icon a11y",
+   "purpose": "Icon a11y",
+   "source": "Washer",
+   "candidate": "Lave-linge",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "category.nameRequired",
+   "surface": "Category editor",
+   "purpose": "Category editor",
+   "source": "Enter a category name.",
+   "candidate": "Saisissez un nom de catégorie.",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "category.nameTooLong",
+   "surface": "Category editor",
+   "purpose": "Category editor",
+   "source": "Name must be at most 60 characters.",
+   "candidate": "Le nom doit comporter 60 caractères au maximum.",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "category.seed.education",
+   "surface": "Starter categories",
+   "purpose": "Starter categories",
+   "source": "Education",
+   "candidate": "Études",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "category.seed.entertainment",
+   "surface": "Starter categories",
+   "purpose": "Starter categories",
+   "source": "Entertainment",
+   "candidate": "Divertissement",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "category.seed.food",
+   "surface": "Starter categories",
+   "purpose": "Starter categories",
+   "source": "Food",
+   "candidate": "Alimentation",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "category.seed.hobby",
+   "surface": "Starter categories",
+   "purpose": "Starter categories",
+   "source": "Hobby",
+   "candidate": "Loisirs",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "category.seed.relax",
+   "surface": "Starter categories",
+   "purpose": "Starter categories",
+   "source": "Relax",
+   "candidate": "Détente",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "category.seed.sleep",
+   "surface": "Starter categories",
+   "purpose": "Starter categories",
+   "source": "Sleep",
+   "candidate": "Sommeil",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "category.seed.sport",
+   "surface": "Starter categories",
+   "purpose": "Starter categories",
+   "source": "Sport",
+   "candidate": "Sport",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "category.seed.work",
+   "surface": "Starter categories",
+   "purpose": "Starter categories",
+   "source": "Work",
+   "candidate": "Travail",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "categoryEditor.cancel",
+   "surface": "Category editor",
+   "purpose": "Category editor",
+   "source": "Cancel",
+   "candidate": "Annuler",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "categoryEditor.confirmSaveLabel",
+   "surface": "Category editor",
+   "purpose": "Category editor",
+   "source": "Save category",
+   "candidate": "Enregistrer la catégorie",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "categoryEditor.createTitle",
+   "surface": "Category editor",
+   "purpose": "Category editor",
+   "source": "New category",
+   "candidate": "Nouvelle catégorie",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "categoryEditor.delete",
+   "surface": "Category editor",
+   "purpose": "Category editor",
+   "source": "Delete category",
+   "candidate": "Supprimer la catégorie",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "categoryEditor.dismissLabel",
+   "surface": "Category editor",
+   "purpose": "Category editor",
+   "source": "Close",
+   "candidate": "Fermer",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "categoryEditor.editTitle",
+   "surface": "Category editor",
+   "purpose": "Category editor",
+   "source": "Edit category",
+   "candidate": "Modifier la catégorie",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "categoryEditor.iconLabel",
+   "surface": "Category editor",
+   "purpose": "Category editor",
+   "source": "Icon",
+   "candidate": "Icône",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "categoryEditor.iconUnavailable",
+   "surface": "Category editor",
+   "purpose": "Category editor",
+   "source": "This icon is unavailable on this iOS version and is shown as a tag.",
+   "candidate": "Cette icône est indisponible sur cette version d’iOS et s’affiche comme une étiquette.",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": true
+  },
+  {
+   "key": "categoryEditor.nameLabel",
+   "surface": "Category editor",
+   "purpose": "Category editor",
+   "source": "Name",
+   "candidate": "Nom",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "categoryEditor.namePlaceholder",
+   "surface": "Category editor",
+   "purpose": "Category editor",
+   "source": "e.g. Sport",
+   "candidate": "p. ex. Sport",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "categoryEditor.save",
+   "surface": "Category editor",
+   "purpose": "Category editor",
+   "source": "Save",
+   "candidate": "Enregistrer",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "common.and",
+   "surface": "Common",
+   "purpose": "Common",
+   "source": "and",
+   "candidate": "et",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "common.ok",
+   "surface": "Common",
+   "purpose": "Common",
+   "source": "OK",
+   "candidate": "OK",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "delete.category.confirm",
+   "surface": "Manage categories",
+   "purpose": "Manage categories",
+   "source": "Delete",
+   "candidate": "Supprimer",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "delete.category.message",
+   "surface": "Manage categories",
+   "purpose": "Manage categories",
+   "source": "%@ will be untagged from all entries. Your entries are kept. You can shake to undo.",
+   "candidate": "%@ sera retiré de toutes les entrées. Vos entrées sont conservées. Secouez pour annuler.",
+   "placeholders": [
+    "%@"
+   ],
+   "fixtures": [
+    "« Exemple »"
+   ],
+   "tight": true
+  },
+  {
+   "key": "delete.category.title",
+   "surface": "Manage categories",
+   "purpose": "Manage categories",
+   "source": "Delete category?",
+   "candidate": "Supprimer la catégorie ?",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "emailEntry.email",
+   "surface": "Email entry",
+   "purpose": "Email entry",
+   "source": "Email",
+   "candidate": "E-mail",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "emailEntry.submit",
+   "surface": "Email entry",
+   "purpose": "Email entry",
+   "source": "Continue",
+   "candidate": "Continuer",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "emailEntry.subtitle",
+   "surface": "Email entry",
+   "purpose": "Email entry",
+   "source": "Enter your email and we’ll send you a one-time code.",
+   "candidate": "Saisissez votre e-mail et nous vous enverrons un code à usage unique.",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": true
+  },
+  {
+   "key": "emailEntry.title",
+   "surface": "Email entry",
+   "purpose": "Email entry",
+   "source": "Continue with Email",
+   "candidate": "Continuer avec un e-mail",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "entry.categoriesLabel",
+   "surface": "Entry form",
+   "purpose": "Entry form",
+   "source": "Categories",
+   "candidate": "Catégories",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "entry.confirmAddLabel",
+   "surface": "Entry form",
+   "purpose": "Entry form",
+   "source": "Add entry",
+   "candidate": "Ajouter l’entrée",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "entry.confirmSaveLabel",
+   "surface": "Entry form",
+   "purpose": "Entry form",
+   "source": "Save entry",
+   "candidate": "Enregistrer l’entrée",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "entry.deleteConfirm",
+   "surface": "Entry form",
+   "purpose": "Entry form",
+   "source": "Delete",
+   "candidate": "Supprimer",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "entry.deleteMessage",
+   "surface": "Entry form",
+   "purpose": "Entry form",
+   "source": "This entry will be deleted. You can shake to undo.",
+   "candidate": "Cette entrée sera supprimée. Secouez pour annuler.",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "entry.deleteTitle",
+   "surface": "Entry form",
+   "purpose": "Entry form",
+   "source": "Delete this entry?",
+   "candidate": "Supprimer cette entrée ?",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "entry.dismissLabel",
+   "surface": "Entry form",
+   "purpose": "Entry form",
+   "source": "Close",
+   "candidate": "Fermer",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "entry.duration",
+   "surface": "Entry form",
+   "purpose": "Entry form",
+   "source": "Duration: %@",
+   "candidate": "Durée : %@",
+   "placeholders": [
+    "%@"
+   ],
+   "fixtures": [
+    "« Exemple »"
+   ],
+   "tight": false
+  },
+  {
+   "key": "entry.editTitle",
+   "surface": "Entry form",
+   "purpose": "Entry form",
+   "source": "Edit entry",
+   "candidate": "Modifier l’entrée",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "entry.invalidInterval",
+   "surface": "Entry form",
+   "purpose": "Entry form",
+   "source": "End must be after Start",
+   "candidate": "La fin doit être après le début",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "entry.nameLabel",
+   "surface": "Entry form",
+   "purpose": "Entry form",
+   "source": "Name",
+   "candidate": "Nom",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "entry.namePlaceholder",
+   "surface": "Entry form",
+   "purpose": "Entry form",
+   "source": "e.g. Gym",
+   "candidate": "p. ex. Sport",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "entry.notesLabel",
+   "surface": "Entry form",
+   "purpose": "Entry form",
+   "source": "Notes",
+   "candidate": "Notes",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "entry.notesPlaceholder",
+   "surface": "Entry form",
+   "purpose": "Entry form",
+   "source": "Optional notes",
+   "candidate": "Notes facultatives",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "entry.staleError",
+   "surface": "Entry form",
+   "purpose": "Entry form",
+   "source": "This entry changed elsewhere. Dismiss and reopen it, then try again.",
+   "candidate": "Cette entrée a été modifiée ailleurs. Fermez-la, rouvrez-la, puis réessayez.",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": true
+  },
+  {
+   "key": "error.apple_not_configured",
+   "surface": "Server errors",
+   "purpose": "Server errors",
+   "source": "Sign in with Apple is temporarily unavailable. Please try again later.",
+   "candidate": "La connexion avec Apple est temporairement indisponible. Veuillez réessayer plus tard.",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": true
+  },
+  {
+   "key": "error.categoryExists",
+   "surface": "Server errors",
+   "purpose": "Server errors",
+   "source": "A category with this name already exists.",
+   "candidate": "Une catégorie portant ce nom existe déjà.",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "error.conflict",
+   "surface": "Server errors",
+   "purpose": "Server errors",
+   "source": "Edited on another device. Showing the latest version.",
+   "candidate": "Modifié sur un autre appareil. Affichage de la dernière version.",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": true
+  },
+  {
+   "key": "error.internal_error",
+   "surface": "Server errors",
+   "purpose": "Server errors",
+   "source": "The server encountered an error. Please try again.",
+   "candidate": "Le serveur a rencontré une erreur. Veuillez réessayer.",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "error.invalid_apple_token",
+   "surface": "Server errors",
+   "purpose": "Server errors",
+   "source": "Sign in with Apple failed. Please try again.",
+   "candidate": "La connexion avec Apple a échoué. Veuillez réessayer.",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "error.invalid_body",
+   "surface": "Server errors",
+   "purpose": "Server errors",
+   "source": "Please check your input.",
+   "candidate": "Veuillez vérifier votre saisie.",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "error.invalid_otp",
+   "surface": "Server errors",
+   "purpose": "Server errors",
+   "source": "Incorrect code. Try again.",
+   "candidate": "Code incorrect. Réessayez.",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "error.invalid_refresh",
+   "surface": "Server errors",
+   "purpose": "Server errors",
+   "source": "Session expired. Please sign in again.",
+   "candidate": "Session expirée. Veuillez vous reconnecter.",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "error.invalid_request",
+   "surface": "Server errors",
+   "purpose": "Server errors",
+   "source": "Missing device information. Please update the app and try again.",
+   "candidate": "Informations sur l’appareil manquantes. Mettez à jour l’app et réessayez.",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": true
+  },
+  {
+   "key": "error.localPersistence",
+   "surface": "Server errors",
+   "purpose": "Server errors",
+   "source": "Could not save locally. Please try again.",
+   "candidate": "Enregistrement local impossible. Veuillez réessayer.",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "error.offline",
+   "surface": "Server errors",
+   "purpose": "Server errors",
+   "source": "You are offline.",
+   "candidate": "Vous êtes hors ligne.",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "error.otp_attempts_exceeded",
+   "surface": "Server errors",
+   "purpose": "Server errors",
+   "source": "Too many attempts. Request a new code.",
+   "candidate": "Trop de tentatives. Demandez un nouveau code.",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "error.otp_expired",
+   "surface": "Server errors",
+   "purpose": "Server errors",
+   "source": "This code has expired. Request a new one.",
+   "candidate": "Ce code a expiré. Demandez-en un nouveau.",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "error.rate_limited",
+   "surface": "Server errors",
+   "purpose": "Server errors",
+   "source": "Too many attempts. Try again later.",
+   "candidate": "Trop de tentatives. Réessayez plus tard.",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "error.refresh_attempt_completed",
+   "surface": "Server errors",
+   "purpose": "Server errors",
+   "source": "Session already updated. Please try again.",
+   "candidate": "Session déjà mise à jour. Veuillez réessayer.",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "error.refresh_attempt_conflict",
+   "surface": "Server errors",
+   "purpose": "Server errors",
+   "source": "Sign-in conflict. Please try again.",
+   "candidate": "Conflit de connexion. Veuillez réessayer.",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "error.refresh_expired",
+   "surface": "Server errors",
+   "purpose": "Server errors",
+   "source": "Session expired. Please sign in again.",
+   "candidate": "Session expirée. Veuillez vous reconnecter.",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "error.token_reuse",
+   "surface": "Server errors",
+   "purpose": "Server errors",
+   "source": "Session invalidated for security. Please sign in again.",
+   "candidate": "Session invalidée pour des raisons de sécurité. Veuillez vous reconnecter.",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": true
+  },
+  {
+   "key": "error.unauthorized",
+   "surface": "Server errors",
+   "purpose": "Server errors",
+   "source": "Session expired. Please sign in again.",
+   "candidate": "Session expirée. Veuillez vous reconnecter.",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "error.unknown",
+   "surface": "Server errors",
+   "purpose": "Server errors",
+   "source": "Something went wrong. Please try again.",
+   "candidate": "Une erreur s’est produite. Veuillez réessayer.",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "guest.deleteLocalData",
+   "surface": "Guest",
+   "purpose": "Guest",
+   "source": "Delete local data",
+   "candidate": "Supprimer les données locales",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "guest.deleteLocalDataConfirmMessage",
+   "surface": "Guest",
+   "purpose": "Guest",
+   "source": "This permanently deletes all time entries, tasks, categories, drafts, and pending local data on this device. No account is involved, so there is nothing to sync or recover afterwards.",
+   "candidate": "Supprime définitivement toutes les entrées de temps, tâches, catégories, brouillons et données locales en attente sur cet appareil. Aucun compte n’est associé, il n’y a donc rien à synchroniser ni à récupérer.",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": true
+  },
+  {
+   "key": "guest.deleteLocalDataConfirmTitle",
+   "surface": "Guest",
+   "purpose": "Guest",
+   "source": "Delete local data?",
+   "candidate": "Supprimer les données locales ?",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "history.day.today",
+   "surface": "History",
+   "purpose": "History",
+   "source": "Today",
+   "candidate": "Aujourd’hui",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "history.day.yesterday",
+   "surface": "History",
+   "purpose": "History",
+   "source": "Yesterday",
+   "candidate": "Hier",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "history.emptySubtitle",
+   "surface": "History",
+   "purpose": "History",
+   "source": "Your completed sessions will form a timeline here.",
+   "candidate": "Vos sessions terminées formeront une chronologie ici.",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "history.emptyTitle",
+   "surface": "History",
+   "purpose": "History",
+   "source": "Nothing here yet",
+   "candidate": "Rien ici pour le moment",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "history.hasNotes",
+   "surface": "History",
+   "purpose": "History",
+   "source": "has notes",
+   "candidate": "avec des notes",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "history.inProgress",
+   "surface": "History",
+   "purpose": "History",
+   "source": "In progress",
+   "candidate": "En cours",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "history.logTime",
+   "surface": "History",
+   "purpose": "History",
+   "source": "Log time",
+   "candidate": "Saisir du temps",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "history.matching",
+   "surface": "History",
+   "purpose": "History",
+   "source": "matching",
+   "candidate": "correspondant",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "history.pull.offline",
+   "surface": "History",
+   "purpose": "History",
+   "source": "You're offline. Connect and try again.",
+   "candidate": "Vous êtes hors ligne. Connectez-vous et réessayez.",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "history.search.clear",
+   "surface": "History",
+   "purpose": "History",
+   "source": "Clear search",
+   "candidate": "Effacer la recherche",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "history.search.error.date",
+   "surface": "History",
+   "purpose": "History",
+   "source": "Check the date after \\\"%@\\\". Use YYYY-MM-DD, YYYY-MM-DDTHH:MM:SSZ, or HH:MM.",
+   "candidate": "Vérifiez la date après « %@ ». Utilisez AAAA-MM-JJ, AAAA-MM-JJTHH:MM:SSZ ou HH:MM.",
+   "placeholders": [
+    "%@"
+   ],
+   "fixtures": [
+    "« Exemple »"
+   ],
+   "tight": true
+  },
+  {
+   "key": "history.search.error.duration",
+   "surface": "History",
+   "purpose": "History",
+   "source": "Check the duration in \\\"%@\\\". Use d/h/m/s units, e.g. 1h, 90m, 2d5h (largest unit first).",
+   "candidate": "Vérifiez la durée dans « %@ ». Utilisez les unités d/h/m/s, p. ex. 1h, 90m, 2d5h (plus grande unité d’abord).",
+   "placeholders": [
+    "%@"
+   ],
+   "fixtures": [
+    "« Exemple »"
+   ],
+   "tight": true
+  },
+  {
+   "key": "history.search.error.empty",
+   "surface": "History",
+   "purpose": "History",
+   "source": "Missing value after \\\"%@\\\".",
+   "candidate": "Valeur manquante après « %@ ».",
+   "placeholders": [
+    "%@"
+   ],
+   "fixtures": [
+    "« Exemple »"
+   ],
+   "tight": false
+  },
+  {
+   "key": "history.search.error.has",
+   "surface": "History",
+   "purpose": "History",
+   "source": "Check has:\\\"%@\\\". Use has:notes or has:category (negate with -has:).",
+   "candidate": "Vérifiez has:« %@ ». Utilisez has:notes ou has:category (négation avec -has:).",
+   "placeholders": [
+    "%@"
+   ],
+   "fixtures": [
+    "« Exemple »"
+   ],
+   "tight": true
+  },
+  {
+   "key": "history.search.error.operator",
+   "surface": "History",
+   "purpose": "History",
+   "source": "Check \\\"%@\\\". Use AND/OR between groups; parentheses and negated qualifiers (except -has:notes and -has:category) are not supported.",
+   "candidate": "Vérifiez « %@ ». Utilisez AND/OR entre les groupes ; les parenthèses et les qualificateurs niés (sauf -has:notes et -has:category) ne sont pas pris en charge.",
+   "placeholders": [
+    "%@"
+   ],
+   "fixtures": [
+    "« Exemple »"
+   ],
+   "tight": true
+  },
+  {
+   "key": "history.search.error.quote",
+   "surface": "History",
+   "purpose": "History",
+   "source": "Unfinished quote. Close every \\\" and use \\\\\\\" or \\\\\\\\ inside phrases.",
+   "candidate": "Guillemet non fermé. Fermez chaque \\\" et utilisez \\\\\\\" ou \\\\\\\\ dans les expressions.",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": true
+  },
+  {
+   "key": "history.search.error.range",
+   "surface": "History",
+   "purpose": "History",
+   "source": "Check the range \\\"%@\\\". Use A..B, A..*, or *..B with the earlier bound first.",
+   "candidate": "Vérifiez la plage « %@ ». Utilisez A..B, A..* ou *..B, borne la plus ancienne d’abord.",
+   "placeholders": [
+    "%@"
+   ],
+   "fixtures": [
+    "« Exemple »"
+   ],
+   "tight": true
+  },
+  {
+   "key": "history.search.error.scope",
+   "surface": "History",
+   "purpose": "History",
+   "source": "Unknown field \\\"%@\\\". Use name, categories, or notes.",
+   "candidate": "Champ inconnu « %@ ». Utilisez name, categories ou notes.",
+   "placeholders": [
+    "%@"
+   ],
+   "fixtures": [
+    "« Exemple »"
+   ],
+   "tight": false
+  },
+  {
+   "key": "history.search.error.time",
+   "surface": "History",
+   "purpose": "History",
+   "source": "Check the time in \\\"%@\\\". Use HH:MM or HH:MM:SS (00:00–23:59).",
+   "candidate": "Vérifiez l’heure dans « %@ ». Utilisez HH:MM ou HH:MM:SS (00:00–23:59).",
+   "placeholders": [
+    "%@"
+   ],
+   "fixtures": [
+    "« Exemple »"
+   ],
+   "tight": true
+  },
+  {
+   "key": "history.search.error.unknown",
+   "surface": "History",
+   "purpose": "History",
+   "source": "Unknown qualifier \\\"%@\\\". Use in:, started:, ended:, duration:, or has:.",
+   "candidate": "Qualificateur inconnu « %@ ». Utilisez in:, started:, ended:, duration: ou has:.",
+   "placeholders": [
+    "%@"
+   ],
+   "fixtures": [
+    "« Exemple »"
+   ],
+   "tight": true
+  },
+  {
+   "key": "history.search.hint",
+   "surface": "History",
+   "purpose": "History",
+   "source": "Example: morning gym in:name,notes started:2026-10-01..2026-10-31 OR swim has:notes",
+   "candidate": "Exemple : morning gym in:name,notes started:2026-10-01..2026-10-31 OR swim has:notes",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": true
+  },
+  {
+   "key": "history.search.noResults",
+   "surface": "History",
+   "purpose": "History",
+   "source": "No matching entries",
+   "candidate": "Aucune entrée correspondante",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "history.search.noResults.subtitle",
+   "surface": "History",
+   "purpose": "History",
+   "source": "Try different words or dates.",
+   "candidate": "Essayez d’autres mots ou dates.",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "history.search.notesLabel",
+   "surface": "History",
+   "purpose": "History",
+   "source": "Notes:",
+   "candidate": "Notes :",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "history.search.prompt",
+   "surface": "History",
+   "purpose": "History",
+   "source": "Search entries by name and category",
+   "candidate": "Rechercher par nom et catégorie",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "history.syncError.title",
+   "surface": "History",
+   "purpose": "History",
+   "source": "Sync failed",
+   "candidate": "Échec de la synchronisation",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "history.tracked",
+   "surface": "History",
+   "purpose": "History",
+   "source": "tracked",
+   "candidate": "suivi",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "insights.empty.today",
+   "surface": "Insights",
+   "purpose": "Insights",
+   "source": "Nothing tracked today yet.",
+   "candidate": "Rien suivi aujourd’hui pour le moment.",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "insights.empty.week",
+   "surface": "Insights",
+   "purpose": "Insights",
+   "source": "Nothing tracked this week yet.",
+   "candidate": "Rien suivi cette semaine pour le moment.",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "insights.emptySubtitle",
+   "surface": "Insights",
+   "purpose": "Insights",
+   "source": "Patterns emerge after you have tracked a little time.",
+   "candidate": "Des tendances apparaîtront après un peu de suivi.",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "insights.emptyTitle",
+   "surface": "Insights",
+   "purpose": "Insights",
+   "source": "Nothing here yet",
+   "candidate": "Rien ici pour le moment",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "insights.footnote",
+   "surface": "Insights",
+   "purpose": "Insights",
+   "source": "An entry with several categories counts fully toward each.",
+   "candidate": "Une entrée avec plusieurs catégories compte pleinement pour chacune.",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": true
+  },
+  {
+   "key": "insights.lens.activity",
+   "surface": "Insights",
+   "purpose": "Insights",
+   "source": "By activity",
+   "candidate": "Par activité",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "insights.lens.category",
+   "surface": "Insights",
+   "purpose": "Insights",
+   "source": "By category",
+   "candidate": "Par catégorie",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "insights.noCategory",
+   "surface": "Insights",
+   "purpose": "Insights",
+   "source": "Without category",
+   "candidate": "Sans catégorie",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "insights.period.all",
+   "surface": "Insights",
+   "purpose": "Insights",
+   "source": "All time",
+   "candidate": "Toute la période",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "insights.period.today",
+   "surface": "Insights",
+   "purpose": "Insights",
+   "source": "Today",
+   "candidate": "Aujourd’hui",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "insights.period.week",
+   "surface": "Insights",
+   "purpose": "Insights",
+   "source": "This week",
+   "candidate": "Cette semaine",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "logTime.cancel",
+   "surface": "Log Time sheet",
+   "purpose": "Log Time sheet",
+   "source": "Cancel",
+   "candidate": "Annuler",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "logTime.ends",
+   "surface": "Log Time sheet",
+   "purpose": "Log Time sheet",
+   "source": "Ends",
+   "candidate": "Fin",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "logTime.starts",
+   "surface": "Log Time sheet",
+   "purpose": "Log Time sheet",
+   "source": "Starts",
+   "candidate": "Début",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "logTime.title",
+   "surface": "Log Time sheet",
+   "purpose": "Log Time sheet",
+   "source": "Log Time",
+   "candidate": "Saisir du temps",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "manage.categories.add",
+   "surface": "Manage categories",
+   "purpose": "Manage categories",
+   "source": "Add category",
+   "candidate": "Ajouter une catégorie",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "manage.categories.editHint",
+   "surface": "Manage categories",
+   "purpose": "Manage categories",
+   "source": "Double-tap to edit.",
+   "candidate": "Touchez deux fois pour modifier.",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "manage.categories.emptySubtitle",
+   "surface": "Manage categories",
+   "purpose": "Manage categories",
+   "source": "Add one to tag your entries.",
+   "candidate": "Ajoutez-en une pour étiqueter vos entrées.",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "manage.categories.emptyTitle",
+   "surface": "Manage categories",
+   "purpose": "Manage categories",
+   "source": "No categories yet",
+   "candidate": "Aucune catégorie pour le moment",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "manage.categories.loading",
+   "surface": "Manage categories",
+   "purpose": "Manage categories",
+   "source": "Loading categories…",
+   "candidate": "Chargement des catégories…",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "manage.categories.rowA11y",
+   "surface": "Manage categories",
+   "purpose": "Manage categories",
+   "source": "Category",
+   "candidate": "Catégorie",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "manage.categories.title",
+   "surface": "Manage categories",
+   "purpose": "Manage categories",
+   "source": "Categories",
+   "candidate": "Catégories",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "name.clear",
+   "surface": "Name picker",
+   "purpose": "Name picker",
+   "source": "Clear name",
+   "candidate": "Effacer le nom",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "name.pickerNoMatchHint",
+   "surface": "Name picker",
+   "purpose": "Name picker",
+   "source": "No matches — Done will use “%@” as a new name.",
+   "candidate": "Aucun résultat — OK utilisera « %@ » comme nouveau nom.",
+   "placeholders": [
+    "%@"
+   ],
+   "fixtures": [
+    "« Exemple »"
+   ],
+   "tight": false
+  },
+  {
+   "key": "name.pickerTitle",
+   "surface": "Name picker",
+   "purpose": "Name picker",
+   "source": "Choose name",
+   "candidate": "Choisir un nom",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "notes.editorCounter",
+   "surface": "Notes",
+   "purpose": "Notes",
+   "source": "%d/2000",
+   "candidate": "%d/2000",
+   "placeholders": [
+    "%d"
+   ],
+   "fixtures": [
+    "3"
+   ],
+   "tight": false
+  },
+  {
+   "key": "notes.editorPlaceholder",
+   "surface": "Notes",
+   "purpose": "Notes",
+   "source": "Dear diary...",
+   "candidate": "Cher journal...",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "notes.editorSubtitle",
+   "surface": "Notes",
+   "purpose": "Notes",
+   "source": "%@ • %d/2000",
+   "candidate": "%@ • %d/2000",
+   "placeholders": [
+    "%@",
+    "%d"
+   ],
+   "fixtures": [
+    "« Exemple »",
+    "3"
+   ],
+   "tight": true
+  },
+  {
+   "key": "notes.stopDecisionDiscard",
+   "surface": "Notes",
+   "purpose": "Notes",
+   "source": "Discard Changes",
+   "candidate": "Ignorer les modifications",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "notes.stopDecisionMessage",
+   "surface": "Notes",
+   "purpose": "Notes",
+   "source": "You have unsaved note changes. Review them before saving?",
+   "candidate": "Vous avez des modifications de notes non enregistrées. Les vérifier avant d’enregistrer ?",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": true
+  },
+  {
+   "key": "notes.stopDecisionReview",
+   "surface": "Notes",
+   "purpose": "Notes",
+   "source": "Review Notes",
+   "candidate": "Vérifier les notes",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "notes.stopDecisionTitle",
+   "surface": "Notes",
+   "purpose": "Notes",
+   "source": "Timer stopped",
+   "candidate": "Minuteur arrêté",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "otp.codeHint",
+   "surface": "OTP entry",
+   "purpose": "OTP entry",
+   "source": "Double tap to edit",
+   "candidate": "Touchez deux fois pour modifier",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "otp.codeLabel",
+   "surface": "OTP entry",
+   "purpose": "OTP entry",
+   "source": "One-time code, %d digits",
+   "candidate": "Code à usage unique, %d chiffres",
+   "placeholders": [
+    "%d"
+   ],
+   "fixtures": [
+    "3"
+   ],
+   "tight": false
+  },
+  {
+   "key": "otp.resend",
+   "surface": "OTP entry",
+   "purpose": "OTP entry",
+   "source": "Resend code",
+   "candidate": "Renvoyer le code",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "otp.resendCountdown",
+   "surface": "OTP entry",
+   "purpose": "OTP entry",
+   "source": "Resend code in %ds",
+   "candidate": "Renvoyer le code dans %ds",
+   "placeholders": [
+    "%ds"
+   ],
+   "fixtures": [
+    "45s"
+   ],
+   "tight": false
+  },
+  {
+   "key": "otp.sentTo",
+   "surface": "OTP entry",
+   "purpose": "OTP entry",
+   "source": "Enter the 6-digit code sent to %@",
+   "candidate": "Saisissez le code à 6 chiffres envoyé à %@",
+   "placeholders": [
+    "%@"
+   ],
+   "fixtures": [
+    "« Exemple »"
+   ],
+   "tight": false
+  },
+  {
+   "key": "otp.title",
+   "surface": "OTP entry",
+   "purpose": "OTP entry",
+   "source": "Enter Code",
+   "candidate": "Saisissez le code",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "planner.add",
+   "surface": "My Day planner",
+   "purpose": "My Day planner",
+   "source": "Add",
+   "candidate": "Ajouter",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "planner.blockedStart",
+   "surface": "My Day planner",
+   "purpose": "My Day planner",
+   "source": "Stop the timer first.",
+   "candidate": "Arrêtez d’abord le minuteur.",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "planner.composerPlaceholder",
+   "surface": "My Day planner",
+   "purpose": "My Day planner",
+   "source": "Add a task",
+   "candidate": "Ajouter une tâche",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "planner.createTitle",
+   "surface": "My Day planner",
+   "purpose": "My Day planner",
+   "source": "New task",
+   "candidate": "Nouvelle tâche",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "planner.deleteRunning",
+   "surface": "My Day planner",
+   "purpose": "My Day planner",
+   "source": "You can't delete the running task",
+   "candidate": "Impossible de supprimer la tâche en cours",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "planner.editorTitle",
+   "surface": "My Day planner",
+   "purpose": "My Day planner",
+   "source": "Edit task",
+   "candidate": "Modifier la tâche",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "planner.emptyHint",
+   "surface": "My Day planner",
+   "purpose": "My Day planner",
+   "source": "No tasks yet. Add one below.",
+   "candidate": "Aucune tâche pour le moment. Ajoutez-en une ci-dessous.",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "planner.inProgress",
+   "surface": "My Day planner",
+   "purpose": "My Day planner",
+   "source": "In progress",
+   "candidate": "En cours",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "planner.markDone",
+   "surface": "My Day planner",
+   "purpose": "My Day planner",
+   "source": "Mark done",
+   "candidate": "Marquer comme terminée",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "planner.nameTooLong",
+   "surface": "My Day planner",
+   "purpose": "My Day planner",
+   "source": "Name is too long (max %lld characters).",
+   "candidate": "Le nom est trop long (%lld caractères max).",
+   "placeholders": [
+    "%lld"
+   ],
+   "fixtures": [
+    "72"
+   ],
+   "tight": false
+  },
+  {
+   "key": "planner.noMatch",
+   "surface": "My Day planner",
+   "purpose": "My Day planner",
+   "source": "No matches",
+   "candidate": "Aucun résultat",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "planner.progressLabel",
+   "surface": "My Day planner",
+   "purpose": "My Day planner",
+   "source": "Done %1$d of %2$d",
+   "candidate": "%1$d sur %2$d terminées",
+   "placeholders": [
+    "%1$d",
+    "%2$d"
+   ],
+   "fixtures": [
+    "2",
+    "5"
+   ],
+   "tight": true
+  },
+  {
+   "key": "planner.reopen",
+   "surface": "My Day planner",
+   "purpose": "My Day planner",
+   "source": "Reopen",
+   "candidate": "Rouvrir",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "planner.reorder",
+   "surface": "My Day planner",
+   "purpose": "My Day planner",
+   "source": "Reorder",
+   "candidate": "Réorganiser",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "planner.save",
+   "surface": "My Day planner",
+   "purpose": "My Day planner",
+   "source": "Save",
+   "candidate": "Enregistrer",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "planner.title",
+   "surface": "My Day planner",
+   "purpose": "My Day planner",
+   "source": "My Day",
+   "candidate": "Ma journée",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "profile.account",
+   "surface": "Profile",
+   "purpose": "Profile",
+   "source": "Account",
+   "candidate": "Compte",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "profile.categories",
+   "surface": "Profile",
+   "purpose": "Profile",
+   "source": "Categories",
+   "candidate": "Catégories",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "profile.enableSync",
+   "surface": "Profile",
+   "purpose": "Profile",
+   "source": "Enable sync",
+   "candidate": "Activer la synchronisation",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "profile.eraseCancel",
+   "surface": "Profile",
+   "purpose": "Profile",
+   "source": "Cancel",
+   "candidate": "Annuler",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "profile.eraseConfirm",
+   "surface": "Profile",
+   "purpose": "Profile",
+   "source": "Erase",
+   "candidate": "Effacer",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "profile.eraseLocalData",
+   "surface": "Profile",
+   "purpose": "Profile",
+   "source": "Erase local data",
+   "candidate": "Effacer les données locales",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "profile.eraseLocalDataConfirmMessage",
+   "surface": "Profile",
+   "purpose": "Profile",
+   "source": "This permanently deletes all categories, entries, and pending sync data on this device, and signs you out.",
+   "candidate": "Supprime définitivement toutes les catégories, entrées et données de synchronisation en attente sur cet appareil, et vous déconnecte.",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": true
+  },
+  {
+   "key": "profile.eraseLocalDataConfirmTitle",
+   "surface": "Profile",
+   "purpose": "Profile",
+   "source": "Erase local data?",
+   "candidate": "Effacer les données locales ?",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "profile.guestFooter",
+   "surface": "Profile",
+   "purpose": "Profile",
+   "source": "Your history stays on this device until you enable sync.",
+   "candidate": "Votre historique reste sur cet appareil jusqu’à l’activation de la synchronisation.",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": true
+  },
+  {
+   "key": "profile.lastSynced.ago",
+   "surface": "Profile",
+   "purpose": "Profile",
+   "source": "%@ ago",
+   "candidate": "il y a %@",
+   "placeholders": [
+    "%@"
+   ],
+   "fixtures": [
+    "« Exemple »"
+   ],
+   "tight": true
+  },
+  {
+   "key": "profile.lastSynced.justNow",
+   "surface": "Profile",
+   "purpose": "Profile",
+   "source": "Less than a minute ago",
+   "candidate": "Il y a moins d’une minute",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "profile.onDevice",
+   "surface": "Profile",
+   "purpose": "Profile",
+   "source": "On This Device",
+   "candidate": "Sur cet appareil",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "profile.onDeviceFooter",
+   "surface": "Profile",
+   "purpose": "Profile",
+   "source": "Categories and time entries are stored on this device. Sync is optional.",
+   "candidate": "Les catégories et les entrées de temps sont stockées sur cet appareil. La synchronisation est facultative.",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": true
+  },
+  {
+   "key": "profile.signOut",
+   "surface": "Profile",
+   "purpose": "Profile",
+   "source": "Sign Out",
+   "candidate": "Se déconnecter",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "profile.syncError",
+   "surface": "Profile",
+   "purpose": "Profile",
+   "source": "Sync failed. Try again.",
+   "candidate": "Échec de la synchronisation. Réessayez.",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "profile.syncNow",
+   "surface": "Profile",
+   "purpose": "Profile",
+   "source": "Sync now",
+   "candidate": "Synchroniser",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "profile.syncedSuccessfully",
+   "surface": "Profile",
+   "purpose": "Profile",
+   "source": "Synced successfully",
+   "candidate": "Synchronisé avec succès",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "profile.syncing",
+   "surface": "Profile",
+   "purpose": "Profile",
+   "source": "Syncing…",
+   "candidate": "Synchronisation…",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "profile.title",
+   "surface": "Profile",
+   "purpose": "Profile",
+   "source": "Profile",
+   "candidate": "Profil",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "profile.versionDebugSuffix",
+   "surface": "Profile",
+   "purpose": "Profile",
+   "source": "Debug",
+   "candidate": "Debug",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "profile.versionInternalSuffix",
+   "surface": "Profile",
+   "purpose": "Profile",
+   "source": "Internal",
+   "candidate": "Internal",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "signOut.cancel",
+   "surface": "Sign-out",
+   "purpose": "Sign-out",
+   "source": "Cancel",
+   "candidate": "Annuler",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "syncEnrollment.cancel",
+   "surface": "Enable-sync enrollment",
+   "purpose": "Enable-sync enrollment",
+   "source": "Cancel",
+   "candidate": "Annuler",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "syncEnrollment.error.cancelled",
+   "surface": "Enable-sync enrollment",
+   "purpose": "Enable-sync enrollment",
+   "source": "Sync setup was cancelled.",
+   "candidate": "La configuration de la synchronisation a été annulée.",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "syncEnrollment.error.inProgress",
+   "surface": "Enable-sync enrollment",
+   "purpose": "Enable-sync enrollment",
+   "source": "Sync setup is already in progress.",
+   "candidate": "La configuration de la synchronisation est déjà en cours.",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "syncEnrollment.error.noDataset",
+   "surface": "Enable-sync enrollment",
+   "purpose": "Enable-sync enrollment",
+   "source": "There is no on-device history to import.",
+   "candidate": "Aucun historique sur l’appareil à importer.",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "syncEnrollment.error.preparation",
+   "surface": "Enable-sync enrollment",
+   "purpose": "Enable-sync enrollment",
+   "source": "Couldn’t prepare your account. Check your connection and try again.",
+   "candidate": "Impossible de préparer votre compte. Vérifiez votre connexion et réessayez.",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": true
+  },
+  {
+   "key": "syncEnrollment.error.unavailable",
+   "surface": "Enable-sync enrollment",
+   "purpose": "Enable-sync enrollment",
+   "source": "Sync setup is unavailable. Try again.",
+   "candidate": "La configuration de la synchronisation est indisponible. Réessayez.",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": true
+  },
+  {
+   "key": "syncEnrollment.message",
+   "surface": "Enable-sync enrollment",
+   "purpose": "Enable-sync enrollment",
+   "source": "Your on-device history, categories and tasks are added to your account automatically. Existing account data is kept.",
+   "candidate": "Votre historique, vos catégories et vos tâches sur l’appareil sont ajoutés automatiquement à votre compte. Les données existantes du compte sont conservées.",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": true
+  },
+  {
+   "key": "syncEnrollment.preparing",
+   "surface": "Enable-sync enrollment",
+   "purpose": "Enable-sync enrollment",
+   "source": "Preparing your account…",
+   "candidate": "Préparation de votre compte…",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "syncEnrollment.retry",
+   "surface": "Enable-sync enrollment",
+   "purpose": "Enable-sync enrollment",
+   "source": "Try again",
+   "candidate": "Réessayer",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "syncEnrollment.title",
+   "surface": "Enable-sync enrollment",
+   "purpose": "Enable-sync enrollment",
+   "source": "Enable sync",
+   "candidate": "Activer la synchronisation",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "tab.history",
+   "surface": "App shell tabs",
+   "purpose": "App shell tabs",
+   "source": "History",
+   "candidate": "Historique",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "tab.insights",
+   "surface": "App shell tabs",
+   "purpose": "App shell tabs",
+   "source": "Insights",
+   "candidate": "Analyses",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "tab.track",
+   "surface": "App shell tabs",
+   "purpose": "App shell tabs",
+   "source": "Track",
+   "candidate": "Suivi",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "timer.chooserRecent",
+   "surface": "Track timer",
+   "purpose": "Track timer",
+   "source": "Recent",
+   "candidate": "Récents",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "timer.compactRunning",
+   "surface": "Track timer",
+   "purpose": "Track timer",
+   "source": "%@, timer running",
+   "candidate": "%@, minuteur en cours",
+   "placeholders": [
+    "%@"
+   ],
+   "fixtures": [
+    "« Exemple »"
+   ],
+   "tight": true
+  },
+  {
+   "key": "timer.compactStop",
+   "surface": "Track timer",
+   "purpose": "Track timer",
+   "source": "Stop and save timer",
+   "candidate": "Arrêter et enregistrer le minuteur",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "timer.idlePrompt",
+   "surface": "Track timer",
+   "purpose": "Track timer",
+   "source": "Enter an activity name to start",
+   "candidate": "Saisissez une activité pour démarrer",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "timer.namePlaceholder",
+   "surface": "Track timer",
+   "purpose": "Track timer",
+   "source": "What did you work on?",
+   "candidate": "Sur quoi avez-vous travaillé ?",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "timer.ready",
+   "surface": "Track timer",
+   "purpose": "Track timer",
+   "source": "Ready",
+   "candidate": "Prêt",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "timer.recentsEmptyHint",
+   "surface": "Track timer",
+   "purpose": "Track timer",
+   "source": "Activities you track will appear here.",
+   "candidate": "Les activités suivies apparaîtront ici.",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "timer.running",
+   "surface": "Track timer",
+   "purpose": "Track timer",
+   "source": "Running",
+   "candidate": "En cours",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "timer.saved",
+   "surface": "Track timer",
+   "purpose": "Track timer",
+   "source": "Saved",
+   "candidate": "Enregistré",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "timer.saving",
+   "surface": "Track timer",
+   "purpose": "Track timer",
+   "source": "Saving…",
+   "candidate": "Enregistrement…",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "timer.selectActivity",
+   "surface": "Track timer",
+   "purpose": "Track timer",
+   "source": "Select %@",
+   "candidate": "Sélectionner %@",
+   "placeholders": [
+    "%@"
+   ],
+   "fixtures": [
+    "« Exemple »"
+   ],
+   "tight": false
+  },
+  {
+   "key": "timer.start",
+   "surface": "Track timer",
+   "purpose": "Track timer",
+   "source": "Start",
+   "candidate": "Démarrer",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "timer.startConfirm",
+   "surface": "Track timer",
+   "purpose": "Track timer",
+   "source": "Confirm start time",
+   "candidate": "Confirmer l’heure de début",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "timer.startEditorTitle",
+   "surface": "Track timer",
+   "purpose": "Track timer",
+   "source": "Start time",
+   "candidate": "Heure de début",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "timer.startForward15",
+   "surface": "Track timer",
+   "purpose": "Track timer",
+   "source": "Move start 15 minutes later",
+   "candidate": "Retarder le début de 15 minutes",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "timer.startForward30",
+   "surface": "Track timer",
+   "purpose": "Track timer",
+   "source": "Move start 30 minutes later",
+   "candidate": "Retarder le début de 30 minutes",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "timer.startToday",
+   "surface": "Track timer",
+   "purpose": "Track timer",
+   "source": "Today",
+   "candidate": "Aujourd’hui",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "timer.startYesterday",
+   "surface": "Track timer",
+   "purpose": "Track timer",
+   "source": "Yesterday",
+   "candidate": "Hier",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "timer.startedAt",
+   "surface": "Track timer",
+   "purpose": "Track timer",
+   "source": "Started %@",
+   "candidate": "Début : %@",
+   "placeholders": [
+    "%@"
+   ],
+   "fixtures": [
+    "« Exemple »"
+   ],
+   "tight": false
+  },
+  {
+   "key": "timer.startedYesterday",
+   "surface": "Track timer",
+   "purpose": "Track timer",
+   "source": "Started yesterday %@",
+   "candidate": "Début hier : %@",
+   "placeholders": [
+    "%@"
+   ],
+   "fixtures": [
+    "« Exemple »"
+   ],
+   "tight": false
+  },
+  {
+   "key": "timer.stop",
+   "surface": "Track timer",
+   "purpose": "Track timer",
+   "source": "Stop",
+   "candidate": "Arrêter",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "timer.stopHint",
+   "surface": "Track timer",
+   "purpose": "Track timer",
+   "source": "Stops the timer and saves the entry",
+   "candidate": "Arrête le minuteur et enregistre l’entrée",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "track.resumeDormant",
+   "surface": "App shell",
+   "purpose": "App shell",
+   "source": "Resume %@",
+   "candidate": "Reprendre %@",
+   "placeholders": [
+    "%@"
+   ],
+   "fixtures": [
+    "« Exemple »"
+   ],
+   "tight": false
+  },
+  {
+   "key": "undo.notSelected",
+   "surface": "App shell",
+   "purpose": "App shell",
+   "source": "Not selected",
+   "candidate": "Non sélectionné",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "undo.selected",
+   "surface": "App shell",
+   "purpose": "App shell",
+   "source": "Selected",
+   "candidate": "Sélectionné",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "undo.selectedPosition",
+   "surface": "App shell",
+   "purpose": "App shell",
+   "source": "Selected, %d of %d",
+   "candidate": "Sélectionné, %d sur %d",
+   "placeholders": [
+    "%d",
+    "%d"
+   ],
+   "fixtures": [
+    "3",
+    "3"
+   ],
+   "tight": false
+  },
+  {
+   "key": "validation.email.prefix",
+   "surface": "Validation",
+   "purpose": "Validation",
+   "source": "Email must",
+   "candidate": "L’e-mail doit",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "validation.email.rule.invalid",
+   "surface": "Validation",
+   "purpose": "Validation",
+   "source": "be a valid email address",
+   "candidate": "être une adresse e-mail valide",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "validation.email.rule.tooLong",
+   "surface": "Validation",
+   "purpose": "Validation",
+   "source": "be at most 254 characters",
+   "candidate": "comporter 254 caractères au maximum",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "validation.emailEmpty",
+   "surface": "Validation",
+   "purpose": "Validation",
+   "source": "Email is required.",
+   "candidate": "L’e-mail est requis.",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "validation.otp.prefix",
+   "surface": "Validation",
+   "purpose": "Validation",
+   "source": "Code must",
+   "candidate": "Le code doit",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "validation.otp.rule.invalid",
+   "surface": "Validation",
+   "purpose": "Validation",
+   "source": "be a 6-digit code",
+   "candidate": "être un code à 6 chiffres",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "validation.otpEmpty",
+   "surface": "Validation",
+   "purpose": "Validation",
+   "source": "Enter the code.",
+   "candidate": "Saisissez le code.",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "welcome.continueWithEmail",
+   "surface": "Welcome/guest",
+   "purpose": "Welcome/guest",
+   "source": "Continue with Email",
+   "candidate": "Continuer avec un e-mail",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "welcome.guestAction",
+   "surface": "Welcome/guest",
+   "purpose": "Welcome/guest",
+   "source": "Continue without an account",
+   "candidate": "Continuer sans compte",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  },
+  {
+   "key": "welcome.syncOptionalNote",
+   "surface": "Welcome/guest",
+   "purpose": "Welcome/guest",
+   "source": "An account is only needed to sync across devices.",
+   "candidate": "Un compte est uniquement nécessaire pour synchroniser vos appareils.",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": true
+  },
+  {
+   "key": "welcome.tagline",
+   "surface": "Welcome/guest",
+   "purpose": "Welcome/guest",
+   "source": "Personal time tracker.",
+   "candidate": "Suivi du temps personnel.",
+   "placeholders": [],
+   "fixtures": [],
+   "tight": false
+  }
+ ]
+}
