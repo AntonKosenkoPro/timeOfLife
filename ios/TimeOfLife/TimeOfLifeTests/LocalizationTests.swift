@@ -14,7 +14,7 @@ struct LocalizationTests {
     /// Every shipped locale, derived from the app bundle so a newly added
     /// `.lproj` is covered automatically. Pinned by `shippedLocales` below
     /// so a dropped locale fails loudly instead of passing vacuously.
-    private static let expectedLocales = ["de", "en", "es-419", "fr", "ja", "ko", "pt-BR", "ru", "zh-Hans"]
+    private static let expectedLocales = ["de", "en", "es-419", "fr", "it", "ja", "ko", "pt-BR", "ru", "zh-Hans"]
 
     private static var allLocales: [String] {
         Bundle.main.localizations.filter { $0 != "Base" }.sorted()
@@ -284,6 +284,7 @@ struct LocalizationTests {
             "ru": "Пример:",
             "zh-Hans": "示例：",
             "es-419": "Ejemplo:",
+            "it": "Esempio:",
             "pt-BR": "Exemplo:",
             "de": "Beispiel:",
             "fr": "Exemple :",

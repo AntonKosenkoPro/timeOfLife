@@ -72,6 +72,7 @@ targets:
       - path: TimeOfLife/Localization/ru.lproj
       - path: TimeOfLife/Localization/zh-Hans.lproj
       - path: TimeOfLife/Localization/es-419.lproj
+      - path: TimeOfLife/Localization/it.lproj
       - path: TimeOfLife/Localization/pt-BR.lproj
       - path: TimeOfLife/Localization/de.lproj
       - path: TimeOfLife/Localization/fr.lproj
@@ -329,6 +330,9 @@ targets:
         type: file
         buildPhase: resources
       - path: TimeOfLife/Localization/es-419.lproj/Localizable.strings
+        type: file
+        buildPhase: resources
+      - path: TimeOfLife/Localization/it.lproj/Localizable.strings
         type: file
         buildPhase: resources
       - path: TimeOfLife/Localization/pt-BR.lproj/Localizable.strings

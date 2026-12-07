@@ -26,6 +26,7 @@ struct LiveActivityStringsLocaleTests {
             ("zh-Hans", "停止"),
             ("ja", "停止"),
             ("es-419", "Detener"),
+            ("it", "Ferma"),
             ("pt-BR", "Parar"),
         ]
         for (locale, title) in expected {
@@ -44,6 +45,10 @@ struct LiveActivityStringsLocaleTests {
         #expect(LiveActivityStrings.savedCardTitle(duration: "12:34", localeIdentifier: "pt-BR") == "Salvo 12:34")
         #expect(LiveActivityStrings.savedCardTitle(duration: "12:34", localeIdentifier: "es-419") == "Guardado 12:34")
         #expect(LiveActivityStrings.savedCardTitle(duration: "12:34", localeIdentifier: "ja") == "12:34を保存しました")
+        #expect(LiveActivityStrings.stopTitle(localeIdentifier: "it") == "Ferma")
+        #expect(LiveActivityStrings.stopAccessibilityLabel(localeIdentifier: "it") == "Ferma e salva il timer")
+        #expect(LiveActivityStrings.runningAccessibilityLabel(text: "X", localeIdentifier: "it") == "X, timer in corso")
+        #expect(LiveActivityStrings.savedCardTitle(duration: "12:34", localeIdentifier: "it") == "Salvato 12:34")
     }
 
     @Test("unknown locale falls back to system resolution, never the raw key")
