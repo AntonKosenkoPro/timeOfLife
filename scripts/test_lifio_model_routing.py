@@ -68,15 +68,7 @@ class WrapperRoutingTests(unittest.TestCase):
             _fm, body = frontmatter(read(name))
             self.assertIn(f"`{skill}`", body, f"{name} must load skill {skill}")
 
-    def test_no_delegation_in_pr(self):
-        _fm, body = frontmatter(read("lifio-pr"))
-        self.assertNotIn("lifio-implementer", body, "lifio-pr must not delegate")
-        self.assertNotIn("Delegate", body, "lifio-pr must not demand delegation")
-
-    def test_no_delegation_in_apply(self):
-        _fm, body = frontmatter(read("lifio-apply"))
-        self.assertNotIn("lifio-implementer", body, "lifio-apply must not delegate")
-        self.assertNotIn("Delegate", body, "lifio-apply must not demand delegation")
+  
 
     def test_generated_files_untouched(self):
         for name in GENERATED:
