@@ -1,7 +1,7 @@
 ## 1. Pilot alignment and gating
 
-- [ ] 1.1 Verify this proposal is approved, then proceed with locale-specific preparation in parallel; defer all shared wiring and shipment until `origin/main` contains the landed German shared policy (#287) — never rebase onto the pilot feature branch
-- [ ] 1.2 Confirm the shared verified Context7 bundle from parent #241 is recorded in proposal/design (ICU/CLDR, HIG, SwiftUI iOS 18 SDK, ActivityKit iOS 18 SDK); cite current direct Apple/CLDR where helpful
+- [x] 1.1 Verify this proposal is approved, then proceed with locale-specific preparation in parallel; defer all shared wiring and shipment until `origin/main` contains the landed German shared policy (#287) — never rebase onto the pilot feature branch
+- [x] 1.2 Confirm the shared verified Context7 bundle from parent #241 is recorded in proposal/design (ICU/CLDR, HIG, SwiftUI iOS 18 SDK, ActivityKit iOS 18 SDK); cite current direct Apple/CLDR where helpful
 
 ## 2. Dutch string bundle and plurals
 
