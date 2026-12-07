@@ -29,7 +29,7 @@
       "model": "opencode-go/muse-spark-1.3-contributor#high"
     },
     "lifio-implementer": {
-      "description": "Code implementer subagent for apply/PR work. Owns all file edits, repros, and test/verify runs. Spawned by openspec-apply-change and process-pr orchestrators.",
+      "description": "Code implementer subagent for PR work. Owns all file edits, repros, and test/verify runs. Spawned by process-pr orchestrator.",
       "model": "opencode-go/muse-spark-1.3-contributor#xhigh",
       "mode": "subagent"
     },
