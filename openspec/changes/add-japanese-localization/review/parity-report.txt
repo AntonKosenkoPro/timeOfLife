@@ -1,0 +1,8 @@
+en keys: 316  ja keys: 316
+missing in ja: 0 
+extra in ja: 0 
+key order parity vs en: OK
+specifier drift: 0
+stringsdict other present: True, one present (must be False): False
+length flags >1.3x: 1
+blind items: 317 (J001–J316 strings + J317 stringsdict other branch)
