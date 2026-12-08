@@ -112,9 +112,17 @@ lines.append(f"stringsdict other present: {has_other}, non-other plural keys (mu
 
 (ROOT / "parity-report.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
-# ratios + ledger
+# ratios + ledger scaffold (never clobber adjudication: a rebuild preserves any
+# existing non-PENDING verdict/notes per key; fresh keys start PENDING)
 rat = ["key\ten_len\tja_len\tratio\tflag_gt_1_3"]
 led = ["key\ten_source\tja_candidate\tratio\tverdict\tnotes"]
+led_path = ROOT / "verdict-ledger.tsv"
+prior = {}
+if led_path.exists():
+    for row in led_path.read_text(encoding="utf-8").splitlines()[1:]:
+        cols = row.split("\t")
+        if len(cols) >= 6 and cols[4] not in ("", "PENDING"):
+            prior[cols[0]] = (cols[4], cols[5])
 flags = 0
 for k in en_order:
     e = en[k]
@@ -126,11 +134,13 @@ for k in en_order:
     rat.append(f"{k}\t{len(e)}\t{len(j)}\t{rl:.2f}\t{f}")
     e1 = e.replace("\t", " ")
     j1 = j.replace("\t", " ")
-    led.append(f"{k}\t{e1}\t{j1}\t{rl:.2f}\tPENDING\t")
+    v, n = prior.get(k, ("PENDING", ""))
+    led.append(f"{k}\t{e1}\t{j1}\t{rl:.2f}\t{v}\t{n}")
 (ROOT / "ratios.tsv").write_text("\n".join(rat) + "\n", encoding="utf-8")
 (ROOT / "verdict-ledger.tsv").write_text("\n".join(led) + "\n", encoding="utf-8")
 lines.append(f"length flags >1.3x: {flags}")
-lines.append(f"blind items: {len(en_order) + 1} (J001–J{len(en_order):03d} strings + J317 stringsdict other branch)")
+SID = f"J{len(en_order) + 1:03d}"  # stringsdict opaque ID derived from key count
+lines.append(f"blind items: {len(en_order) + 1} (J001–J{len(en_order):03d} strings + {SID} stringsdict other branch)")
 (ROOT / "parity-report.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 # blind packet: opaque IDs, candidate + neutral context + placeholder fixtures only
@@ -166,16 +176,18 @@ for i, k in enumerate(en_order, 1):
     b.append(f"- Candidate: {ja.get(k, '')}")
     b.append(f"- Placeholders: {fixtures(ja.get(k, ''))}")
     b.append("")
-# Strings plural branch (single Japanese `other` count branch, opaque ID, neutral context).
-OTHER = "%d件が一致"
-b.append("## J317")
+# Strings plural branch (read the `other` candidate from DICT, never hardcoded,
+# so a regenerated packet reviews the current text instead of stale text).
+_other = re.search(r"<key>other</key>\s*<string>(.*?)</string>", dtext, re.S)
+OTHER = _other.group(1) if _other else "%d件が一致"
+b.append(f"## {SID}")
 b.append("- Context: search result count phrase.")
 b.append(f"- Candidate: {OTHER}")
-b.append("- Placeholders: %d → e.g. 3 (renders inside the count · duration pattern; preserve %d verbatim)")
+b.append(f"- Placeholders: {fixtures(OTHER)} (renders inside the count · duration pattern; preserve %d verbatim)")
 b.append("")
-mp.append("J317\t(history.search.summary: stringsdict other branch — LOCAL ONLY)")
+mp.append(f"{SID}\t(history.search.summary: stringsdict other branch — LOCAL ONLY)")
 (ROOT / "blind-input.md").write_text("\n".join(b), encoding="utf-8")
 (ROOT / "blind-mapping.tsv").write_text("\n".join(mp) + "\n", encoding="utf-8")
 
 print("\n".join(lines))
-print(f"wrote ratios({len(en_order)}), ledger, blind({len(en_order) + 1} items incl. J317 other branch)")
+print(f"wrote ratios({len(en_order)}), ledger, blind({len(en_order) + 1} items incl. {SID} other branch)")
