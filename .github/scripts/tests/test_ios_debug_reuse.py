@@ -266,6 +266,27 @@ check("report_only=false is honored (activation: fix-ios-debug-reuse-skip)",
               "--fork", "false", "--policy-file", enforced_path]) == 0)
 
 
+# --- per-lane-incremental-reuse: lane + required-steps override ----------------
+_lane_c = cand(steps=[{"name": n, "conclusion": "success"} for n in
+                  ["Screenshot runner Python suites",
+                   "Screenshot install guard matrix"]])
+_lane_c["changed_map"] = {}
+d, why, ev = r.evaluate(dict(base_current(), lane="tooling"), [_lane_c], NOW,
+                        policy=dict(r.default_policy(),
+                                    required_lane_steps=["Screenshot runner Python suites",
+                                                         "Screenshot install guard matrix"]))
+check("lane label recorded in evidence", ev.get("lane") == "tooling", (d, why, ev))
+_steps_c = cand(steps=[{"name": "other", "conclusion": "success"}])
+_steps_c["changed_map"] = {}
+d, why, _ = r.evaluate(dict(base_current(), lane="tooling"), [_steps_c], NOW,
+                       policy=dict(r.default_policy(),
+                                   required_lane_steps=["Screenshot runner Python suites"]))
+check("per-lane required steps gate proof", d == "run" and why == "steps-incomplete", (d, why))
+_rc = r.main(["--event", "pull_request", "--ios-applicable", "true",
+              "--fork", "false", "--lane", "tooling",
+              "--required-steps", '{"a": 1}'])
+check("malformed required-steps exits 2", _rc == 2, _rc)
+
 # --- review findings ----------------------------------------------------------
 # Finding A: every emitted decision is a DECISIONS member (main validates).
 for _d, _why, _ev in [

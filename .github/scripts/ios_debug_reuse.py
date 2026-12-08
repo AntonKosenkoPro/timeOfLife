@@ -265,6 +265,7 @@ def evaluate(current, candidates, now, strict_env=False, policy=None):
              outside paths list),
              prior_head_ancestor (per-candidate map run_id -> bool),
              policy_equal (per-candidate map run_id -> bool),
+             lane (label recorded into evidence),
              current_env (dict|None).
     candidates: newest-first list of dicts with run_id, attempt, job_id,
              status, conclusion, reused (bool: lane skipped via prior reuse),
@@ -385,7 +386,8 @@ def evaluate(current, candidates, now, strict_env=False, policy=None):
                      "note": "proof older than %s h or undated" % ttl_hours})
         env = env_status(prov.get("env"), current.get("current_env"),
                          equality_keys, advisory_keys)
-        evidence = {"run_id": run_id, "attempt": cand.get("attempt"),
+        evidence = {"lane": current.get("lane", "debug"),
+                    "run_id": run_id, "attempt": cand.get("attempt"),
                     "job_id": cand.get("job_id"),
                     "prior_head": cand.get("head_sha"),
                     "provenance_merge": prov.get("merge_sha"),
@@ -497,6 +499,13 @@ def main(argv=None):
     ap.add_argument("--changed-map", default="{}",
                     help="JSON {run_id: [outside paths]} per-candidate diff "
                          "(fix-ios-debug-reuse-skip: replaces the union)")
+    ap.add_argument("--lane", default="debug",
+                    help="lane label recorded into evidence (debug, tooling, "
+                         "panels, backend); the skip predicate itself is "
+                         "lane-agnostic (per-lane-incremental-reuse)")
+    ap.add_argument("--required-steps", default="",
+                    help="JSON list overriding the policy's required lane steps "
+                         "for this lane (per-lane-incremental-reuse)")
     ap.add_argument("--ancestor-map", default="{}",
                     help="JSON {run_id: bool} prior-head ancestry")
     ap.add_argument("--policy-map", default="{}",
@@ -536,6 +545,14 @@ def main(argv=None):
         for _mk, _mv in changed_map_raw.items():
             if not isinstance(_mv, list) or any(not isinstance(_x, str) for _x in _mv):
                 raise ValueError("changed-map values must be string lists")
+        req_steps = None
+        if args.required_steps:
+            req_steps = json.loads(args.required_steps)
+            if (not isinstance(req_steps, list) or not req_steps
+                    or any(not isinstance(_x, str) or not _x for _x in req_steps)):
+                raise ValueError("required-steps must be a non-empty string list")
+        if req_steps is not None:
+            policy = dict(policy, required_lane_steps=list(req_steps))
     except ValueError as exc:
         print("ios-debug-reuse: internal error: %s" % exc, file=sys.stderr)
         return 2
@@ -563,6 +580,7 @@ def main(argv=None):
         "policy_hash": args.policy_hash or None,
         "changed_outside_allowed": changed,
         "changed_map": {str(k): (v or []) for k, v in changed_map_raw.items()},
+        "lane": args.lane or "debug",
         "prior_head_ancestor": {str(k): v for k, v in ancestor.items()},
         "policy_equal": {str(k): v for k, v in policy_map.items()},
         "current_env": current_env,

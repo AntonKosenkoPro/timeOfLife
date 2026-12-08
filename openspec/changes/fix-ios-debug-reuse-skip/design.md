@@ -14,6 +14,12 @@
 3. **Enforced mode in the selector.** Set `report_only: false` in the versioned policy and delete the `main()` guard that exits 2 when enforced. When `report_only` is false the selector still returns `reuse` with an `unverified` env advisory (Ubuntu has no Xcode) — the workflow honors it per decision 2. `ios-gate` accepts `reuse:skipped` (honored) and keeps `reuse:success` green (transitional in-flight runs); `reuse` + any other lane outcome fails.
 4. **Fail-open everywhere.** Empty/missing decision outputs, a failed/skipped `debug-decision`, a lookup error, malformed map JSON, or an unknown decision all run the lane and fail or run per the existing gate logic — never a green skip.
 
+## Per-lane generalization (owner request)
+
+5. **One verdict per lane, same bindings.** `debug-decision` scans prior runs once and builds per-lane candidate lists (by lane job name), a shared lineage (ancestor + debug-policy maps), and per-lane touch maps (incremental files matching the lane's path set). The selector runs once per lane (`--lane`, per-lane `--required-steps`); its `reuse iff touches empty + bindings` predicate is lane-agnostic. Tooling/panels fold their job-definition policy into the touch set (owning workflow in the pattern) and pass an all-true policy map; their required-steps check still gates on the actual prior execution.
+6. **Lineage for every lane.** The Debug lane keeps its full provenance; tooling/panels/backend upload a minimal `{merge, base, head}` lane-provenance artifact (same-run Debug artifact as fallback for pre-change runs) so the same-base binding holds per lane. Missing artifacts degrade to advisory under the 24h TTL (never a skip on ambiguity beyond TTL).
+7. **Gates check pairs.** Each gate checks one decision:lane pair per lane (`reuse`+skipped honored, `reuse`+success transitional, `run`+success, `not-applicable`+skipped; anything else fails). Backend gets the same shape with its own policy file and step names.
+
 ## Risks / Trade-offs
 
 - **Stale-toolchain skip** → 24h TTL + same-base/ancestor/policy gates + pinned Xcode assert on the next full run; openspec-only skips cannot change product behavior.

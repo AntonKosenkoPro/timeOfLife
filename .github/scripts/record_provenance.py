@@ -129,6 +129,11 @@ def main(argv=None):
     ap.add_argument("--sim-name", default="")
     ap.add_argument("--out", default="",
                     help="provenance file path (not required with --print-env)")
+    ap.add_argument("--minimal", action="store_true",
+                    help="write only the run-identity binding "
+                         "{version, merge_sha, base_sha, head_sha} (per-lane "
+                         "lineage for lanes without their own snapshot/policy "
+                         "hashes: per-lane-incremental-reuse)")
     ap.add_argument("--print-env", action="store_true",
                     help="print only the observed environment JSON to stdout "
                          "(for --current-env wiring); without --sim-name the "
@@ -141,6 +146,22 @@ def main(argv=None):
         return 0
     if not args.out:
         ap.error("--out is required without --print-env")
+
+    if args.minimal:
+        if not args.out:
+            ap.error("--out is required without --print-env")
+        record = {
+            "version": 1,
+            "merge_sha": sh("git", "rev-parse", "HEAD").strip() or None,
+            "base_sha": sh("git", "rev-parse", "HEAD^1").strip() or None,
+            "head_sha": sh("git", "rev-parse", "HEAD^2").strip() or None,
+        }
+        with open(args.out, "w") as fh:
+            json.dump(record, fh, indent=1, sort_keys=True)
+            fh.write("\n")
+        print("provenance(minimal): merge=%s base=%s head=%s" % (
+            record["merge_sha"], record["base_sha"], record["head_sha"]))
+        return 0
 
     ls_tree = sh("git", "ls-tree", "-r", "HEAD").splitlines()
     try:

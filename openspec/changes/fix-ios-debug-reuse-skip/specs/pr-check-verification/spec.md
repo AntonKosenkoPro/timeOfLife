@@ -21,3 +21,15 @@ When the reuse decision is `reuse` for an applicable PR, the `lint-build-test` j
 #### Scenario: Decision evidence is unavailable
 - **WHEN** the reuse lookup fails or the decision output is missing or unknown
 - **THEN** `lint-build-test` runs afresh and the gate reflects its outcome
+
+## ADDED Requirements
+
+### Requirement: Every lane reuses independently on path-avoiding pushes
+
+Each lane (`lint-build-test`, `tooling-tests`, `panels-tests`, backend `lint-and-test`) SHALL get its own reuse verdict. A lane SHALL be skipped before runner allocation iff the incremental push touches none of its paths AND a prior green proof on the same PR lineage still covers it (same PR/repo, prior head ancestor-or-equal, same tested-merge base, 24h freshness, prior lane success with its required steps, no newer failed/cancelled/in-progress lane run). The gates SHALL check one decision:lane pair per lane and SHALL fail any unexpected skip.
+
+#### Scenario: Tooling-only follow-up skips the heavy lanes
+- **WHEN** a PR with green lanes receives a push touching only `scripts/screenshots/`
+- **THEN** `tooling-tests` runs afresh
+- **AND** `lint-build-test`, `panels-tests`, and backend `lint-and-test` skip without queueing when their proofs hold
+- **AND** both gates stay green citing the reused proofs
