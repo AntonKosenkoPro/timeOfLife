@@ -347,9 +347,16 @@ Pending until §13 lands: every 1.3×-flagged key re-checked against the
 independent verdicts; rewrites re-run through fresh blind BT + re-review;
 zero unresolved blockers; result class LLM-reviewed, never native-verified.
 
-## 15. Runtime smoke record (tasks 5.2/5.3 — PENDING)
+## 15. Runtime smoke record (tasks 5.2/5.3 — DONE, see smoke report)
 
-Pending: `nl_NL`-configured simulators (compact iPhone + iPad, default +
-accessibility sizes), VoiceOver pass, guest/sync surfaces, app
-locale/fallback behavior (`nl-BE` → `nl`), genuine Live Activity pixels.
-Captures in `/tmp` only, never committed.
+Full record: `review/nl-smoke-report.md`. `nl_NL`-configured own sims
+(iPhone 17e compact iOS 27.2 + iPad Air 11-inch M4): Welcome/Track/
+History/Insights/Profile/Log Time/Name picker/My Day/Manage
+Categories all Dutch, no clipping; fresh file seeds Dutch names;
+`nl`→`en` switch renames/reseeds nothing; search summary renders the
+Dutch `one` branch live; Insights footnote complete; email validation
+merged in Dutch; genuine lock-screen Live Activity pixels
+(`Ochtendgym`, live clock, `Timer stoppen en bewaren`); iPhone + iPad
+AX5 pass (wrap/ellipsis/overflow affordances, footnote complete);
+`nl-BE` falls back to `nl`. VoiceOver labels/order verified via the AX
+tree. Captures in `/tmp/lifio-nl-smoke/` only, never committed.
