@@ -168,18 +168,22 @@ b = ["# Blind back-translation input — Japanese (opaque IDs)",
      "Family/record: back-translator TBD (distinct from translator and judge).",
      ""]
 mp = ["opaque_id\tkey  (LOCAL ONLY — never send to Family B)"]
+if missing or extra:
+    raise SystemExit(f"Incomplete draft: missing={missing}, extra={extra}")
 for i, k in enumerate(en_order, 1):
     oid = f"J{i:03d}"
     mp.append(f"{oid}\t{k}")
     b.append(f"## {oid}")
     b.append(f"- Context: {neutral_context(k)}.")
-    b.append(f"- Candidate: {ja.get(k, '')}")
-    b.append(f"- Placeholders: {fixtures(ja.get(k, ''))}")
+    b.append(f"- Candidate: {ja[k]}")
+    b.append(f"- Placeholders: {fixtures(ja[k])}")
     b.append("")
 # Strings plural branch (read the `other` candidate from DICT, never hardcoded,
 # so a regenerated packet reviews the current text instead of stale text).
 _other = re.search(r"<key>other</key>\s*<string>(.*?)</string>", dtext, re.S)
-OTHER = _other.group(1) if _other else "%d件が一致"
+if not _other:
+    raise SystemExit("stringsdict missing <key>other</key>; refusing to fabricate a blind candidate")
+OTHER = _other.group(1)
 b.append(f"## {SID}")
 b.append("- Context: search result count phrase.")
 b.append(f"- Candidate: {OTHER}")
