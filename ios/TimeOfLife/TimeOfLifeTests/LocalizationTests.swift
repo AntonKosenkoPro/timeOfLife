@@ -420,9 +420,7 @@ struct LocalizationTests {
         #expect(DurationFormatting.unit(1, .hour, locale) == "1h")
         #expect(DurationFormatting.unit(1, .minute, locale) == "1min")
         #expect(DurationFormatting.unit(1, .second, locale) == "1s")
-        let day = DurationFormatting.unit(1, .day, locale)
-        #expect(!day.isEmpty)
-        #expect(day.contains("1"))
+        #expect(DurationFormatting.unit(1, .day, locale) == "1d")
     }
 
     /// Natural-language intervals in the Germany region (History D5 grammar
