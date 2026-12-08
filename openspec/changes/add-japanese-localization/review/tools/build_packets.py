@@ -2,7 +2,9 @@
 """Japanese prep packet builder (mechanical only — no linguistic judgment).
 
 Reads en source + ja draft, emits:
-  review/parity-report.txt   key parity vs en, plutil-equivalent brace check,
+  review/parity-report.txt   key parity vs en (one-line assignments only;
+                             unparsed lines are warned on stderr, NOT validated
+                             — run plutil -lint separately per tasks.md 2.3),
                              format-specifier identity/type check (same regex as
                              LocalizationTests), stringsdict other-only check
   review/ratios.tsv          key, en_len, ja_len, ratio, flag(>1.3x)
@@ -19,7 +21,7 @@ JA = ROOT / "draft-ja/Localizable.strings"
 DICT = ROOT / "draft-ja/Localizable.stringsdict"
 
 STR_RE = re.compile(r'^"((?:[^"\\]|\\.)*)"\s*=\s*"((?:[^"\\]|\\.)*)";\s*$')
-SPEC_RE = re.compile(r"%ds|%(?:\d+\$)?[@dfsu]")
+SPEC_RE = re.compile(r"%ds|%lld|%(?:\d+\$)?[@dfsu]|%#@\w+@")
 
 def parse(path):
     d = {}
@@ -100,11 +102,13 @@ lines.append(f"specifier drift: {len(spec_drift)}")
 for k, e, j in spec_drift:
     lines.append(f"  {k}: en={e} ja={j}")
 
-# stringsdict other-only check
+# stringsdict other-only check: all CLDR plural categories, not just `one`.
+# ru ships one/few/many/other, so a `few`-branch draft must fail loudly too.
 dtext = DICT.read_text(encoding="utf-8")
-has_other = "<key>other</key>" in dtext
-has_one = "<key>one</key>" in dtext
-lines.append(f"stringsdict other present: {has_other}, one present (must be False): {has_one}")
+plural_keys = re.findall(r"<key>(zero|one|two|few|many|other)</key>", dtext)
+has_other = "other" in plural_keys
+extra_plurals = [k for k in plural_keys if k != "other"]
+lines.append(f"stringsdict other present: {has_other}, non-other plural keys (must be empty): {extra_plurals}")
 
 (ROOT / "parity-report.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
