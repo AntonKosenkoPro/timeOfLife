@@ -133,7 +133,7 @@ jobs:
           # Push and non-PR events always verify (push/release never consume
           # PR results); the selector short-circuits, so skip the API scan.
           if [ "$EVENT" != "pull_request" ]; then
-            CAND_JSON="[]"; ANCESTOR="{}"; POLICY="{}"; TOUCH="{}"; LOOKUP_FAILED=false
+            CAND_JSON=""; ANCESTOR="{}"; POLICY="{}"; TOUCH="{}"; LOOKUP_FAILED=false
           else
             [ "$(git rev-parse HEAD^1 2>/dev/null || echo MISSING)" = "$BASE_SHA" ] || {
               echo "::warning::checkout HEAD^1 != pull_request.base.sha — treating as uncertain"
@@ -144,7 +144,7 @@ jobs:
             # Bounded prior-run scan (newest first, same workflow + head
             # branch + repo, excluding this run). Any lookup failure resolves
             # to no candidates (selector fail-opens to run).
-            CAND_JSON="[]"; ANCESTOR="{}"; POLICY="{}"; TOUCH="{}"; LOOKUP_FAILED=false
+            CAND_JSON=""; ANCESTOR="{}"; POLICY="{}"; TOUCH="{}"; LOOKUP_FAILED=false
             if RUNS="$(gh api "repos/$REPO/actions/workflows/backend.yml/runs?event=pull_request&branch=$HEAD_REF&per_page=10" 2>/dev/null)"; then
               IDS="$(printf '%s' "$RUNS" | python3 -c 'import json,sys; d=json.load(sys.stdin); print(" ".join(str(w["id"]) for w in d.get("workflow_runs",[]) if str(w.get("id")) != sys.argv[1] and (w.get("head_repository") or {}).get("full_name","")==sys.argv[2]))' "$RUN_ID" "$REPO" 2>/dev/null || true)"
               N=0
