@@ -57,11 +57,15 @@ Declared once here, no per-screen exceptions:
 
 - Input: `review/bt-packet-ko.md` (316 rows, opaque IDs K001–K316, candidate +
   neutral area context only — no EN source, no rationale).
-- Output: `review/bt-output-ko.md` (316 rows, no gaps).
-- Model: opencode general subagent, session `ses_daa290ae` (muse-spark family).
+- Output v1: `review/bt-output-ko.md` (316 rows, no gaps).
+- Model v1: opencode general subagent, session `ses_daa290ae` (muse-spark family).
   Blind-worker notes: K034/K035 (book/도서 distinction), K078/K079 + K148/K157/K159 +
   K211/K212 (identical candidates repeated across keys), K117 (spacing-only candidate),
   K306/K310 fragments, K307/K308/K311 subject-less fragments — all resolved by the judge.
+- Output v2 (three-family redo): `review/bt-output-ko-v2-deepseek.md` (316 rows,
+  K001–K316 exactly once, 0 placeholder/technical-token drops, verified by the worker).
+  Model v2: nested subagent session `ses_da884a279ffeQYDU4GdCjlbsjJ`
+  (`opencode-go/deepseek-v4.1-flash#max`, family B). v1 file kept untouched.
 
 ## 6. Adjudication (family C judge)
 
@@ -80,11 +84,41 @@ Declared once here, no per-screen exceptions:
   to `ko.lproj/Localizable.strings`; no other change needed (fix is whitespace-only,
   format multisets unaffected, RESOLVE/validation tests re-run green after).
 - Models (translator → blind → reviewer → re-reviewer): prep candidate (orchestrator-side
-  prep sessions, exact model unrecorded) → `ses_daa290ae` → `ses_daa282b50ffe` →
-  `ses_daa26b92` (opencode subagents, muse-spark family). Deviation recorded: the three
-  review roles ran in separate information-isolated sessions (blindness enforced) but
-  within one model family, not three distinct families — independence here is by
+  prep sessions, exact model unrecorded) → v1 `ses_daa290ae` → `ses_daa282b50ffe` →
+  `ses_daa26b92` (opencode subagents, muse-spark family). Deviation recorded for v1: the
+  three review roles ran in separate information-isolated sessions (blindness enforced) but
+  within one model family, not three distinct families — independence there was by
   information isolation, the load-bearing property for catching translation error.
+- v2 three-family redo (2026-12-09, this section + §8): blind family B
+  `opencode-go/deepseek-v4.1-flash#max` (`ses_da884a279ffeQYDU4GdCjlbsjJ`), judge +
+  re-review family C `openai/gpt-6.2-sol#medium` (`ses_da8821178ffeU4zcXQHWibSi6M`,
+  `ses_da87f23efffe4xnf4fOIYmQypz`; instructed ID `openai/sol-6.2#medium` does not exist
+  in the models catalog — `openai/gpt-6.2-sol#medium` is the matching Family C model).
+  With v2, three independent families now cover the review (A muse-spark prep/v1 review,
+  B deepseek blind, C openai adjudication): the v1 single-family deviation is **closed**.
+- v2 verdicts (`review/judge-verdicts-ko-v2.txt`, packet `review/judge-packet-ko-v2.md`
+  built from current `ko.lproj` candidates incl. K117 `및` fix + v2 back-translation):
+  **298 PASS / 13 REVISE / 5 BLOCK**. All 18 fixes applied verbatim to
+  `ko.lproj/Localizable.strings` (byte-verified against the verdict file, 0 mismatches;
+  placeholder identity/type holds on every fix):
+  K008 + K016 (account-deletion strings now name Lifio-account deletion explicitly),
+  K079 (`여러 음표`, disambiguates plural icon — precedent: book `책` vs books `도서`),
+  K081 (`동물 발자국`), K120 (category-tag untag wording + `흔들면`), K133 (`소요 시간`),
+  K135 (`…보다 늦어야 합니다`), K139 (`메모 입력(선택 사항)`), K141 (natural Apple-login
+  phrasing), K162 (`처리 대기 중` pending wording), K175 + K180 (search-error phrasing,
+  tech tokens kept English), K195 (names the entry's full time), K208 (`붙일`),
+  K214 (identifies the “완료” control), K217 (`…` single-char ellipsis per §3),
+  K220 (`확인할까요?` 해요체 fix), K223 (`편집하세요` AX-instruction fix).
+- v2 re-review (`review/judge-packet-ko-v2-rereview.md` →
+  `review/judge-verdicts-ko-v2-rereview.txt`: 18 fixed rows + 12 highest-risk by length
+  ratio, fresh family-C session): **27 CONFIRM / 3 OVERRIDE**. Overrides K175
+  (`“%@”의 소요 시간…`, duration *of* the expression) and K214 (particle-free
+  `새 이름이 다음과 같이 설정됩니다: “%@”`) applied verbatim. Override K217
+  (`일기장아, 오늘은…`) **declined with rationale**: the v2 judge deliberately endorsed the
+  warm-instruction rendering (`오늘의 기록을 적어 보세요…`) consistent with the declared
+  placeholder voice (§2, cf. `무엇을 하셨나요?`); the literal diary-vocative would be a
+  one-off addressee shift, and no BLOCK criterion (meaning/placeholder/register) is
+  violated by the shipped string — both readings recorded here.
 - Unresolved blockers: **none**.
 - Result class: **LLM-reviewed, never native-verified**.
 
@@ -101,3 +135,16 @@ Declared once here, no per-screen exceptions:
 - 12/24-hour display under `ko_KR`: 12h default pinned by `koreaRegionDateTime`
   and live (`오후 4:25 – 오후 5:25`); 24h forced via `AppleICUForce24HourTime`
   renders `16:25 – 17:25` (system-driven, no app logic).
+
+## 8. Model provenance (v2 three-family redo, 2026-12-09)
+
+| Role | Model ID (exact) | Session | Output |
+| --- | --- | --- | --- |
+| Blind back-translation (family B) | `opencode-go/deepseek-v4.1-flash#max` | `ses_da884a279ffeQYDU4GdCjlbsjJ` | `review/bt-output-ko-v2-deepseek.md` (316 rows) |
+| Adjudication judge (family C) | `openai/gpt-6.2-sol#medium` | `ses_da8821178ffeU4zcXQHWibSi6M` | `review/judge-verdicts-ko-v2.txt` (298/13/5) |
+| Re-reviewer (family C, fresh session) | `openai/gpt-6.2-sol#medium` | `ses_da87f23efffe4xnf4fOIYmQypz` | `review/judge-verdicts-ko-v2-rereview.txt` (27 CONFIRM / 3 OVERRIDE) |
+
+Family A = muse-spark prep + v1 review sessions (see §6 v1 note). All role work ran in
+nested information-isolated subagent sessions (blind worker saw candidate + neutral
+context only; judge saw the v2 packet only; re-reviewer saw the re-review packet only).
+Result class unchanged: **LLM-reviewed, never native-verified**.

@@ -1,0 +1,317 @@
+ID | verdict | reason | fixed-candidate
+K001 | PASS | Accurate and natural. |
+K002 | PASS | Preserves partial cleanup failure and the immediate retry. |
+K003 | PASS | Accurate and natural. |
+K004 | PASS | Both deletion targets are explicit. |
+K005 | PASS | Accurate and natural. |
+K006 | PASS | Accurate and natural. |
+K007 | PASS | Accurate and natural. |
+K008 | BLOCK | The likely reading deletes records synced with the account, without explicitly deleting the Lifio account itself. | Lifio 계정을 영구적으로 삭제합니다. 동기화된 모든 기록, 카테고리, 메모도 영구적으로 삭제하며, 이 기기에서 해당 계정의 데이터를 제거합니다. 다른 기기에서는 로그아웃됩니다.
+K009 | PASS | Accurate and natural. |
+K010 | PASS | Accurate and natural. |
+K011 | PASS | Accurate and natural. |
+K012 | PASS | Accurate; single-character ellipsis preserved. |
+K013 | PASS | Preserves local retention and restoration on sign-in. |
+K014 | PASS | Accurate and natural. |
+K015 | PASS | Preserves completed account deletion and automatic completion of Apple unlinking. |
+K016 | BLOCK | The likely reading makes the Lifio account the sync counterpart rather than an explicit deletion target. | Lifio 계정을 영구적으로 삭제합니다. 동기화된 데이터도 영구적으로 삭제되며, 이 기기에서 해당 계정의 데이터도 삭제됩니다. 다른 기기에서는 로그아웃됩니다.
+K017 | PASS | Accurate noun-style section label. |
+K018 | PASS | The user-facing 서버 conveys the remote relay without changing retention. |
+K019 | PASS | Accurate and natural. |
+K020 | PASS | Accurate and natural. |
+K021 | PASS | Accurate and natural. |
+K022 | PASS | Preserves device-only removal, sign-out, and remote retention. |
+K023 | PASS | Accurate and natural. |
+K024 | PASS | Accurate and natural. |
+K025 | PASS | Preserves the duration placeholder and saved status. |
+K026 | PASS | Brand unchanged. |
+K027 | PASS | Accurate and natural. |
+K028 | PASS | Brand and action preserved. |
+K029 | PASS | Accurate and natural. |
+K030 | PASS | Accurate and natural. |
+K031 | PASS | Accurate and natural. |
+K032 | PASS | Accurate and natural. |
+K033 | PASS | Accurate and natural. |
+K034 | PASS | Accurate and natural. |
+K035 | PASS | The collective noun naturally conveys books. |
+K036 | PASS | Accurate and natural. |
+K037 | PASS | Accurate and natural. |
+K038 | PASS | Accurate and natural. |
+K039 | PASS | Accurate and natural. |
+K040 | PASS | Accurate and natural. |
+K041 | PASS | Conventional shopping-cart label. |
+K042 | PASS | Accurate and natural. |
+K043 | PASS | Accurate and natural. |
+K044 | PASS | Accurate and natural. |
+K045 | PASS | Accurate and natural. |
+K046 | PASS | Accurate and natural. |
+K047 | PASS | Accurate and natural. |
+K048 | PASS | Accurate and natural. |
+K049 | PASS | Accurate and natural. |
+K050 | PASS | Accurate and natural. |
+K051 | PASS | Accurate and natural. |
+K052 | PASS | Accurate and natural. |
+K053 | PASS | Accurate and natural. |
+K054 | PASS | Accurate and natural. |
+K055 | PASS | Accurate and natural. |
+K056 | PASS | Accurate and natural. |
+K057 | PASS | Accurate and natural. |
+K058 | PASS | Accurate and natural. |
+K059 | PASS | Accurate and natural. |
+K060 | PASS | Accurate and natural. |
+K061 | PASS | Accurate and natural. |
+K062 | PASS | Accurate and natural. |
+K063 | PASS | Natural media-category reading of film. |
+K064 | PASS | Accurate and natural. |
+K065 | PASS | Accurate and natural. |
+K066 | PASS | Accurate and natural. |
+K067 | PASS | Accurate and natural. |
+K068 | PASS | Accurate and natural. |
+K069 | PASS | Accurate and natural. |
+K070 | PASS | Matches the glossary. |
+K071 | PASS | Accurate and natural. |
+K072 | PASS | Accurate and natural. |
+K073 | PASS | Accurately names a tabletop lamp. |
+K074 | PASS | Accurate and natural. |
+K075 | PASS | Accurate and natural. |
+K076 | PASS | Korean need not mark the plural on 별. |
+K077 | PASS | Accurate and natural. |
+K078 | PASS | Accurate singular icon label. |
+K079 | REVISE | The bare noun is number-neutral but makes the multiple-note icon indistinguishable by name from the single-note icon. | 여러 음표
+K080 | PASS | Accurate and natural. |
+K081 | REVISE | Generic footprints lose the animal-paw cue in the accessible icon name. | 동물 발자국
+K082 | PASS | Accurate and natural. |
+K083 | PASS | Accurate and natural. |
+K084 | PASS | Conventional phone-icon label. |
+K085 | PASS | Accurate and natural. |
+K086 | PASS | Accurate and natural. |
+K087 | PASS | Accurate and natural. |
+K088 | PASS | Accurate and natural. |
+K089 | PASS | Accurate and natural. |
+K090 | PASS | Accurate and natural. |
+K091 | PASS | Accurate and natural. |
+K092 | PASS | Accurate and natural. |
+K093 | PASS | Matches the glossary. |
+K094 | PASS | Accurate and natural. |
+K095 | PASS | Accurate and natural. |
+K096 | PASS | Accurate and natural. |
+K097 | PASS | Correct maximum and counter spacing. |
+K098 | PASS | Approved starter label for learning activities. |
+K099 | PASS | Approved localized starter label for leisure and entertainment. |
+K100 | PASS | Accurate and natural. |
+K101 | PASS | Accurate and natural. |
+K102 | PASS | Natural noun-form starter label. |
+K103 | PASS | Accurate and natural. |
+K104 | PASS | Approved starter label for sport and exercise. |
+K105 | PASS | Accurate and natural. |
+K106 | PASS | Accurate and natural. |
+K107 | PASS | Accurate and natural. |
+K108 | PASS | Accurate and natural. |
+K109 | PASS | Accurate and natural. |
+K110 | PASS | Accurate and natural. |
+K111 | PASS | Accurate and natural. |
+K112 | PASS | Accurate and natural. |
+K113 | PASS | Correctly explains platform availability and the fallback icon. |
+K114 | PASS | Accurate and natural. |
+K115 | PASS | Natural localized example. |
+K116 | PASS | Accurate and natural. |
+K117 | PASS | Bare conjunction suitable for composition. |
+K118 | PASS | Accurate and natural. |
+K119 | PASS | Accurate and natural. |
+K120 | REVISE | 해제 without a tag noun is vague; specify that only the category tag is removed, and what to shake. | 모든 기록에서 “%@” 카테고리 태그가 제거됩니다. 기록은 그대로 남습니다. 기기를 흔들면 실행 취소할 수 있습니다.
+K121 | PASS | Accurate and natural. |
+K122 | PASS | Accurate and natural. |
+K123 | PASS | Accurate and natural. |
+K124 | PASS | Preserves the email-to-code promise with polite phrasing. |
+K125 | PASS | Accurate and natural. |
+K126 | PASS | Korean category labels do not require a plural suffix. |
+K127 | PASS | Accurate and natural. |
+K128 | PASS | Accurate and natural. |
+K129 | PASS | Accurate and natural. |
+K130 | PASS | Preserves deletion and shake-to-undo. |
+K131 | PASS | Accurate and natural. |
+K132 | PASS | Accurate and natural. |
+K133 | REVISE | 기간 can suggest a date span; label the entry's elapsed time directly. | 소요 시간: %@
+K134 | PASS | Accurate and natural. |
+K135 | REVISE | The comparison with 보다 이후 is awkward; use the natural time comparison 늦다. | 종료 시간은 시작 시간보다 늦어야 합니다
+K136 | PASS | Accurate and natural. |
+K137 | PASS | Natural localized activity example. |
+K138 | PASS | Accurate and natural. |
+K139 | REVISE | 선택 메모 can read as a selected note rather than an optional field. | 메모 입력(선택 사항)
+K140 | PASS | Preserves the stale-edit explanation and recovery sequence. |
+K141 | REVISE | Apple로 로그인을 is an awkward object phrase; express temporary inability to sign in directly. | 지금은 Apple로 로그인할 수 없습니다. 나중에 다시 시도하세요.
+K142 | PASS | Accurate and natural. |
+K143 | PASS | Accurate and natural. |
+K144 | PASS | Accurate and natural. |
+K145 | PASS | Accurate and natural. |
+K146 | PASS | Accurate and natural. |
+K147 | PASS | Accurate and natural. |
+K148 | PASS | Accurate and natural. |
+K149 | PASS | Accurate and natural. |
+K150 | PASS | Accurate and natural. |
+K151 | PASS | Accurate and natural. |
+K152 | PASS | Requests a new code, not another attempt with the same code. |
+K153 | PASS | Accurate and natural. |
+K154 | PASS | Accurate and natural. |
+K155 | PASS | Accurate and natural. |
+K156 | PASS | Accurate and natural. |
+K157 | PASS | Accurate and natural. |
+K158 | PASS | Preserves the security rationale and sign-in instruction. |
+K159 | PASS | Accurate and natural. |
+K160 | PASS | Accurate and natural. |
+K161 | PASS | Accurate and natural. |
+K162 | BLOCK | Adds an unsupported sync-only restriction to the pending data affected by permanent deletion, although the message says there is no account. | 이 기기의 모든 시간 기록, 할 일, 카테고리, 임시 저장 내용 및 처리 대기 중인 로컬 데이터를 영구적으로 삭제합니다. 계정이 연결되어 있지 않으므로 삭제 후에는 데이터를 동기화하거나 복구할 수 없습니다.
+K163 | PASS | Accurate and natural. |
+K164 | PASS | Accurate and natural. |
+K165 | PASS | Accurate and natural. |
+K166 | PASS | Preserves the completed-session timeline. |
+K167 | PASS | Accurate and natural. |
+K168 | PASS | Note existence does not require plural marking in Korean. |
+K169 | PASS | Accurate and natural. |
+K170 | PASS | Natural noun-style action label in Korean. |
+K171 | PASS | Accurate as a compact matching label. |
+K172 | PASS | Accurate and natural. |
+K173 | PASS | Accurate and natural. |
+K174 | PASS | Placeholder, display quotes, and all date/time patterns preserved. |
+K175 | REVISE | 기간 is less clear for elapsed time, and the largest-first rule reads like part of the examples. | “%@”에 입력한 소요 시간을 확인하세요. d/h/m/s 단위를 큰 단위부터 사용하세요(예: 1h, 90m, 2d5h).
+K176 | PASS | Placeholder, display quotes, and missing-value meaning preserved. |
+K177 | PASS | Preserves the diagnostic placeholder, qualifier examples, and negation token. |
+K178 | PASS | Preserves the operator syntax and both negation exceptions. |
+K179 | PASS | The ASCII quotation mark and both escape examples are retained for literal syntax. |
+K180 | REVISE | 이른 경계 is an unnatural literal rendering of the earlier bound. | 범위 “%@”를 확인하세요. A..B, A..*, *..B 중 하나를 사용하세요. 양쪽 값을 모두 입력할 때는 더 이른 값을 먼저 쓰세요.
+K181 | PASS | Placeholder and English field identifiers preserved. |
+K182 | PASS | Preserves the placeholder, time formats, and en-dash range. |
+K183 | PASS | Preserves the placeholder and all qualifier tokens. |
+K184 | PASS | Correctly localizes the prefix and preserves the working query. |
+K185 | PASS | Accurate and natural. |
+K186 | PASS | Accurate and natural. |
+K187 | PASS | Matches the glossary's note label and colon. |
+K188 | PASS | Accurate and natural. |
+K189 | PASS | Accurate and natural. |
+K190 | PASS | Accurate and natural. |
+K191 | PASS | Accurate and natural. |
+K192 | PASS | Accurate and natural. |
+K193 | PASS | Accurate and natural. |
+K194 | PASS | Accurate and natural. |
+K195 | REVISE | 전체가 집계됩니다 is vague about what is counted in full; name the recorded time. | 한 기록에 카테고리가 여러 개 있으면 각 카테고리에 그 기록의 전체 시간이 반영됩니다.
+K196 | PASS | Accurate and natural. |
+K197 | PASS | Accurate and natural. |
+K198 | PASS | Accurate and natural. |
+K199 | PASS | Accurate and natural. |
+K200 | PASS | Accurate and natural. |
+K201 | PASS | Accurate and natural. |
+K202 | PASS | Accurate and natural. |
+K203 | PASS | Natural field label. |
+K204 | PASS | Natural field label. |
+K205 | PASS | Accurate and natural sheet title. |
+K206 | PASS | Accurate and natural. |
+K207 | PASS | Complete polite accessibility instruction. |
+K208 | REVISE | 기록에 태그할 카테고리 is awkward about what gets tagged; make the relationship direct. | 기록에 붙일 카테고리를 추가하세요.
+K209 | PASS | Accurate and natural. |
+K210 | PASS | Accurate; single-character ellipsis preserved. |
+K211 | PASS | Natural singular accessibility label; the bare noun is number-neutral. |
+K212 | PASS | Natural plural-section label without a plural suffix. |
+K213 | PASS | Accurate and natural. |
+K214 | REVISE | 완료하면 conveys finishing but does not identify Done as the control to press. | 일치하는 항목이 없습니다. “완료”를 누르면 “%@”을(를) 새 이름으로 사용합니다.
+K215 | PASS | Accurate and natural. |
+K216 | PASS | Counter and placeholder unchanged. |
+K217 | REVISE | The warm diary prompt works, but use the prescribed single-character ellipsis. | 오늘의 기록을 적어 보세요…
+K218 | PASS | Both placeholders and the spaced bullet are unchanged. |
+K219 | PASS | Accurate and natural. |
+K220 | BLOCK | The formal interrogative 확인하시겠습니까 breaks the declared 해요체 question register. | 저장하지 않은 메모 변경 사항이 있습니다. 저장하기 전에 확인할까요?
+K221 | PASS | Accurate and natural. |
+K222 | PASS | Accurate and natural. |
+K223 | BLOCK | An accessibility instruction uses the clipped action form 편집하기 rather than the required full polite instruction. | 두 번 탭하여 편집하세요
+K224 | PASS | Digit count, placeholder, and counter spacing preserved. |
+K225 | PASS | Accurate and natural. |
+K226 | PASS | Countdown meaning and literal %ds preserved. |
+K227 | PASS | Preserves the destination placeholder and six-digit instruction. |
+K228 | PASS | Accurate and natural. |
+K229 | PASS | Accurate and natural. |
+K230 | PASS | Accurate and natural. |
+K231 | PASS | Accurate and natural. |
+K232 | PASS | Accurate and natural. |
+K233 | PASS | Preserves the prohibition on deleting the running task. |
+K234 | PASS | Accurate and natural. |
+K235 | PASS | Accurate and natural. |
+K236 | PASS | Accurate and natural. |
+K237 | PASS | Accurate and natural. |
+K238 | PASS | Maximum, long-integer placeholder, and counter preserved. |
+K239 | PASS | Accurate and natural. |
+K240 | PASS | Positional reorder correctly places the total before the completed count. |
+K241 | PASS | Accurate and natural. |
+K242 | PASS | Accurate and natural. |
+K243 | PASS | Accurate and natural. |
+K244 | PASS | Natural localized title for the day planner; matches the glossary. |
+K245 | PASS | Accurate and natural. |
+K246 | PASS | Accurate and natural. |
+K247 | PASS | Accurate and natural. |
+K248 | PASS | Accurate and natural. |
+K249 | PASS | Accurate and natural. |
+K250 | PASS | Accurate and natural. |
+K251 | PASS | Preserves all deletion targets and sign-out. |
+K252 | PASS | Accurate and natural. |
+K253 | PASS | Preserves device-only history until sync is enabled. |
+K254 | PASS | Matches the glossary's placeholder and time glue. |
+K255 | PASS | Conventional recent-sync label in this context. |
+K256 | PASS | Accurate and natural. |
+K257 | PASS | Preserves on-device storage and optional sync. |
+K258 | PASS | Accurate and natural. |
+K259 | PASS | Accurate and natural. |
+K260 | PASS | Accurate and natural. |
+K261 | PASS | Completion naturally implies successful sync. |
+K262 | PASS | Accurate; single-character ellipsis preserved. |
+K263 | PASS | Accurate and natural. |
+K264 | PASS | Debug stays English. |
+K265 | PASS | Internal stays English. |
+K266 | PASS | Accurate and natural. |
+K267 | PASS | Accurate and natural. |
+K268 | PASS | Accurate and natural. |
+K269 | PASS | Accurate and natural. |
+K270 | PASS | Accurate and natural. |
+K271 | PASS | Accurate and natural. |
+K272 | PASS | Accurate and natural. |
+K273 | PASS | Preserves automatic import, its scope, and retention of existing data. |
+K274 | PASS | Accurate; single-character ellipsis preserved. |
+K275 | PASS | Accurate and natural. |
+K276 | PASS | Accurate and natural. |
+K277 | PASS | Natural history-tab label, distinct from Track. |
+K278 | PASS | Matches the glossary. |
+K279 | PASS | Accurate and natural. |
+K280 | PASS | Accurate and natural. |
+K281 | PASS | Preserves the activity placeholder and running state. |
+K282 | PASS | Preserves both stopping and saving. |
+K283 | PASS | Accurate and natural. |
+K284 | PASS | Approved warm prompt suited to activities beyond work. |
+K285 | PASS | Accurate and natural. |
+K286 | PASS | Accurate and natural. |
+K287 | PASS | Accurate and natural. |
+K288 | PASS | Accurate and natural. |
+K289 | PASS | Accurate; single-character ellipsis preserved. |
+K290 | PASS | Preserves the selection action and its placeholder. |
+K291 | PASS | Accurate and natural. |
+K292 | PASS | Accurate and natural. |
+K293 | PASS | Accurate and natural. |
+K294 | PASS | 늦추기 unambiguously moves the start later by 15 minutes despite the English back-translation's ambiguity. |
+K295 | PASS | 늦추기 unambiguously moves the start later by 30 minutes despite the English back-translation's ambiguity. |
+K296 | PASS | Accurate and natural. |
+K297 | PASS | Accurate and natural. |
+K298 | PASS | Matches the glossary's time-caption pattern. |
+K299 | PASS | Correct date/time ordering and placeholder glue. |
+K300 | PASS | Accurate and natural. |
+K301 | PASS | Complete polite description preserves both stop and save. |
+K302 | PASS | Clearly resumes the named activity in context. |
+K303 | PASS | Natural accessibility state label. |
+K304 | PASS | Natural accessibility state label. |
+K305 | PASS | Retains index and total identities and the glossary's slash spacing. |
+K306 | PASS | Natural composable topic fragment; the obligation is expressed by the rule ending. |
+K307 | PASS | Correct obligatory predicate for the email topic fragment. |
+K308 | PASS | Correct obligatory predicate, limit, and counter. |
+K309 | PASS | Polite instruction conveys the required field. |
+K310 | PASS | Natural composable topic fragment; the obligation is expressed by the rule ending. |
+K311 | PASS | Correct obligatory predicate and six-digit counter. |
+K312 | PASS | Accurate and natural. |
+K313 | PASS | Accurate and natural. |
+K314 | PASS | Accurate and natural. |
+K315 | PASS | Preserves that an account is needed only for cross-device sync. |
+K316 | PASS | Accurate and natural. |

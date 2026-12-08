@@ -180,12 +180,12 @@ struct LocalizationTests {
         #expect(NSLocalizedString("entry.notesPlaceholder", bundle: ru, comment: "") == "Необязательные заметки")
         #expect(NSLocalizedString("entry.notesPlaceholder", bundle: de, comment: "") == "Optionale Notizen")
         #expect(NSLocalizedString("entry.notesPlaceholder", bundle: fr, comment: "") == "Notes facultatives")
-        #expect(NSLocalizedString("entry.notesPlaceholder", bundle: ko, comment: "") == "선택 메모")
+        #expect(NSLocalizedString("entry.notesPlaceholder", bundle: ko, comment: "") == "메모 입력(선택 사항)")
         #expect(NSLocalizedString("notes.editorPlaceholder", bundle: en, comment: "") == "Dear diary...")
         #expect(NSLocalizedString("notes.editorPlaceholder", bundle: ru, comment: "") == "Дорогой дневник...")
         #expect(NSLocalizedString("notes.editorPlaceholder", bundle: de, comment: "") == "Liebes Tagebuch…")
         #expect(NSLocalizedString("notes.editorPlaceholder", bundle: fr, comment: "") == "Cher journal…")
-        #expect(NSLocalizedString("notes.editorPlaceholder", bundle: ko, comment: "") == "오늘의 기록을 적어보세요...")
+        #expect(NSLocalizedString("notes.editorPlaceholder", bundle: ko, comment: "") == "오늘의 기록을 적어 보세요…")
     }
 
     // MARK: - Error codes

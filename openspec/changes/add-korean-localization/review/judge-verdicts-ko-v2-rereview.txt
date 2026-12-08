@@ -1,0 +1,31 @@
+ID | verdict | reason | corrected-candidate
+K008 | CONFIRM | Explicitly covers permanent account and synced-data deletion, local removal, and sign-out on other devices. |
+K016 | CONFIRM | Preserves all three deletion scopes and sign-out on other devices. |
+K079 | CONFIRM | Names the multiple music notes in the icon with a clear accessibility label. |
+K081 | CONFIRM | Identifies an animal paw print rather than a generic footprint. |
+K120 | CONFIRM | Preserves the category placeholder, removal from all entries, retention of the entries, and shake to undo. |
+K133 | CONFIRM | Natural duration label with the original placeholder and colon. |
+K135 | CONFIRM | Clearly requires the end time to be strictly later than the start time. |
+K139 | CONFIRM | Concise field prompt that retains the optional status. |
+K141 | CONFIRM | Uses Apple sign-in terminology and conveys that unavailability is temporary. |
+K162 | CONFIRM | Preserves the entire deletion scope, including pending local data, and the lack of sync or recovery. |
+K175 | OVERRIDE | The wording suggests the quoted search expression is a field the duration was entered into. Refer to the duration within the expression instead. | “%@”의 소요 시간을 확인하세요. d/h/m/s 단위를 큰 단위부터 사용하세요(예: 1h, 90m, 2d5h).
+K180 | CONFIRM | Preserves all three literal formats and states the ordering requirement for two bounds. |
+K195 | CONFIRM | Makes clear that each category gets the entry’s full duration. |
+K208 | CONFIRM | Naturally prompts the user to add a category for tagging entries. |
+K214 | OVERRIDE | The literal particle variant 을(를) reads awkwardly after an arbitrary name. Keep the Done label and introduce the placeholder without a particle. | 일치하는 항목이 없습니다. “완료”를 누르면 새 이름이 다음과 같이 설정됩니다: “%@”
+K217 | OVERRIDE | The generic writing instruction loses the source’s playful address to a diary. | 일기장아, 오늘은…
+K220 | CONFIRM | Retains the unsaved note changes and politely offers to review them before saving. |
+K223 | CONFIRM | Clearly specifies the double-tap gesture and the edit action. |
+K239 | CONFIRM | Naturally indicates there are no matches without implying a different action. |
+K026 | CONFIRM | Preserves the Lifio brand name. |
+K039 | CONFIRM | Standard Korean accessibility label for a car. |
+K042 | CONFIRM | Standard Korean accessibility label for a cat. |
+K118 | CONFIRM | Standard Korean button label for OK. |
+K216 | CONFIRM | Preserves the integer placeholder and exact counter format. |
+K218 | CONFIRM | Preserves both placeholders, the spaced bullet, and the counter format. |
+K244 | CONFIRM | Uses the glossary’s natural title for the day planner. |
+K264 | CONFIRM | Preserves the required English build suffix. |
+K265 | CONFIRM | Preserves the required English build suffix. |
+K182 | CONFIRM | Preserves the placeholder, curly quotes, both literal time formats, and the en-dash range. |
+K259 | CONFIRM | Clearly reports the sync failure and politely prompts the user to retry. |

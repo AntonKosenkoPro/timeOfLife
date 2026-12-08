@@ -17,7 +17,7 @@
 "profile.guestFooter" = "동기화를 켜기 전까지 기록은 이 기기에만 저장됩니다.";
 "guest.deleteLocalData" = "로컬 데이터 삭제";
 "guest.deleteLocalDataConfirmTitle" = "로컬 데이터를 삭제할까요?";
-"guest.deleteLocalDataConfirmMessage" = "이 기기의 모든 시간 기록, 할 일, 카테고리, 임시 저장 내용 및 동기화 대기 중인 로컬 데이터를 영구적으로 삭제합니다. 계정이 연결되어 있지 않으므로 동기화하거나 복구할 수 없습니다.";
+"guest.deleteLocalDataConfirmMessage" = "이 기기의 모든 시간 기록, 할 일, 카테고리, 임시 저장 내용 및 처리 대기 중인 로컬 데이터를 영구적으로 삭제합니다. 계정이 연결되어 있지 않으므로 삭제 후에는 데이터를 동기화하거나 복구할 수 없습니다.";
 "syncEnrollment.title" = "동기화 켜기";
 "syncEnrollment.message" = "이 기기의 기록, 카테고리, 할 일이 계정에 자동으로 추가됩니다. 기존 계정 데이터는 유지됩니다.";
 "syncEnrollment.preparing" = "계정을 준비하고 있습니다…";
@@ -42,7 +42,7 @@
 "otp.resend" = "코드 다시 보내기";
 "otp.resendCountdown" = "%ds 후에 코드 다시 보내기";
 "otp.codeLabel" = "일회용 코드, %d자리";
-"otp.codeHint" = "두 번 탭하여 편집하기";
+"otp.codeHint" = "두 번 탭하여 편집하세요";
 
 // Sign out confirmation
 "signOut.cancel" = "취소";
@@ -57,9 +57,9 @@
 "account.signOutConfirmTitle" = "로그아웃할까요?";
 "account.signOutConfirmMessage" = "이 기기에서 로그아웃됩니다. 데이터는 이 기기와 서버에 남아 있습니다.";
 "account.permanentSection" = "영구 삭제";
-"account.permanentFooter" = "Lifio 계정과 동기화된 데이터를 영구적으로 삭제하고, 이 기기의 해당 계정 데이터도 삭제합니다. 다른 기기에서는 로그아웃됩니다.";
+"account.permanentFooter" = "Lifio 계정을 영구적으로 삭제합니다. 동기화된 데이터도 영구적으로 삭제되며, 이 기기에서 해당 계정의 데이터도 삭제됩니다. 다른 기기에서는 로그아웃됩니다.";
 "account.deleteTitle" = "계정과 로컬 데이터를 삭제할까요?";
-"account.deleteMessage" = "Lifio 계정과 동기화된 모든 기록, 카테고리, 메모를 영구적으로 삭제하고, 이 기기의 해당 계정 데이터를 제거합니다. 다른 기기에서는 로그아웃됩니다.";
+"account.deleteMessage" = "Lifio 계정을 영구적으로 삭제합니다. 동기화된 모든 기록, 카테고리, 메모도 영구적으로 삭제하며, 이 기기에서 해당 계정의 데이터를 제거합니다. 다른 기기에서는 로그아웃됩니다.";
 "account.deleteConfirm" = "계정 및 로컬 데이터 삭제";
 "account.deletingProgress" = "계정을 삭제하고 있습니다…";
 "account.deleteError" = "계정을 삭제하지 못했습니다. 다시 시도하세요.";
@@ -99,7 +99,7 @@
 "error.refresh_expired" = "세션이 만료되었습니다. 다시 로그인하세요.";
 "error.refresh_attempt_completed" = "세션이 이미 업데이트되었습니다. 다시 시도하세요.";
 "error.refresh_attempt_conflict" = "로그인 충돌이 발생했습니다. 다시 시도하세요.";
-"error.apple_not_configured" = "Apple로 로그인을 일시적으로 사용할 수 없습니다. 나중에 다시 시도하세요.";
+"error.apple_not_configured" = "지금은 Apple로 로그인할 수 없습니다. 나중에 다시 시도하세요.";
 "error.invalid_apple_token" = "Apple로 로그인하지 못했습니다. 다시 시도하세요.";
 
 // Apple sign in
@@ -193,11 +193,11 @@
 "history.search.error.empty" = "“%@” 뒤에 값이 없습니다.";
 "history.search.error.quote" = "따옴표가 닫히지 않았습니다. 모든 \"를 닫고 구문 안에서는 \\\" 또는 \\\\를 사용하세요.";
 "history.search.error.date" = "“%@” 뒤의 날짜를 확인하세요. YYYY-MM-DD, YYYY-MM-DDTHH:MM:SSZ 또는 HH:MM 형식을 사용하세요.";
-"history.search.error.range" = "범위 “%@”를 확인하세요. A..B, A..*, *..B 형식을 사용하고 이른 경계를 먼저 쓰세요.";
+"history.search.error.range" = "범위 “%@”를 확인하세요. A..B, A..*, *..B 중 하나를 사용하세요. 양쪽 값을 모두 입력할 때는 더 이른 값을 먼저 쓰세요.";
 "history.search.error.operator" = "“%@”를 확인하세요. 그룹 사이에는 AND/OR를 사용하세요. 괄호와 부정 한정자(-has:notes, -has:category 제외)는 지원되지 않습니다.";
 "history.search.error.has" = "has:“%@”를 확인하세요. has:notes 또는 has:category를 사용하세요(-has:로 부정).";
 "history.search.error.time" = "“%@” 안의 시간을 확인하세요. HH:MM 또는 HH:MM:SS(00:00–23:59) 형식을 사용하세요.";
-"history.search.error.duration" = "“%@” 안의 기간을 확인하세요. d/h/m/s 단위를 사용하세요(예: 1h, 90m, 2d5h, 큰 단위부터).";
+"history.search.error.duration" = "“%@”의 소요 시간을 확인하세요. d/h/m/s 단위를 큰 단위부터 사용하세요(예: 1h, 90m, 2d5h).";
 
 // History pull-to-refresh (history-pull-to-sync)
 "history.pull.offline" = "오프라인 상태입니다. 연결 후 다시 시도하세요.";
@@ -211,7 +211,7 @@
 "insights.lens.category" = "카테고리별";
 "insights.lens.activity" = "활동별";
 "insights.noCategory" = "카테고리 없음";
-"insights.footnote" = "여러 카테고리가 있는 기록은 각 카테고리에 전체가 집계됩니다.";
+"insights.footnote" = "한 기록에 카테고리가 여러 개 있으면 각 카테고리에 그 기록의 전체 시간이 반영됩니다.";
 "insights.empty.today" = "오늘은 아직 기록이 없습니다.";
 "insights.empty.week" = "이번 주에는 아직 기록이 없습니다.";
 
@@ -234,11 +234,11 @@
 "entry.staleError" = "이 기록이 다른 곳에서 변경되었습니다. 닫았다가 다시 연 뒤 시도하세요.";
 "entry.nameLabel" = "이름";
 "entry.namePlaceholder" = "예: 헬스";
-"entry.duration" = "기간: %@";
-"entry.invalidInterval" = "종료 시간은 시작 시간보다 이후여야 합니다";
+"entry.duration" = "소요 시간: %@";
+"entry.invalidInterval" = "종료 시간은 시작 시간보다 늦어야 합니다";
 "entry.categoriesLabel" = "카테고리";
 "entry.notesLabel" = "메모";
-"entry.notesPlaceholder" = "선택 메모";
+"entry.notesPlaceholder" = "메모 입력(선택 사항)";
 
 // History manual entry (add-manual-entry)
 "history.logTime" = "시간 기록";
@@ -246,13 +246,13 @@
 // Name picker (dedicated-name-picker: shared push page)
 "name.clear" = "이름 지우기";
 "name.pickerTitle" = "이름 선택";
-"name.pickerNoMatchHint" = "일치하는 항목이 없습니다 — 완료하면 “%@”을(를) 새 이름으로 사용합니다.";
+"name.pickerNoMatchHint" = "일치하는 항목이 없습니다. “완료”를 누르면 새 이름이 다음과 같이 설정됩니다: “%@”";
 "notes.editorSubtitle" = "%@ • %d/2000";
 "notes.editorCounter" = "%d/2000";
-"notes.editorPlaceholder" = "오늘의 기록을 적어보세요...";
+"notes.editorPlaceholder" = "오늘의 기록을 적어 보세요…";
 // Post-stop notes decision (preserve-running-notes-on-live-stop)
 "notes.stopDecisionTitle" = "타이머가 중지되었습니다";
-"notes.stopDecisionMessage" = "저장하지 않은 메모 변경 사항이 있습니다. 저장하기 전에 확인하시겠습니까?";
+"notes.stopDecisionMessage" = "저장하지 않은 메모 변경 사항이 있습니다. 저장하기 전에 확인할까요?";
 "notes.stopDecisionReview" = "메모 확인하기";
 "notes.stopDecisionDiscard" = "변경 사항 버리기";
 
@@ -275,12 +275,12 @@
 "manage.categories.title" = "카테고리";
 "manage.categories.add" = "카테고리 추가";
 "manage.categories.emptyTitle" = "아직 카테고리가 없습니다";
-"manage.categories.emptySubtitle" = "기록에 태그할 카테고리를 추가하세요.";
+"manage.categories.emptySubtitle" = "기록에 붙일 카테고리를 추가하세요.";
 "manage.categories.rowA11y" = "카테고리";
 "manage.categories.editHint" = "두 번 탭하여 편집하세요.";
 "manage.categories.loading" = "카테고리를 불러오고 있습니다…";
 "delete.category.title" = "카테고리를 삭제할까요?";
-"delete.category.message" = "%@이(가) 모든 기록에서 해제됩니다. 기록은 유지됩니다. 흔들어서 실행 취소할 수 있습니다.";
+"delete.category.message" = "모든 기록에서 “%@” 카테고리 태그가 제거됩니다. 기록은 그대로 남습니다. 기기를 흔들면 실행 취소할 수 있습니다.";
 "delete.category.confirm" = "삭제";
 "error.categoryExists" = "같은 이름의 카테고리가 이미 있습니다.";
 "error.conflict" = "다른 기기에서 편집되었습니다. 최신 버전을 표시합니다.";
@@ -338,7 +338,7 @@
 "catalogIcon.guitar" = "기타";
 "catalogIcon.camera" = "카메라";
 "catalogIcon.tv" = "텔레비전";
-"catalogIcon.musicalnotes" = "음표";
+"catalogIcon.musicalnotes" = "여러 음표";
 "catalogIcon.paintbrush" = "붓";
 "catalogIcon.house" = "집";
 "catalogIcon.car.fill" = "자동차";
@@ -349,7 +349,7 @@
 "catalogIcon.heart" = "하트";
 "catalogIcon.leaf" = "나뭇잎";
 "catalogIcon.sparkles" = "반짝임";
-"catalogIcon.pawprint" = "발자국";
+"catalogIcon.pawprint" = "동물 발자국";
 "catalogIcon.dog" = "개";
 "catalogIcon.cat" = "고양이";
 "catalogIcon.fish" = "물고기";
