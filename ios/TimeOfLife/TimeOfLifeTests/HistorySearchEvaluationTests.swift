@@ -1,5 +1,6 @@
 import Testing
 import Foundation
+// swiftlint:disable file_length
 @testable import TimeOfLife
 
 @Suite("HistorySearchEvaluation")
@@ -78,6 +79,19 @@ struct HistorySearchEvaluationTests {
         #expect(!HistorySearchEvaluator.matches(entry: record, categories: cats, query: query))
         let accented = try parseQuery("café")
         #expect(HistorySearchEvaluator.matches(entry: record, categories: cats, query: accented))
+    }
+
+    @Test("Greek accent differences stay significant under existing semantics")
+    func greekAccentsSignificant() throws {
+        let (record, cats) = entry(name: "πρωινό γυμναστήριο", categories: ["Αθλητισμός"])
+        let unaccented = try parseQuery("γυμναστηριο")
+        #expect(!HistorySearchEvaluator.matches(entry: record, categories: cats, query: unaccented))
+        let accented = try parseQuery("γυμναστήριο")
+        #expect(HistorySearchEvaluator.matches(entry: record, categories: cats, query: accented))
+        let categoryQuery = try parseQuery("Αθλητισμός in:categories")
+        #expect(HistorySearchEvaluator.matches(entry: record, categories: cats, query: categoryQuery))
+        let phrase = try parseQuery("\"πρωινό γυμναστήριο\"")
+        #expect(HistorySearchEvaluator.matches(entry: record, categories: cats, query: phrase))
     }
 
     @Test("every term must match somewhere in the selected fields")

@@ -1,0 +1,388 @@
+/* Lifio — Greek (Greece) */
+
+// App
+"app.name" = "Lifio";
+
+// Welcome
+"welcome.tagline" = "Προσωπικός χρονομετρητής.";
+"welcome.continueWithEmail" = "Συνέχεια με email";
+
+// Auth gate (account-bound-local-data: required-voice launch gate)
+"authGate.title" = "Συνδεθείτε για να ξεκινήσετε την παρακολούθηση";
+
+// Guest use (optional-account-sync: account is optional, sync only)
+"welcome.guestAction" = "Συνέχεια χωρίς λογαριασμό";
+"welcome.syncOptionalNote" = "Ο λογαριασμός χρειάζεται μόνο για συγχρονισμό μεταξύ συσκευών.";
+"profile.enableSync" = "Ενεργοποίηση συγχρονισμού";
+"profile.guestFooter" = "Το ιστορικό σας παραμένει σε αυτήν τη συσκευή μέχρι να ενεργοποιήσετε τον συγχρονισμό.";
+"guest.deleteLocalData" = "Διαγραφή τοπικών δεδομένων";
+"guest.deleteLocalDataConfirmTitle" = "Διαγραφή τοπικών δεδομένων;";
+"guest.deleteLocalDataConfirmMessage" = "Αυτό διαγράφει οριστικά όλες τις χρονικές εγγραφές, τις εργασίες, τις κατηγορίες, τα πρόχειρα και τα εκκρεμή τοπικά δεδομένα σε αυτήν τη συσκευή. Δεν υπάρχει λογαριασμός, επομένως δεν υπάρχει τίποτα για συγχρονισμό ή ανάκτηση στη συνέχεια.";
+"syncEnrollment.title" = "Ενεργοποίηση συγχρονισμού";
+"syncEnrollment.message" = "Το ιστορικό, οι κατηγορίες και οι εργασίες της συσκευής σας προστίθενται αυτόματα στον λογαριασμό σας. Τα υπάρχοντα δεδομένα του λογαριασμού διατηρούνται.";
+"syncEnrollment.preparing" = "Προετοιμασία του λογαριασμού σας…";
+"syncEnrollment.cancel" = "Ακύρωση";
+"syncEnrollment.retry" = "Δοκιμάστε ξανά";
+"syncEnrollment.error.preparation" = "Δεν ήταν δυνατή η προετοιμασία του λογαριασμού σας. Ελέγξτε τη σύνδεσή σας και δοκιμάστε ξανά.";
+"syncEnrollment.error.inProgress" = "Η ρύθμιση του συγχρονισμού είναι ήδη σε εξέλιξη.";
+"syncEnrollment.error.noDataset" = "Δεν υπάρχει ιστορικό στη συσκευή για εισαγωγή.";
+"syncEnrollment.error.cancelled" = "Η ρύθμιση του συγχρονισμού ακυρώθηκε.";
+"syncEnrollment.error.unavailable" = "Η ρύθμιση του συγχρονισμού δεν είναι διαθέσιμη. Δοκιμάστε ξανά.";
+"track.resumeDormant" = "Συνέχεια %@";
+
+// Email entry (passwordless: sign-in + sign-up collapse into email → OTP)
+"emailEntry.title" = "Συνέχεια με email";
+"emailEntry.email" = "Email";
+"emailEntry.subtitle" = "Εισαγάγετε το email σας και θα σας στείλουμε έναν κωδικό μίας χρήσης.";
+"emailEntry.submit" = "Συνέχεια";
+
+// OTP entry
+"otp.title" = "Εισαγάγετε τον κωδικό";
+"otp.sentTo" = "Εισαγάγετε τον 6ψήφιο κωδικό που στάλθηκε στο %@";
+"otp.resend" = "Επαναποστολή κωδικού";
+"otp.resendCountdown" = "Επαναποστολή κωδικού σε %ds";
+"otp.codeLabel" = "Κωδικός μίας χρήσης, %d ψηφία";
+"otp.codeHint" = "Πατήστε δύο φορές για επεξεργασία";
+
+// Sign out confirmation
+"signOut.cancel" = "Ακύρωση";
+
+// Account (Profile → Account; app-shell + account-deletion specs)
+"account.title" = "Λογαριασμός";
+"account.identitySection" = "Λογαριασμός";
+"account.identityFooter" = "Η αποσύνδεση διατηρεί τα δεδομένα αυτής της συσκευής. Η επανασύνδεση τα επαναφέρει.";
+"account.thisDeviceSection" = "Αυτή η συσκευή";
+"account.thisDeviceFooter" = "Καταργεί μόνο τα δεδομένα αυτού του λογαριασμού από αυτήν τη συσκευή και σας αποσυνδέει. Τα συγχρονισμένα δεδομένα παραμένουν στο ρελέ.";
+"account.deleteLocalData" = "Διαγραφή τοπικών δεδομένων";
+"account.signOutConfirmTitle" = "Αποσύνδεση;";
+"account.signOutConfirmMessage" = "Θα αποσυνδεθείτε σε αυτήν τη συσκευή. Τα δεδομένα σας παραμένουν σε αυτήν τη συσκευή και στο ρελέ.";
+"account.permanentSection" = "Οριστική διαγραφή";
+"account.permanentFooter" = "Διαγράφει οριστικά τον λογαριασμό Lifio και τα συγχρονισμένα δεδομένα σας, καθώς και τα δεδομένα αυτού του λογαριασμού σε αυτήν τη συσκευή. Οι άλλες συσκευές σας θα αποσυνδεθούν.";
+"account.deleteTitle" = "Διαγραφή λογαριασμού και τοπικών δεδομένων;";
+"account.deleteMessage" = "Αυτό διαγράφει οριστικά τον λογαριασμό Lifio και όλες τις συγχρονισμένες εγγραφές, κατηγορίες και σημειώσεις, και καταργεί τα δεδομένα αυτού του λογαριασμού από αυτήν τη συσκευή. Οι άλλες συσκευές σας θα αποσυνδεθούν.";
+"account.deleteConfirm" = "Διαγραφή λογαριασμού και τοπικών δεδομένων";
+"account.deletingProgress" = "Διαγραφή λογαριασμού…";
+"account.deleteError" = "Δεν ήταν δυνατή η διαγραφή του λογαριασμού σας. Δοκιμάστε ξανά.";
+"account.deleteFailedTitle" = "Αδυναμία διαγραφής λογαριασμού";
+"account.deleteOffline" = "Είστε εκτός σύνδεσης. Συνδεθείτε στο διαδίκτυο και δοκιμάστε ξανά.";
+"account.deleteOfflineTitle" = "Είστε εκτός σύνδεσης";
+"account.stillExists" = "Ο λογαριασμός σας εξακολουθεί να υπάρχει. Δεν διαγράφηκαν δεδομένα.";
+"account.stillExistsTitle" = "Ο λογαριασμός εξακολουθεί να υπάρχει";
+"account.pendingAppleUnlink" = "Ο λογαριασμός διαγράφηκε. Η αποσύνδεση της εξουσιοδότησης Apple βρίσκεται σε εξέλιξη και θα ολοκληρωθεί αυτόματα.";
+"account.cleanupRetryTitle" = "Ολοκλήρωση εκκαθάρισης λογαριασμού";
+"account.cleanupRetryMessage" = "Ο λογαριασμός σας διαγράφηκε, αλλά ορισμένα τοπικά δεδομένα δεν μπόρεσαν να καταργηθούν. Δοκιμάστε ξανά την εκκαθάριση τώρα.";
+"account.cleanupRetryConfirm" = "Εκκαθάριση τώρα";
+
+// Validation (unified messages — Requirements U2/U4: one merged message per field)
+"common.and" = "και";
+"validation.emailEmpty" = "Το email είναι υποχρεωτικό.";
+"validation.email.prefix" = "Το email πρέπει";
+"validation.email.rule.invalid" = "να είναι έγκυρη διεύθυνση email";
+"validation.email.rule.tooLong" = "να έχει το πολύ 254 χαρακτήρες";
+"validation.otpEmpty" = "Εισαγάγετε τον κωδικό.";
+"validation.otp.prefix" = "Ο κωδικός πρέπει";
+"validation.otp.rule.invalid" = "να είναι 6ψήφιος κωδικός";
+
+// Server errors (mapped from error codes)
+"error.invalid_body" = "Ελέγξτε τα στοιχεία σας.";
+"error.internal_error" = "Παρουσιάστηκε σφάλμα στον διακομιστή. Δοκιμάστε ξανά.";
+"error.rate_limited" = "Πολλές προσπάθειες. Δοκιμάστε ξανά αργότερα.";
+"error.invalid_otp" = "Λανθασμένος κωδικός. Δοκιμάστε ξανά.";
+"error.otp_expired" = "Αυτός ο κωδικός έχει λήξει. Ζητήστε νέο.";
+"error.otp_attempts_exceeded" = "Πολλές προσπάθειες. Ζητήστε νέο κωδικό.";
+"error.invalid_refresh" = "Η συνεδρία έληξε. Συνδεθείτε ξανά.";
+"error.token_reuse" = "Η συνεδρία ακυρώθηκε για λόγους ασφαλείας. Συνδεθείτε ξανά.";
+"error.offline" = "Είστε εκτός σύνδεσης.";
+"error.unknown" = "Κάτι πήγε στραβά. Δοκιμάστε ξανά.";
+"error.unauthorized" = "Η συνεδρία έληξε. Συνδεθείτε ξανά.";
+"error.invalid_request" = "Λείπουν στοιχεία της συσκευής. Ενημερώστε την εφαρμογή και δοκιμάστε ξανά.";
+"error.refresh_expired" = "Η συνεδρία έληξε. Συνδεθείτε ξανά.";
+"error.refresh_attempt_completed" = "Η συνεδρία ενημερώθηκε ήδη. Δοκιμάστε ξανά.";
+"error.refresh_attempt_conflict" = "Διένεξη σύνδεσης. Δοκιμάστε ξανά.";
+"error.apple_not_configured" = "Η σύνδεση με Apple δεν είναι προσωρινά διαθέσιμη. Δοκιμάστε ξανά αργότερα.";
+"error.invalid_apple_token" = "Η σύνδεση με Apple απέτυχε. Δοκιμάστε ξανά.";
+
+// Apple sign in
+"appleSignIn.title" = "Σύνδεση με Apple";
+"appleSignIn.error" = "Η σύνδεση με Apple απέτυχε. Δοκιμάστε ξανά.";
+
+// Timer
+"timer.start" = "Έναρξη";
+"timer.stop" = "Διακοπή";
+"timer.stopHint" = "Διακόπτει το χρονόμετρο και αποθηκεύει την εγγραφή";
+"timer.idlePrompt" = "Εισαγάγετε όνομα δραστηριότητας για έναρξη";
+"timer.namePlaceholder" = "Σε τι εργαστήκατε;";
+"timer.saved" = "Αποθηκεύτηκε";
+"timer.saving" = "Αποθήκευση…";
+"timer.running" = "Σε εξέλιξη";
+"timer.ready" = "Έτοιμο";
+"timer.chooserRecent" = "Πρόσφατα";
+"timer.recentsEmptyHint" = "Οι δραστηριότητες που παρακολουθείτε θα εμφανιστούν εδώ.";
+"timer.selectActivity" = "Επιλογή %@";
+"timer.compactStop" = "Διακοπή & αποθήκευση";
+"timer.compactRunning" = "%@, το χρονόμετρο εκτελείται";
+"timer.startedAt" = "Ξεκίνησε %@";
+"timer.startedYesterday" = "Ξεκίνησε χθες %@";
+"timer.startEditorTitle" = "Ώρα έναρξης";
+"timer.startToday" = "Σήμερα";
+"timer.startYesterday" = "Χθες";
+"timer.startConfirm" = "Επιβεβαίωση ώρας έναρξης";
+"timer.startForward15" = "Μετακίνηση έναρξης 15 λεπτά αργότερα";
+"timer.startForward30" = "Μετακίνηση έναρξης 30 λεπτά αργότερα";
+
+// Live Activity (renders in the widget extension from the shared strings)
+"activity.savedWithDuration" = "Αποθηκεύτηκε %@";
+
+// App shell
+"tab.track" = "Παρακολούθηση";
+"tab.history" = "Ιστορικό";
+"tab.insights" = "Στατιστικά";
+"profile.title" = "Προφίλ";
+"profile.account" = "Λογαριασμός";
+"profile.signOut" = "Αποσύνδεση";
+"profile.syncNow" = "Συγχρονισμός τώρα";
+"profile.syncing" = "Συγχρονισμός…";
+"profile.syncedSuccessfully" = "Ο συγχρονισμός ολοκληρώθηκε";
+"profile.lastSynced.ago" = "πριν από %@";
+"profile.lastSynced.justNow" = "Πριν από λιγότερο από ένα λεπτό";
+"profile.syncError" = "Ο συγχρονισμός απέτυχε. Δοκιμάστε ξανά.";
+"profile.categories" = "Κατηγορίες";
+"profile.onDevice" = "Σε αυτήν τη συσκευή";
+"profile.onDeviceFooter" = "Οι κατηγορίες και οι χρονικές εγγραφές αποθηκεύονται σε αυτήν τη συσκευή. Ο συγχρονισμός είναι προαιρετικός.";
+"profile.eraseLocalData" = "Διαγραφή τοπικών δεδομένων";
+"profile.eraseLocalDataConfirmTitle" = "Διαγραφή τοπικών δεδομένων;";
+"profile.eraseLocalDataConfirmMessage" = "Αυτό διαγράφει οριστικά όλες τις κατηγορίες, τις εγγραφές και τα εκκρεμή δεδομένα συγχρονισμού σε αυτήν τη συσκευή, και σας αποσυνδέει.";
+"profile.eraseConfirm" = "Διαγραφή";
+"profile.eraseCancel" = "Ακύρωση";
+// Build-configuration suffix for the Profile version row (universal
+// technical term — identical in ru).
+"profile.versionDebugSuffix" = "Debug";
+// Release-channel badge for the Profile version row (manual-tag-releases;
+// universal technical term — identical in ru).
+"profile.versionInternalSuffix" = "Internal";
+
+// Destination empty states
+"history.emptyTitle" = "Δεν υπάρχει τίποτα εδώ ακόμα";
+"history.emptySubtitle" = "Οι ολοκληρωμένες συνεδρίες σας θα σχηματίσουν εδώ ένα χρονολόγιο.";
+"insights.emptyTitle" = "Δεν υπάρχει τίποτα εδώ ακόμα";
+"insights.emptySubtitle" = "Τα μοτίβα εμφανίζονται αφού παρακολουθήσετε λίγο χρόνο.";
+
+// History day-group labels
+"history.day.today" = "Σήμερα";
+"history.day.yesterday" = "Χθες";
+
+// In-progress indicator
+"history.inProgress" = "Σε εξέλιξη";
+
+// Day total suffix
+"history.tracked" = "καταγράφηκε";
+
+// Notes indicator (history-entry-list)
+"history.hasNotes" = "έχει σημειώσεις";
+
+// History search (history-search)
+"history.matching" = "που ταιριάζουν";
+"history.search.prompt" = "Αναζήτηση εγγραφών κατά όνομα και κατηγορία";
+"history.search.noResults" = "Δεν βρέθηκαν εγγραφές";
+"history.search.noResults.subtitle" = "Δοκιμάστε διαφορετικές λέξεις ή ημερομηνίες.";
+"history.search.clear" = "Εκκαθάριση αναζήτησης";
+"history.search.hint" = "Παράδειγμα: πρωινό γυμναστήριο in:name,notes started:2026-10-01..2026-10-31 OR κολύμπι has:notes";
+"history.search.notesLabel" = "Σημειώσεις:";
+"history.search.error.unknown" = "Άγνωστος προσδιοριστής «%@». Χρησιμοποιήστε in:, started:, ended:, duration: ή has:.";
+"history.search.error.scope" = "Άγνωστο πεδίο «%@». Χρησιμοποιήστε name, categories ή notes.";
+"history.search.error.empty" = "Λείπει τιμή μετά το «%@».";
+"history.search.error.quote" = "Μη κλεισμένο εισαγωγικό. Κλείστε κάθε \" και χρησιμοποιήστε \\\" ή \\\\ μέσα σε φράσεις.";
+"history.search.error.date" = "Ελέγξτε την ημερομηνία μετά το «%@». Χρησιμοποιήστε YYYY-MM-DD, YYYY-MM-DDTHH:MM:SSZ ή HH:MM.";
+"history.search.error.range" = "Ελέγξτε το εύρος «%@». Χρησιμοποιήστε A..B, A..* ή *..B με το παλαιότερο όριο πρώτο.";
+"history.search.error.operator" = "Ελέγξτε το «%@». Χρησιμοποιήστε AND/OR μεταξύ ομάδων· οι παρενθέσεις και οι αρνητικοί προσδιοριστές (εκτός από -has:notes και -has:category) δεν υποστηρίζονται.";
+"history.search.error.has" = "Ελέγξτε το has:«%@». Χρησιμοποιήστε has:notes ή has:category (άρνηση με -has:).";
+"history.search.error.time" = "Ελέγξτε την ώρα στο «%@». Χρησιμοποιήστε HH:MM ή HH:MM:SS (00:00–23:59).";
+"history.search.error.duration" = "Ελέγξτε τη διάρκεια στο «%@». Χρησιμοποιήστε μονάδες d/h/m/s, π.χ. 1h, 90m, 2d5h (με τη μεγαλύτερη μονάδα πρώτη).";
+
+// History pull-to-refresh (history-pull-to-sync)
+"history.pull.offline" = "Είστε εκτός σύνδεσης. Συνδεθείτε στο διαδίκτυο και δοκιμάστε ξανά.";
+"history.syncError.title" = "Ο συγχρονισμός απέτυχε";
+"common.ok" = "Εντάξει";
+
+// Insights breakdown (insights-breakdown)
+"insights.period.today" = "Σήμερα";
+"insights.period.week" = "Αυτή την εβδομάδα";
+"insights.period.all" = "Όλος ο χρόνος";
+"insights.lens.category" = "Ανά κατηγορία";
+"insights.lens.activity" = "Ανά δραστηριότητα";
+"insights.noCategory" = "Χωρίς κατηγορία";
+"insights.footnote" = "Μία εγγραφή με πολλές κατηγορίες μετράται πλήρως σε καθεμία.";
+"insights.empty.today" = "Δεν καταγράφηκε τίποτα σήμερα ακόμα.";
+"insights.empty.week" = "Δεν καταγράφηκε τίποτα αυτήν την εβδομάδα ακόμα.";
+
+
+
+// Log Time sheet (manual-entry spec)
+"logTime.title" = "Καταγραφή χρόνου";
+"logTime.cancel" = "Ακύρωση";
+"logTime.starts" = "Έναρξη";
+"logTime.ends" = "Λήξη";
+
+// Unified entry form (entry-editor spec: EDIT modes)
+"entry.editTitle" = "Επεξεργασία εγγραφής";
+"entry.dismissLabel" = "Κλείσιμο";
+"entry.confirmAddLabel" = "Προσθήκη εγγραφής";
+"entry.confirmSaveLabel" = "Αποθήκευση εγγραφής";
+"entry.deleteTitle" = "Διαγραφή αυτής της εγγραφής;";
+"entry.deleteMessage" = "Αυτή η εγγραφή θα διαγραφεί. Μπορείτε να ανακινήσετε για αναίρεση.";
+"entry.deleteConfirm" = "Διαγραφή";
+"entry.staleError" = "Αυτή η εγγραφή άλλαξε αλλού. Κλείστε την και ανοίξτε την ξανά και δοκιμάστε ξανά.";
+"entry.nameLabel" = "Όνομα";
+"entry.namePlaceholder" = "π.χ. Γυμναστήριο";
+"entry.duration" = "Διάρκεια: %@";
+"entry.invalidInterval" = "Η λήξη πρέπει να είναι μετά την έναρξη";
+"entry.categoriesLabel" = "Κατηγορίες";
+"entry.notesLabel" = "Σημειώσεις";
+"entry.notesPlaceholder" = "Προαιρετικές σημειώσεις";
+
+// History manual entry (add-manual-entry)
+"history.logTime" = "Καταγραφή χρόνου";
+
+// Name picker (dedicated-name-picker: shared push page)
+"name.clear" = "Εκκαθάριση ονόματος";
+"name.pickerTitle" = "Επιλογή ονόματος";
+"name.pickerNoMatchHint" = "Δεν υπάρχουν αντιστοιχίες — η Ολοκλήρωση θα χρησιμοποιήσει το «%@» ως νέο όνομα.";
+"notes.editorSubtitle" = "%@ • %d/2000";
+"notes.editorCounter" = "%d/2000";
+"notes.editorPlaceholder" = "Αγαπητό ημερολόγιο...";
+// Post-stop notes decision (preserve-running-notes-on-live-stop)
+"notes.stopDecisionTitle" = "Το χρονόμετρο σταμάτησε";
+"notes.stopDecisionMessage" = "Έχετε μη αποθηκευμένες αλλαγές σημειώσεων. Θέλετε να τις ελέγξετε πριν από την αποθήκευση;";
+"notes.stopDecisionReview" = "Έλεγχος σημειώσεων";
+"notes.stopDecisionDiscard" = "Απόρριψη αλλαγών";
+
+// Starter categories (category-management spec, seed requirement)
+"category.seed.work" = "Εργασία";
+"category.seed.hobby" = "Χόμπι";
+"category.seed.sport" = "Αθλητισμός";
+"category.seed.education" = "Εκπαίδευση";
+"category.seed.relax" = "Χαλάρωση";
+"category.seed.sleep" = "Ύπνος";
+"category.seed.entertainment" = "Ψυχαγωγία";
+"category.seed.food" = "Φαγητό";
+
+// Undo (chip selection accessibility)
+"undo.selected" = "Επιλεγμένο";
+"undo.notSelected" = "Μη επιλεγμένο";
+"undo.selectedPosition" = "Επιλεγμένο, %d από %d";
+
+// Manage categories (category-management D4)
+"manage.categories.title" = "Κατηγορίες";
+"manage.categories.add" = "Προσθήκη κατηγορίας";
+"manage.categories.emptyTitle" = "Δεν υπάρχουν κατηγορίες ακόμα";
+"manage.categories.emptySubtitle" = "Προσθέστε μία για να επισημάνετε τις εγγραφές σας.";
+"manage.categories.rowA11y" = "Κατηγορία";
+"manage.categories.editHint" = "Πατήστε δύο φορές για επεξεργασία.";
+"manage.categories.loading" = "Φόρτωση κατηγοριών…";
+"delete.category.title" = "Διαγραφή κατηγορίας;";
+"delete.category.message" = "Το %@ θα αφαιρεθεί από όλες τις εγγραφές. Οι εγγραφές σας διατηρούνται. Μπορείτε να ανακινήσετε για αναίρεση.";
+"delete.category.confirm" = "Διαγραφή";
+"error.categoryExists" = "Υπάρχει ήδη κατηγορία με αυτό το όνομα.";
+"error.conflict" = "Επεξεργάστηκε σε άλλη συσκευή. Εμφανίζεται η πιο πρόσφατη έκδοση.";
+"error.localPersistence" = "Δεν ήταν δυνατή η τοπική αποθήκευση. Δοκιμάστε ξανά.";
+
+// Category editor (category-management D4)
+"categoryEditor.createTitle" = "Νέα κατηγορία";
+"categoryEditor.editTitle" = "Επεξεργασία κατηγορίας";
+"categoryEditor.nameLabel" = "Όνομα";
+"categoryEditor.namePlaceholder" = "π.χ. Αθλητισμός";
+"categoryEditor.iconLabel" = "Εικονίδιο";
+"categoryEditor.iconUnavailable" = "Αυτό το εικονίδιο δεν είναι διαθέσιμο σε αυτήν την έκδοση iOS και εμφανίζεται ως ετικέτα.";
+"categoryEditor.save" = "Αποθήκευση";
+"categoryEditor.cancel" = "Ακύρωση";
+"categoryEditor.dismissLabel" = "Κλείσιμο";
+"categoryEditor.confirmSaveLabel" = "Αποθήκευση κατηγορίας";
+"categoryEditor.delete" = "Διαγραφή κατηγορίας";
+"category.nameRequired" = "Εισαγάγετε όνομα κατηγορίας.";
+"category.nameTooLong" = "Το όνομα πρέπει να έχει το πολύ 60 χαρακτήρες.";
+
+// Catalog icon accessibility names
+"catalogIcon.clock" = "Ρολόι";
+"catalogIcon.laptopcomputer" = "Φορητός υπολογιστής";
+"catalogIcon.briefcase" = "Χαρτοφύλακας";
+"catalogIcon.book" = "Βιβλίο";
+"catalogIcon.pencil.and.ruler" = "Μολύβι και χάρακας";
+"catalogIcon.brain.head.profile" = "Εγκέφαλος";
+"catalogIcon.figure.walk" = "Περπάτημα";
+"catalogIcon.figure.run" = "Τρέξιμο";
+"catalogIcon.figure.strengthtraining" = "Προπόνηση δύναμης";
+"catalogIcon.figure.yoga" = "Γιόγκα";
+"catalogIcon.figure.cycling" = "Ποδηλασία";
+"catalogIcon.figure.swimming" = "Κολύμβηση";
+"catalogIcon.figure.soccer" = "Ποδόσφαιρο";
+"catalogIcon.figure.basketball" = "Καλαθοσφαίριση";
+"catalogIcon.figure.tennis" = "Τένις";
+"catalogIcon.figure.gymnastics" = "Γυμναστική";
+"catalogIcon.figure.mindandbody" = "Νους και σώμα";
+"catalogIcon.figure.core.training" = "Προπόνηση κορμού";
+"catalogIcon.dumbbell" = "Αλτήρας";
+"catalogIcon.bicycle" = "Ποδήλατο";
+"catalogIcon.books" = "Βιβλία";
+"catalogIcon.graduationcap" = "Καπέλο αποφοίτησης";
+"catalogIcon.desktopcomputer" = "Επιτραπέζιος υπολογιστής";
+"catalogIcon.keyboard" = "Πληκτρολόγιο";
+"catalogIcon.gamecontroller" = "Χειριστήριο παιχνιδιού";
+"catalogIcon.fork.knife" = "Πιρούνι και μαχαίρι";
+"catalogIcon.cup.and.saucer" = "Φλιτζάνι και πιατάκι";
+"catalogIcon.carrot" = "Καρότο";
+"catalogIcon.bed.double" = "Κρεβάτι";
+"catalogIcon.moon.stars" = "Φεγγάρι και αστέρια";
+"catalogIcon.moon.zzz" = "Φεγγάρι ύπνου";
+"catalogIcon.film" = "Ταινία";
+"catalogIcon.music.note" = "Μουσική νότα";
+"catalogIcon.guitar" = "Κιθάρα";
+"catalogIcon.camera" = "Κάμερα";
+"catalogIcon.tv" = "Τηλεόραση";
+"catalogIcon.musicalnotes" = "Μουσικές νότες";
+"catalogIcon.paintbrush" = "Πινέλο";
+"catalogIcon.house" = "Σπίτι";
+"catalogIcon.car.fill" = "Αυτοκίνητο";
+"catalogIcon.airplane" = "Αεροπλάνο";
+"catalogIcon.cart" = "Καλάθι αγορών";
+"catalogIcon.phone" = "Τηλέφωνο";
+"catalogIcon.hammer" = "Σφυρί";
+"catalogIcon.heart" = "Καρδιά";
+"catalogIcon.leaf" = "Φύλλο";
+"catalogIcon.sparkles" = "Λαμπυρίσματα";
+"catalogIcon.pawprint" = "Πατημασιά";
+"catalogIcon.dog" = "Σκύλος";
+"catalogIcon.cat" = "Γάτα";
+"catalogIcon.fish" = "Ψάρι";
+"catalogIcon.bird" = "Πουλί";
+"catalogIcon.washer" = "Πλυντήριο";
+"catalogIcon.dryer" = "Στεγνωτήριο";
+"catalogIcon.dishwasher" = "Πλυντήριο πιάτων";
+"catalogIcon.refrigerator" = "Ψυγείο";
+"catalogIcon.sofa" = "Καναπές";
+"catalogIcon.shower" = "Ντους";
+"catalogIcon.lamp.table" = "Επιτραπέζιο φωτιστικό";
+"catalogIcon.person.2" = "Άνθρωποι";
+"catalogIcon.figure.and.child.holdinghands" = "Οικογένεια";
+"catalogIcon.stroller" = "Καρότσι";
+"catalogIcon.teddybear" = "Αρκουδάκι";
+"catalogIcon.stethoscope" = "Στηθοσκόπιο";
+"catalogIcon.pill" = "Χάπι";
+"catalogIcon.tag" = "Ετικέτα";
+
+// Day planner (add-day-planner)
+"planner.title" = "Η ημέρα μου";
+"planner.progressLabel" = "Ολοκληρώθηκαν %1$d από %2$d";
+"planner.emptyHint" = "Δεν υπάρχουν εργασίες ακόμα. Προσθέστε μία παρακάτω.";
+"planner.inProgress" = "Σε εξέλιξη";
+"planner.composerPlaceholder" = "Προσθήκη εργασίας";
+"planner.createTitle" = "Νέα εργασία";
+"planner.add" = "Προσθήκη";
+"planner.editorTitle" = "Επεξεργασία εργασίας";
+"planner.save" = "Αποθήκευση";
+"planner.markDone" = "Ολοκλήρωση";
+"planner.reopen" = "Επανάνοιγμα";
+"planner.noMatch" = "Δεν υπάρχουν αντιστοιχίες";
+"planner.reorder" = "Αναδιάταξη";
+"planner.blockedStart" = "Σταματήστε πρώτα το χρονόμετρο.";
+"planner.nameTooLong" = "Το όνομα είναι πολύ μεγάλο (μέγ. %lld χαρακτήρες).";
+"planner.deleteRunning" = "Δεν μπορείτε να διαγράψετε την εκτελούμενη εργασία";
