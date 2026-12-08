@@ -28,5 +28,5 @@
 ## 6. Requirements, docs, suites, and sign-off (implementation only)
 
 - [ ] 6.1 Re-check the relevant `Requirements/FURPS/*.md` rows; update `docs/project-context.md` and locale docs for `nl` without hardcoding locale totals
-- [ ] 6.2 Run both lint suites (`swiftlint lint --strict`, `golangci-lint run` + `gofmt`/`go vet` as applicable) and both test suites (`xcodebuild test`, `go test ./...`) green per S5
+- [x] 6.2 Run both lint suites (`swiftlint lint --strict`, `golangci-lint run` + `gofmt`/`go vet` as applicable) and both test suites (`xcodebuild test`, `go test ./...`) green per S5
 - [ ] 6.3 Run `openspec validate --all --strict` green; confirm shipment rides on the landed pilot policy on `origin/main` (gate OPEN since #306 — rebase done, no pilot-branch dependency)
