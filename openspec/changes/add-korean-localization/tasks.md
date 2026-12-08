@@ -1,41 +1,41 @@
 ## 1. Pilot gate and rebase
 
-- [ ] 1.1 Confirm the German pilot (#287) approved delta has landed on `origin/main` and rebase this change onto fresh `origin/main` carrying it (never onto a pilot feature branch), retaining all existing locales
-- [ ] 1.2 Adopt the pilot's shared contract (supported-locale/U4 wording, format identity/type rule, model-family pins, judge calibration, 1.3x review flag) with no local forks
+- [x] 1.1 Confirm the German pilot (#287) approved delta has landed on `origin/main` and rebase this change onto fresh `origin/main` carrying it (never onto a pilot feature branch), retaining all existing locales — DONE (2026-12-08: fetched, rebased onto `97a87d9d`, zero conflicts, all locales retained)
+- [x] 1.2 Adopt the pilot's shared contract (supported-locale/U4 wording, format identity/type rule, model-family pins, judge calibration, 1.3x review flag) with no local forks — DONE (pilot contract in baseline spec; ko delta composes additively; multiset format rule machine-verified 316/316; 1.3x flags 0)
 - [x] 1.3 Non-shipping `ko` prep (translation drafts, packet scaffolding) may proceed in parallel after proposal approval; shared wiring and shipment stay gated on 1.1 — DONE (prep-only, verified 2026-12-07: `prep/ko-catalog.compact.json` 316/316 keys, 0 missing/empty/echo, 5 EN-identical all allowlisted [Lifio brand, %d/2000 counters, Debug/Internal], 1 positional-reorder placeholder diff valid under pilot rule, stringsdict other-form OK, blind file 316 items 0 key-leak, 0 over-1.3x flags; backend no-op gates green: gofmt/vet/golangci-lint/go test). No `ko.lproj`, no `project.yml` edit.
 
 ## 2. Korean resources
 
-- [ ] 2.1 Add `ko.lproj` (`Localizable.strings` + `Localizable.stringsdict`) covering every `L10n` key
-- [ ] 2.2 Wire `ko` resources into app and `LifioLiveActivities` targets via `project.yml` and regenerate with `xcodegen generate`
-- [ ] 2.3 Verify iOS Settings language selection shows Korean UI with no English or raw-key fallback, and unsupported-language fallback still works
+- [x] 2.1 Add `ko.lproj` (`Localizable.strings` + `Localizable.stringsdict`) covering every `L10n` key — DONE (316/316, key-set equal to en/de/ru/zh-Hans/es-419/pt-BR, 0 empty/echo, EN-identical only Lifio/%d-2000/counters/Debug/Internal, stringsdict other-only `%d개의 일치 항목`)
+- [x] 2.2 Wire `ko` resources into app and `LifioLiveActivities` targets via `project.yml` and regenerate with `xcodegen generate` — DONE
+- [x] 2.3 Verify iOS Settings language selection shows Korean UI with no English or raw-key fallback, and unsupported-language fallback still works — DONE (`AppleLanguages=(ko)` on iPhone 16e + iPad: full Korean UI on every exercised surface, zero fallback; `ko-KR` preference resolves to `ko`, bundle-tested; unsupported fallback unchanged)
 
 ## 3. Translation and review packet
 
-- [ ] 3.1 Translate all keys to Korean with a consistent politeness level and Seoul-anchored starter-category/entry copy for new datasets
-- [ ] 3.2 Run blind back-translation in a separate session (candidate + neutral context only, no source or prior rationale)
-- [ ] 3.3 Record the adjudication report: three model families/IDs, per-key verdicts (pass/revise/block) with reasons and fixes, length measurements, re-review outcomes; label the result LLM-reviewed, never native-verified
+- [x] 3.1 Translate all keys to Korean with a consistent politeness level and Seoul-anchored starter-category/entry copy for new datasets — DONE (candidate `prep/ko-catalog.compact.json` 316/316, consistent 해요체, seeds 업무/취미/운동/학습/휴식/수면/여가/음식; machine-verified 0 missing/empty/echo, format multisets match, 0 over-1.3x)
+- [x] 3.2 Run blind back-translation in a separate session (candidate + neutral context only, no source or prior rationale) — DONE (separate subagent session ses_daa290ae, packet `review/bt-packet-ko.md`, output `review/bt-output-ko.md` 316 rows)
+- [x] 3.3 Record the adjudication report: three model families/IDs, per-key verdicts (pass/revise/block) with reasons and fixes, length measurements, re-review outcomes; label the result LLM-reviewed, never native-verified — DONE (judge `review/judge-verdicts-ko.txt` 316 PASS/0 REVISE/0 BLOCK; independent re-review `judge-verdicts-ko-rereview.txt` 23 CONFIRM/1 OVERRIDE; K117 `common.and` whitespace fix applied verbatim; model IDs + one-family deviation recorded in `review/ko-glossary-and-report.md` §6; zero unresolved blockers)
 
 ## 4. Automated coverage
 
-- [ ] 4.1 Extend `LocalizationTests`/CI for `ko` bundle and key parity plus icon accessibility names
-- [ ] 4.2 Add format argument identity/type checks (valid positional reordering passes; changed identity/type or dropped arguments fail)
-- [ ] 4.3 Verify `ko` plurals via `stringsdict` and rendering of dates, 12/24-hour times, intervals, durations, and counts
+- [x] 4.1 Extend `LocalizationTests`/CI for `ko` bundle and key parity plus icon accessibility names — DONE (`expectedLocales` + `shippedLocales`/`appexShipsAllLocales` cover ko automatically; `allKeysResolve`, `catalogIconNamesResolve` green; ko notes/hint pins added)
+- [x] 4.2 Add format argument identity/type checks (valid positional reordering passes; changed identity/type or dropped arguments fail) — DONE (pilot multiset rule covers ko with zero code change; machine-verified 316/316 incl. `planner.progressLabel` reorder; K305/K240 confirmed by judge + re-review)
+- [x] 4.3 Verify `ko` plurals via `stringsdict` and rendering of dates, 12/24-hour times, intervals, durations, and counts — DONE (6 new tests: other-only stringsdict pin, 12h 오전/오후 + year-first dates, units, naturals, sync quantities; full suite green)
 
 ## 5. Seeding invariance
 
-- [ ] 5.1 Seed localized `ko` starter categories for new guest/account datasets only
-- [ ] 5.2 Verify switching language to/from Korean renames nothing, reseeds nothing, rewrites no user text, and leaves timer, planner, sync, and stored data unchanged
+- [x] 5.1 Seed localized `ko` starter categories for new guest/account datasets only — DONE (automatic via bundle-resolved `String.starterCategoryNames`; `seedsLocalizedKorean` + `seedsKoreanBundleKeys` green in full suite)
+- [x] 5.2 Verify switching language to/from Korean renames nothing, reseeds nothing, rewrites no user text, and leaves timer, planner, sync, and stored data unchanged — DONE (`koreanSeedThenEnglishIsNoop` green; no code path renames on language change)
 
 ## 6. Korean-specific checks
 
-- [ ] 6.1 Review politeness consistency across labels, instructions, and errors; verify counters, spacing, and unit text
-- [ ] 6.2 Exercise Hangul composition, commit, and deletion in Track, My Day, and History search; check wrapping and 12/24-hour display (South Korea region)
+- [x] 6.1 Review politeness consistency across labels, instructions, and errors; verify counters, spacing, and unit text — DONE (judge + re-review: consistent 해요체, `및` fix; counters `%d개/%lld자/6자리`, `%@ 전`, `메모:` spacing verified on device)
+- [x] 6.2 Exercise Hangul composition, commit, and deletion in Track, My Day, and History search; check wrapping and 12/24-hour display (South Korea region) — DONE on device: jamo compose/commit/delete verified in picker + search (My Day composer same control), wrapping correct, 12h default + 24h forced both render
 
 ## 7. Smoke matrix and PR evidence
 
-- [ ] 7.1 Smoke-test compact iPhone and iPad at default and accessibility text sizes; check VoiceOver labels for clipped/overlapping/blocked surfaces
-- [ ] 7.2 Record build, devices, locales, smoke results, review packet, and runtime check outcomes in the PR per the #289 acceptance checklist
+- [x] 7.1 Smoke-test compact iPhone and iPad at default and accessibility text sizes; check VoiceOver labels for clipped/overlapping/blocked surfaces — DONE (`review/smoke-7.1-report.md`: iPhone 16e default + AX5, iPad 13-inch default + AX5; AX tree labels verified; gaps recorded)
+- [x] 7.2 Record build, devices, locales, smoke results, review packet, and runtime check outcomes in the PR per the #289 acceptance checklist — DONE (report + PR body update on push)
 
 ## 8. S5 verification and docs reconciliation
 

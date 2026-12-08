@@ -149,4 +149,4 @@ runner/evidence extension (4.1–4.4), final acceptance (6.6), montage
 - Change contract: `openspec/changes/app-store-screenshot-pilot/` (proposal, design, tasks, specs, research).
 - Runner evidence: `scripts/screenshots/evidence-runner.md`.
 - Review rules: App Store 2.3.3 (app in use) / 2.3.9 (fictional account info); binaries never in git.
-- New app-visible copy still needs all five locales + L10n (U4) — this storyboard adds no app strings.
+- New app-visible copy still needs every shipped locale + L10n (U4) — this storyboard adds no app strings.

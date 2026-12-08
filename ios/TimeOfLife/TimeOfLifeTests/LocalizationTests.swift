@@ -14,7 +14,7 @@ struct LocalizationTests {
     /// Every shipped locale, derived from the app bundle so a newly added
     /// `.lproj` is covered automatically. Pinned by `shippedLocales` below
     /// so a dropped locale fails loudly instead of passing vacuously.
-    private static let expectedLocales = ["de", "en", "es-419", "fr", "ja", "pt-BR", "ru", "zh-Hans"]
+    private static let expectedLocales = ["de", "en", "es-419", "fr", "ja", "ko", "pt-BR", "ru", "zh-Hans"]
 
     private static var allLocales: [String] {
         Bundle.main.localizations.filter { $0 != "Base" }.sorted()
@@ -174,15 +174,18 @@ struct LocalizationTests {
         let ru = try bundle(for: "ru")
         let de = try bundle(for: "de")
         let fr = try bundle(for: "fr")
+        let ko = try bundle(for: "ko")
 
         #expect(NSLocalizedString("entry.notesPlaceholder", bundle: en, comment: "") == "Optional notes")
         #expect(NSLocalizedString("entry.notesPlaceholder", bundle: ru, comment: "") == "Необязательные заметки")
         #expect(NSLocalizedString("entry.notesPlaceholder", bundle: de, comment: "") == "Optionale Notizen")
         #expect(NSLocalizedString("entry.notesPlaceholder", bundle: fr, comment: "") == "Notes facultatives")
+        #expect(NSLocalizedString("entry.notesPlaceholder", bundle: ko, comment: "") == "선택 메모")
         #expect(NSLocalizedString("notes.editorPlaceholder", bundle: en, comment: "") == "Dear diary...")
         #expect(NSLocalizedString("notes.editorPlaceholder", bundle: ru, comment: "") == "Дорогой дневник...")
         #expect(NSLocalizedString("notes.editorPlaceholder", bundle: de, comment: "") == "Liebes Tagebuch…")
         #expect(NSLocalizedString("notes.editorPlaceholder", bundle: fr, comment: "") == "Cher journal…")
+        #expect(NSLocalizedString("notes.editorPlaceholder", bundle: ko, comment: "") == "오늘의 기록을 적어보세요...")
     }
 
     // MARK: - Error codes
@@ -284,6 +287,7 @@ struct LocalizationTests {
             "pt-BR": "Exemplo:",
             "de": "Beispiel:",
             "fr": "Exemple :",
+            "ko": "예:",
         ]
         for locale in Self.allLocales {
             let bundle = try bundle(for: locale)
@@ -664,6 +668,149 @@ struct LocalizationTests {
         #expect(DurationFormatting.syncQuantity(for: .minutes(59), locale: locale) == "59 minutes")
         #expect(DurationFormatting.syncQuantity(for: .hours(2), locale: locale) == "2\u{a0}heures")
         #expect(DurationFormatting.syncQuantity(for: .days(3), locale: locale) == "3\u{a0}jours")
+    }
+
+    // MARK: - Korean locale (add-korean-localization)
+
+    /// Korean plural rule (CLDR `ko`: `other` only — no one/zero/few/many)
+    /// through the same stringsdict path production uses for the search
+    /// summary, plus a deterministic stringsdict assertion pinning the
+    /// `other`-only plural table (`String.localizedStringWithFormat` uses
+    /// the ambient process locale, not the Korean bundle, so raw specimens
+    /// cannot pin the Korean rule on their own).
+    @Test("Korean search summary uses the other-only plural")
+    func koreanSearchSummaryPlurals() throws {
+        let ko = try bundle(for: "ko")
+        let locale = Locale(identifier: "ko_KR")
+        let one = try #require(
+            HistorySearchSummary.text(count: 1, totalSeconds: 60, locale: locale, bundle: ko)
+        )
+        #expect(one.contains("1개의 일치 항목"))
+        let many = try #require(
+            HistorySearchSummary.text(count: 5, totalSeconds: 60, locale: locale, bundle: ko)
+        )
+        #expect(many.contains("5개의 일치 항목"))
+        #expect(
+            HistorySearchSummary.text(count: 0, totalSeconds: 0, locale: locale, bundle: ko) == nil
+        )
+        let stringsdictURL = try #require(
+            ko.url(forResource: "Localizable", withExtension: "stringsdict"),
+            "Missing ko Localizable.stringsdict"
+        )
+        let stringsdict = try #require(
+            PropertyListSerialization.propertyList(
+                from: try Data(contentsOf: stringsdictURL), format: nil
+            ) as? [String: Any],
+            "ko Localizable.stringsdict is not a dictionary plist"
+        )
+        let entry = try #require(
+            stringsdict[L10n.historySearchSummary.rawValue] as? [String: Any],
+            "Missing history.search.summary in ko stringsdict"
+        )
+        let entries = try #require(
+            entry["entries"] as? [String: Any],
+            "Missing entries variable in ko history.search.summary"
+        )
+        let pluralKeys = Set(entries.keys).subtracting(
+            ["NSStringFormatSpecTypeKey", "NSStringFormatValueTypeKey"]
+        )
+        #expect(pluralKeys == ["other"], "Korean plural keys changed: \(pluralKeys.sorted())")
+        #expect(entries["other"] as? String == "%d개의 일치 항목")
+    }
+
+    /// South-Korea-region assumptions the `ko` product profile pins:
+    /// 12-hour clock with 오전/오후 markers and year-first dates under
+    /// `ko_KR` (contrast with the German 24-hour profile).
+    @Test("Korea region uses 12-hour times and year-first dates")
+    func koreaRegionDateTime() {
+        let timeZone = TimeZone(secondsFromGMT: 0)!
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = timeZone
+        var components = DateComponents()
+        components.year = 2026
+        components.month = 12
+        components.day = 7
+        components.hour = 14
+        components.minute = 30
+        let date = calendar.date(from: components)!
+
+        let time = DateFormatter()
+        time.locale = Locale(identifier: "ko_KR")
+        time.timeZone = timeZone
+        time.timeStyle = .short
+        #expect(time.string(from: date) == "오후 2:30")
+
+        var morningComponents = components
+        morningComponents.hour = 9
+        morningComponents.minute = 15
+        let morning = calendar.date(from: morningComponents)!
+        #expect(time.string(from: morning) == "오전 9:15")
+
+        let day = DateFormatter()
+        day.locale = Locale(identifier: "ko_KR")
+        day.timeZone = timeZone
+        day.dateStyle = .medium
+        #expect(day.string(from: date) == "2026. 12. 7.")
+    }
+
+    /// Duration unit words come from Foundation under the caller's locale.
+    /// Exact pins match existing practice (`1 ч 40 мин`, `1h 20m`, `1min`);
+    /// a future OS change fails loudly and forces a conscious update.
+    @Test("Korean duration units use Korean words")
+    func koreanDurationUnits() {
+        let locale = Locale(identifier: "ko_KR")
+        #expect(DurationFormatting.unit(1, .hour, locale) == "1시간")
+        #expect(DurationFormatting.unit(1, .minute, locale) == "1분")
+        #expect(DurationFormatting.unit(1, .second, locale) == "1초")
+        #expect(DurationFormatting.unit(1, .day, locale) == "1일")
+    }
+
+    /// Natural-language intervals in the South Korea region (History D5
+    /// grammar through Foundation unit words).
+    @Test("Korean natural durations use Korean intervals")
+    func koreanNaturalDurations() {
+        let locale = Locale(identifier: "ko_KR")
+        #expect(DurationFormatting.natural(0, locale: locale) == "0초")
+        #expect(DurationFormatting.natural(33, locale: locale) == "33초")
+        #expect(DurationFormatting.natural(60, locale: locale) == "1분")
+        #expect(DurationFormatting.natural(80, locale: locale) == "1분 20초")
+        #expect(DurationFormatting.natural(3_320, locale: locale) == "55분 20초")
+        #expect(DurationFormatting.natural(3_600, locale: locale) == "1시간")
+        #expect(DurationFormatting.natural(4_320, locale: locale) == "1시간 12분")
+        #expect(DurationFormatting.natural(43_200, locale: locale) == "12시간")
+        #expect(DurationFormatting.natural(86_400, locale: locale) == "1일")
+        #expect(DurationFormatting.natural(129_600, locale: locale) == "1일 12시간")
+        #expect(DurationFormatting.natural(259_200, locale: locale) == "3일")
+    }
+
+    /// Sync-age quantities (Profile "Last synced" row) count in Korean.
+    @Test("Korean sync quantities use Korean words")
+    func koreanSyncQuantities() {
+        let locale = Locale(identifier: "ko_KR")
+        #expect(DurationFormatting.syncQuantity(for: .minutes(5), locale: locale) == "5분")
+        #expect(DurationFormatting.syncQuantity(for: .minutes(59), locale: locale) == "59분")
+        #expect(DurationFormatting.syncQuantity(for: .hours(2), locale: locale) == "2시간")
+        #expect(DurationFormatting.syncQuantity(for: .days(3), locale: locale) == "3일")
+    }
+
+    /// `ko-KR` devices resolve to the `ko` bundle (South-Korea-region
+    /// profile); no dedicated `ko-KR` `.lproj` ships.
+    @Test("Korea region falls back to the Korean bundle")
+    func koreaRegionFallsBackToKorean() throws {
+        #expect(Bundle.main.path(forResource: "ko-KR", ofType: "lproj") == nil)
+        #expect(Locale(identifier: "ko_KR").language.languageCode == "ko")
+        #expect(
+            Bundle.preferredLocalizations(
+                from: Self.allLocales, forPreferences: ["ko-KR"]
+            ).first == "ko",
+            "Preference ko-KR did not resolve to ko"
+        )
+        let ko = try bundle(for: "ko")
+        for key in ["tab.track", "history.day.today", "insights.footnote"] {
+            let value = NSLocalizedString(key, bundle: ko, comment: "")
+            #expect(value != key, "Fallback bundle misses \(key)")
+            #expect(!value.isEmpty)
+        }
     }
 
     // MARK: - L10n enum allCases matches strings files

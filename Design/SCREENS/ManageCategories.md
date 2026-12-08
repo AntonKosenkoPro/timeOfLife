@@ -17,7 +17,7 @@ A separate Manage Categories screen (per the user's decision) for category tag C
 | Entertainment | `tv` |
 | Food | `fork.knife` |
 
-Seeded once per local dataset by the `category_starters_seeded` marker. Deleting all Categories does not reseed; Erase local data clears the marker so a genuinely new dataset receives the set again. Localized names use `L10n` (all five supported languages), and Categories have a validated catalog icon. Already-seeded datasets never gain Food through an upgrade — seeding only runs once per file.
+Seeded once per local dataset by the `category_starters_seeded` marker. Deleting all Categories does not reseed; Erase local data clears the marker so a genuinely new dataset receives the set again. Localized names use `L10n` (every shipped language), and Categories have a validated catalog icon. Already-seeded datasets never gain Food through an upgrade — seeding only runs once per file.
 
 ---
 
@@ -91,7 +91,7 @@ struct Category: Identifiable, Codable, Sendable {
 
 ### Implementation checklist
 
-- [x] All strings use `L10n.*` keys (all five supported locales), including icon VoiceOver names.
+- [x] All strings use `L10n.*` keys (every shipped locale), including icon VoiceOver names.
 - [x] List has `accessibilityIdentifier("ManageCategoriesList")`.
 - [x] Add button has `accessibilityIdentifier("ManageCategoriesAddButton")`.
 - [x] Rows use `CategoryRow` with `CategoryRow(<id>)` identifiers (per `COMPONENTS.md`).
@@ -166,4 +166,4 @@ Russian:
 "category.seed.food" = "Еда";
 ```
 
-Seed names ship in all five supported locales (`en`, `ru`, `zh-Hans`, `es-419`, `pt-BR`); the two blocks above show `en`/`ru` only.
+Seed names ship in every shipped locale (`en`, `ru`, `zh-Hans`, `es-419`, `pt-BR`, `de`, `ko`); the two blocks above show `en`/`ru` only.
