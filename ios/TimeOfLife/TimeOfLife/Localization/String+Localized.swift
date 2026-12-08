@@ -4,7 +4,7 @@
 import Foundation
 
 /// Compile-time-safe localization keys. Each case maps to a key in
-/// `Localizable.strings` (all five shipped locales). The single test in `LocalizationTests`
+/// `Localizable.strings` (every shipped locale). The single test in `LocalizationTests`
 /// asserts every case resolves in every bundle.
 enum L10n: String, CaseIterable {
     // App
@@ -397,8 +397,8 @@ enum ErrorLocalization {
 extension L10n {
     /// Localized VoiceOver names for the closed CatalogIcon set. The dynamic
     /// key keeps the enum focused on user-facing copy while still requiring
-    /// every supported symbol to have accessibility text in all five
-    /// supported locales.
+    /// every supported symbol to have accessibility text in every shipped
+    /// locale.
     static func catalogIconName(_ icon: CatalogIcon, in bundle: Bundle = .main) -> String {
         let key = "catalogIcon.\(icon.rawValue)"
         let value = NSLocalizedString(key, bundle: bundle, comment: "")

@@ -1,5 +1,6 @@
 import Testing
 import Foundation
+// swiftlint:disable file_length
 @testable import TimeOfLife
 
 @Suite("Localization")
@@ -13,7 +14,7 @@ struct LocalizationTests {
     /// Every shipped locale, derived from the app bundle so a newly added
     /// `.lproj` is covered automatically. Pinned by `shippedLocales` below
     /// so a dropped locale fails loudly instead of passing vacuously.
-    private static let expectedLocales = ["en", "es-419", "pt-BR", "ru", "zh-Hans"]
+    private static let expectedLocales = ["de", "en", "es-419", "pt-BR", "ru", "zh-Hans"]
 
     private static var allLocales: [String] {
         Bundle.main.localizations.filter { $0 != "Base" }.sorted()
@@ -69,8 +70,16 @@ struct LocalizationTests {
         #expect(shipped == Set(Self.expectedLocales), "Appex locales changed: \(shipped.sorted())")
     }
 
-    /// Format specifiers must match `en` in every locale: a dropped or
-    /// duplicated `%@`/`%d` only shows up as garbage text at runtime.
+    /// Format specifiers must match `en` in every locale as an unordered
+    /// multiset of indexed placeholders: German word order legitimately
+    /// reorders placeholders (`%1$d von %2$d`), so comparison is
+    /// order-independent only for genuine positional moves. The check
+    /// parses each key's format specifiers into `(index, specifier)` pairs
+    /// (unnumbered specifiers numbered sequentially in call order, matching
+    /// how `String.localizedStringWithFormat` fills arguments) and compares
+    /// the sorted pairs per key — reordering allowed, added/dropped/
+    /// duplicated-index/changed-type rejected. A dropped or duplicated
+    /// `%@`/`%d` still shows up as garbage text at runtime.
     @Test("format specifiers match en in every locale")
     func formatSpecifiersMatchEN() throws {
         let keys = l10nCases.map(\.rawValue)
@@ -89,28 +98,70 @@ struct LocalizationTests {
         }
     }
 
+    /// The order-independent comparison itself: positional moves compare
+    /// equal, identity/type changes do not. Pins design decision 3 with a
+    /// synthetic reorder (no shipped key is required to reorder).
+    @Test("format specifier comparison ignores placeholder order")
+    func formatSpecifierComparisonIsOrderIndependent() throws {
+        let reordered = try Self.formatSpecifiers(in: "%2$d von %1$d erledigt")
+        let ordered = try Self.formatSpecifiers(in: "Done %1$d of %2$d")
+        #expect(reordered == ordered)
+        let strings = try Self.formatSpecifiers(in: "%@ hat %@")
+        let mixed = try Self.formatSpecifiers(in: "%@ hat %d")
+        #expect(strings != mixed)
+        let single = try Self.formatSpecifiers(in: "%@")
+        let double = try Self.formatSpecifiers(in: "%@ %@")
+        #expect(single != double)
+        // Duplicate argument indices render the same value twice, so they
+        // must not compare equal to distinct indices.
+        let duplicated = try Self.formatSpecifiers(in: "%1$d von %1$d")
+        let distinct = try Self.formatSpecifiers(in: "%1$d von %2$d")
+        #expect(duplicated != distinct)
+        // Unnumbered specifiers fill in call order, so a type swap across
+        // positions renders wrong and must not compare equal.
+        let unnumbered = try Self.formatSpecifiers(in: "%d für %@")
+        let swapped = try Self.formatSpecifiers(in: "%@ für %d")
+        #expect(unnumbered != swapped)
+    }
+
     private static func formatSpecifiers(in text: String) throws -> [String] {
-        // Normalized markers (`%ds` → `%d`; in-order `%N$` stripped) so a
-        // legitimate positional translation compares equal while reordered
-        // or mixed markers stay raw and fail against en's plain sequence.
-        let pattern = "%ds|%(?:\\d+\\$)?[@dfsu]"
+        // Indexed `(index, specifier)` pairs, encoded as "index:specifier"
+        // then sorted: explicit `%N$` indices are kept, unnumbered
+        // specifiers consume arguments in call order so they are numbered
+        // sequentially. German reorders placeholders, so only genuine
+        // positional moves compare equal — duplicate indices
+        // (`%1$d von %1$d`) and unnumbered type swaps (`%d für %@` vs
+        // `%@ für %d`) compare unequal, matching how
+        // `String.localizedStringWithFormat` fills arguments in call order.
+        // (`%ds` is a legacy `%d` spelling and counts as unnumbered `%d`.)
+        let pattern = "%ds|%(?:(\\d+)\\$)?[@dfsu]"
         let regex = try NSRegularExpression(pattern: pattern)
         let range = NSRange(text.startIndex..<text.endIndex, in: text)
-        return try regex.matches(in: text, range: range).enumerated().map { position, match -> String in
+        var nextUnnumbered = 1
+        var pairs: [String] = []
+        for match in regex.matches(in: text, range: range) {
             guard let range = Range(match.range, in: text) else {
                 throw CocoaError(.coderInvalidValue)
             }
-            var specifier = String(text[range])
+            let specifier = String(text[range])
             if specifier == "%ds" {
-                return "%d"
+                pairs.append("\(nextUnnumbered):%d")
+                nextUnnumbered += 1
+                continue
             }
-            if let dollar = specifier.firstIndex(of: "$"),
-               let slot = Int(specifier[specifier.index(specifier.startIndex, offsetBy: 1)..<dollar]),
-               slot == position + 1 {
-                specifier = "%" + specifier[specifier.index(after: dollar)...]
+            let index: Int
+            let indexRange = match.range(at: 1)
+            if indexRange.location != NSNotFound,
+               let swiftRange = Range(indexRange, in: text),
+               let explicit = Int(text[swiftRange]) {
+                index = explicit
+            } else {
+                index = nextUnnumbered
+                nextUnnumbered += 1
             }
-            return specifier
+            pairs.append("\(index):%\(specifier.suffix(1))")
         }
+        return pairs.sorted()
     }
 
     // MARK: - Notes placeholders
@@ -121,11 +172,14 @@ struct LocalizationTests {
     func notesPlaceholders() throws {
         let en = try bundle(for: "en")
         let ru = try bundle(for: "ru")
+        let de = try bundle(for: "de")
 
         #expect(NSLocalizedString("entry.notesPlaceholder", bundle: en, comment: "") == "Optional notes")
         #expect(NSLocalizedString("entry.notesPlaceholder", bundle: ru, comment: "") == "Необязательные заметки")
+        #expect(NSLocalizedString("entry.notesPlaceholder", bundle: de, comment: "") == "Optionale Notizen")
         #expect(NSLocalizedString("notes.editorPlaceholder", bundle: en, comment: "") == "Dear diary...")
         #expect(NSLocalizedString("notes.editorPlaceholder", bundle: ru, comment: "") == "Дорогой дневник...")
+        #expect(NSLocalizedString("notes.editorPlaceholder", bundle: de, comment: "") == "Liebes Tagebuch…")
     }
 
     // MARK: - Error codes
@@ -224,6 +278,7 @@ struct LocalizationTests {
             "zh-Hans": "示例：",
             "es-419": "Ejemplo:",
             "pt-BR": "Exemplo:",
+            "de": "Beispiel:",
         ]
         for locale in Self.allLocales {
             let bundle = try bundle(for: locale)
@@ -272,6 +327,181 @@ struct LocalizationTests {
                 time.contains("HH:MM") && time.contains("HH:MM:SS"),
                 "clock keywords in \(locale): \(time)"
             )
+        }
+    }
+
+    // MARK: - German locale (add-german-localization pilot)
+
+    /// German plural rule (CLDR `de`: `one` for exactly 1, `other`
+    /// otherwise — no zero/few/many) through the same stringsdict path
+    /// production uses for the search summary, plus a deterministic
+    /// stringsdict assertion pinning the `one`/`other` plural keys
+    /// (`String.localizedStringWithFormat` uses the ambient process locale,
+    /// not the German bundle, so raw specimens cannot pin the German rule —
+    /// and `de` shares the rule with `en` anyway).
+    @Test("German search summary uses one/other plurals")
+    func germanSearchSummaryPlurals() throws {
+        let de = try bundle(for: "de")
+        let locale = Locale(identifier: "de_DE")
+        let one = try #require(
+            HistorySearchSummary.text(count: 1, totalSeconds: 60, locale: locale, bundle: de)
+        )
+        #expect(one.contains("1 passender Eintrag"))
+        let many = try #require(
+            HistorySearchSummary.text(count: 5, totalSeconds: 60, locale: locale, bundle: de)
+        )
+        #expect(many.contains("5 passende Einträge"))
+        #expect(
+            HistorySearchSummary.text(count: 0, totalSeconds: 0, locale: locale, bundle: de) == nil
+        )
+        let stringsdictURL = try #require(
+            de.url(forResource: "Localizable", withExtension: "stringsdict"),
+            "Missing de Localizable.stringsdict"
+        )
+        let stringsdict = try #require(
+            PropertyListSerialization.propertyList(
+                from: try Data(contentsOf: stringsdictURL), format: nil
+            ) as? [String: Any],
+            "de Localizable.stringsdict is not a dictionary plist"
+        )
+        let entry = try #require(
+            stringsdict[L10n.historySearchSummary.rawValue] as? [String: Any],
+            "Missing history.search.summary in de stringsdict"
+        )
+        let entries = try #require(
+            entry["entries"] as? [String: Any],
+            "Missing entries variable in de history.search.summary"
+        )
+        let pluralKeys = Set(entries.keys).subtracting(
+            ["NSStringFormatSpecTypeKey", "NSStringFormatValueTypeKey"]
+        )
+        #expect(pluralKeys == ["one", "other"], "German plural keys changed: \(pluralKeys.sorted())")
+        #expect(entries["one"] as? String == "%d passender Eintrag")
+        #expect(entries["other"] as? String == "%d passende Einträge")
+    }
+
+    /// Germany-region assumptions the `de` product profile pins: 24-hour
+    /// clock and day-first dates under `de_DE`.
+    @Test("Germany region uses 24-hour times and day-first dates")
+    func germanyRegionDateTime() {
+        let timeZone = TimeZone(secondsFromGMT: 0)!
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = timeZone
+        var components = DateComponents()
+        components.year = 2026
+        components.month = 12
+        components.day = 7
+        components.hour = 14
+        components.minute = 30
+        let date = calendar.date(from: components)!
+
+        let time = DateFormatter()
+        time.locale = Locale(identifier: "de_DE")
+        time.timeZone = timeZone
+        time.timeStyle = .short
+        #expect(time.string(from: date) == "14:30")
+
+        let day = DateFormatter()
+        day.locale = Locale(identifier: "de_DE")
+        day.timeZone = timeZone
+        day.dateStyle = .medium
+        #expect(day.string(from: date) == "07.12.2026")
+    }
+
+    /// Duration unit words come from Foundation under the caller's locale.
+    /// The pilot pins the real contract, including the German-specific
+    /// minute abbreviation (`1min` vs source `1m` — this very difference
+    /// proves locale-sensitive rendering is active for `de`). Exact pins
+    /// match existing practice (`1 ч 40 мин`, `1h 20m`); a future OS
+    /// change fails loudly and forces a conscious update.
+    @Test("German duration units use German abbreviations")
+    func germanDurationUnits() {
+        let locale = Locale(identifier: "de_DE")
+        #expect(DurationFormatting.unit(1, .hour, locale) == "1h")
+        #expect(DurationFormatting.unit(1, .minute, locale) == "1min")
+        #expect(DurationFormatting.unit(1, .second, locale) == "1s")
+        #expect(DurationFormatting.unit(1, .day, locale) == "1d")
+    }
+
+    /// Natural-language intervals in the Germany region (History D5 grammar
+    /// through Foundation unit words): the `min` minute abbreviation (vs
+    /// EN `m`) proves locale-sensitive rendering for every tier.
+    @Test("German natural durations use German intervals")
+    func germanNaturalDurations() {
+        let locale = Locale(identifier: "de_DE")
+        #expect(DurationFormatting.natural(0, locale: locale) == "0s")
+        #expect(DurationFormatting.natural(33, locale: locale) == "33s")
+        #expect(DurationFormatting.natural(60, locale: locale) == "1min")
+        #expect(DurationFormatting.natural(80, locale: locale) == "1min 20s")
+        #expect(DurationFormatting.natural(3_320, locale: locale) == "55min 20s")
+        #expect(DurationFormatting.natural(3_600, locale: locale) == "1h")
+        #expect(DurationFormatting.natural(4_320, locale: locale) == "1h 12min")
+        #expect(DurationFormatting.natural(43_200, locale: locale) == "12h")
+        #expect(DurationFormatting.natural(86_400, locale: locale) == "1d")
+        #expect(DurationFormatting.natural(129_600, locale: locale) == "1d 12h")
+        #expect(DurationFormatting.natural(259_200, locale: locale) == "3d")
+    }
+
+    /// 12-hour (US) vs 24-hour (Germany) clock contrast on the same instant.
+    @Test("US region uses 12-hour times while Germany uses 24-hour")
+    func twelveVsTwentyFourHourClock() {
+        let timeZone = TimeZone(secondsFromGMT: 0)!
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = timeZone
+        var components = DateComponents()
+        components.year = 2026
+        components.month = 12
+        components.day = 7
+        components.hour = 14
+        components.minute = 30
+        let date = calendar.date(from: components)!
+
+        let us = DateFormatter()
+        us.locale = Locale(identifier: "en_US")
+        us.timeZone = timeZone
+        us.timeStyle = .short
+        let usText = us.string(from: date)
+        #expect(usText.contains("2:30"))
+        #expect(usText.localizedCaseInsensitiveContains("PM"))
+
+        let de = DateFormatter()
+        de.locale = Locale(identifier: "de_DE")
+        de.timeZone = timeZone
+        de.timeStyle = .short
+        #expect(de.string(from: date) == "14:30")
+    }
+
+    /// Sync-age quantities (Profile "Last synced" row) count in German.
+    @Test("German sync quantities use German plurals")
+    func germanSyncQuantities() {
+        let locale = Locale(identifier: "de_DE")
+        #expect(DurationFormatting.syncQuantity(for: .minutes(5), locale: locale) == "5 Minuten")
+        #expect(DurationFormatting.syncQuantity(for: .minutes(59), locale: locale) == "59 Minuten")
+        #expect(DurationFormatting.syncQuantity(for: .hours(2), locale: locale) == "2 Stunden")
+        #expect(DurationFormatting.syncQuantity(for: .days(3), locale: locale) == "3 Tage")
+    }
+
+    /// `de-AT` / `de-CH` devices ship no dedicated `.lproj`, so they fall
+    /// back to the `de` bundle (same language, Germany-region profile).
+    @Test("Austrian and Swiss regions fall back to the German bundle")
+    func austrianAndSwissRegionsFallBackToGerman() throws {
+        #expect(Bundle.main.path(forResource: "de-AT", ofType: "lproj") == nil)
+        #expect(Bundle.main.path(forResource: "de-CH", ofType: "lproj") == nil)
+        #expect(Locale(identifier: "de_AT").language.languageCode == "de")
+        #expect(Locale(identifier: "de_CH").language.languageCode == "de")
+        for preference in ["de-AT", "de-CH"] {
+            #expect(
+                Bundle.preferredLocalizations(
+                    from: Self.allLocales, forPreferences: [preference]
+                ).first == "de",
+                "Preference \(preference) did not resolve to de"
+            )
+        }
+        let de = try bundle(for: "de")
+        for key in ["tab.track", "history.day.today", "insights.footnote"] {
+            let value = NSLocalizedString(key, bundle: de, comment: "")
+            #expect(value != key, "Fallback bundle misses \(key)")
+            #expect(!value.isEmpty)
         }
     }
 

@@ -1,0 +1,316 @@
+G001 | PASS | Product name correctly retained.
+G002 | PASS | Accurately describes a personal time tracker.
+G003 | PASS | Continues via email without implying a different action.
+G004 | PASS | Informal sign-in instruction preserves purpose.
+G005 | PASS | Clearly offers proceeding without an account.
+G006 | PASS | Limits the account requirement to cross-device sync.
+G007 | PASS | Clear sync activation action.
+G008 | PASS | Preserves on-device history and the activation condition.
+G009 | PASS | Clear delete-local-data action.
+G010 | PASS | Correct local-delete confirmation question.
+G011 | BLOCK | Drops “pending” from the irreversible deletion scope; use “Das löscht alle Zeiteinträge, Aufgaben, Kategorien, Entwürfe und ausstehenden lokalen Daten auf diesem Gerät endgültig. Ohne Account kannst du nichts synchronisieren oder wiederherstellen.”
+G012 | PASS | Matches the sync activation heading.
+G013 | PASS | Preserves automatic import, the three data types, and existing account data.
+G014 | PASS | Accurately reports account preparation in progress.
+G015 | PASS | Standard cancel action.
+G016 | PASS | Correct retry action.
+G017 | PASS | Preserves preparation failure, connection advice, and retry.
+G018 | PASS | Reports that setup is already underway.
+G019 | PASS | Clearly says there is no device history to import.
+G020 | PASS | Correctly reports sync setup cancellation.
+G021 | PASS | Preserves unavailability and invites retry.
+G022 | PASS | Preserves %@ and the resume action.
+G023 | PASS | Correct email-flow heading.
+G024 | PASS | Standard German email label.
+G025 | PASS | Preserves email input and one-time delivery in informal address.
+G026 | PASS | Standard continuation action.
+G027 | PASS | Correct code-entry heading.
+G028 | PASS | Preserves six-digit length, recipient %@, and informal instruction.
+G029 | PASS | Correct resend action.
+G030 | PASS | Preserves the %d countdown and seconds unit with nonbreaking spacing.
+G031 | PASS | Preserves one-time code and %d digit count.
+G032 | PASS | Correct double-tap accessibility instruction.
+G033 | PASS | Standard sign-out dismissal action.
+G034 | PASS | Account noun is consistent with the adopted register.
+G035 | PASS | Identifies the account section without changing scope.
+G036 | PASS | Preserves local retention and restoration on sign-in.
+G037 | PASS | Clearly identifies the current device.
+G038 | PASS | Preserves local-only removal, sign-out, and synced retention.
+G039 | PASS | Correct local-data deletion action.
+G040 | PASS | Correct sign-out confirmation question.
+G041 | PASS | Preserves this-device sign-out and both data locations.
+G042 | PASS | Conveys permanence of the deletion section.
+G043 | PASS | Preserves account, synced, and local deletion plus other-device sign-out.
+G044 | PASS | Explicitly confirms both account and local-data deletion.
+G045 | PASS | Preserves irreversibility, data types, local removal, and other sign-outs.
+G046 | PASS | Preserves both destructive objects; confirm fit separately.
+G047 | PASS | Correct account-deletion progress state.
+G048 | PASS | Preserves failed deletion and retry.
+G049 | PASS | Accurate failed-deletion heading.
+G050 | REVISE | “Verbinde dich” is underspecified for network recovery; use “Du bist offline. Stelle eine Internetverbindung her und versuche es erneut.”
+G051 | PASS | Concise informal offline heading.
+G052 | PASS | Preserves both account survival and no data deletion.
+G053 | PASS | Accurately reports that the account still exists.
+G054 | PASS | Preserves deletion success and automatic pending Apple unlink.
+G055 | PASS | Correctly distinguishes finishing cleanup from deleting again.
+G056 | REVISE | Make the recovery action explicitly retry cleanup: “Starte die Bereinigung jetzt erneut.”
+G057 | PASS | Accurate retry CTA for cleanup, not account deletion.
+G058 | PASS | Correct coordinating conjunction.
+G059 | PASS | Correct empty-email validation.
+G060 | PASS | Composable lead-in preserves the email requirement.
+G061 | PASS | Infinitive phrase composes with the lead-in and preserves validity.
+G062 | PASS | Preserves the 254-character maximum.
+G063 | PASS | Correct informal instruction for an empty code.
+G064 | PASS | German lead-in composes with the OTP validation rule.
+G065 | PASS | Preserves the six-digit requirement.
+G066 | PASS | Correct informal input-check instruction.
+G067 | PASS | Preserves server error and retry.
+G068 | PASS | Preserves throttling and later retry.
+G069 | PASS | Clearly distinguishes a wrong code from an expired one.
+G070 | PASS | Preserves expiry and requesting a replacement.
+G071 | PASS | Preserves attempts exhausted and requesting a replacement.
+G072 | PASS | Preserves expiry and reauthentication.
+G073 | PASS | Preserves security invalidation and reauthentication.
+G074 | PASS | Informal offline status is accurate.
+G075 | PASS | Natural generic failure with retry.
+G076 | PASS | Preserves expired-session recovery.
+G077 | PASS | Preserves missing device information and update/retry advice.
+G078 | PASS | Correct retry guidance for expired refresh.
+G079 | PASS | Preserves already-updated session and retry.
+G080 | PASS | Preserves sign-in conflict and retry.
+G081 | PASS | Preserves temporary unavailability and later retry; quotes the action naturally.
+G082 | PASS | Correct Apple sign-in failure and retry.
+G083 | PASS | Correct German platform sign-in action.
+G084 | PASS | Consistent Apple sign-in error text.
+G085 | PASS | Short, idiomatic German timer action.
+G086 | PASS | Correct German spelling and stop meaning.
+G087 | PASS | Explicitly stops and saves the entry.
+G088 | PASS | Preserves the activity-name prerequisite for Start.
+G089 | PASS | Natural informal question about the activity.
+G090 | PASS | Correct saved state.
+G091 | PASS | Distinguishes in-progress saving from completion.
+G092 | PASS | Concise running state.
+G093 | PASS | Accurate ready state.
+G094 | PASS | Short recent-items heading.
+G095 | PASS | Preserves which activities appear; informal second person.
+G096 | PASS | Preserves %@ and selection in natural order.
+G097 | PASS | Preserves both stopping and saving the timer.
+G098 | PASS | Preserves the activity %@ and running status.
+G099 | REVISE | The placeholder is a clock time; use “Um %@ gestartet” to express the relation naturally.
+G100 | REVISE | Preserve yesterday and add the German clock-time preposition: “Gestern um %@ gestartet”.
+G101 | PASS | Accurate start-time editor heading.
+G102 | PASS | Concise relative-day label.
+G103 | PASS | Concise previous-day label.
+G104 | PASS | Preserves the confirm-start-time action.
+G105 | PASS | Preserves later direction and 15-minute offset.
+G106 | PASS | Preserves later direction and 30-minute offset.
+G107 | PASS | Places %@ correctly before the saved state.
+G108 | REVISE | “Track” can read as a track/route noun in German; use “Erfassen” for the time-capture tab instead of an untranslated action.
+G109 | PASS | Standard localized history tab.
+G110 | PASS | Concise German Insights tab label.
+G111 | PASS | Standard German profile heading.
+G112 | PASS | Consistent account label.
+G113 | PASS | Correct sign-out action.
+G114 | REVISE | Use the shorter “Sync starten” on the tight action while retaining an immediate manual sync.
+G115 | PASS | Indicates synchronization still in progress.
+G116 | PASS | Clearly reports successful synchronization.
+G117 | PASS | Preserves the duration %@ in natural German order.
+G118 | PASS | Preserves less-than-one-minute threshold.
+G119 | PASS | Preserves failed sync and retry.
+G120 | PASS | Accurate categories heading.
+G121 | PASS | Preserves device-local scope.
+G122 | PASS | Preserves local storage of both data types and optional sync.
+G123 | PASS | Correct local-data erase action.
+G124 | PASS | Correct local-data confirmation question.
+G125 | PASS | Preserves full local scope, pending sync data, and sign-out.
+G126 | PASS | Concise destructive confirmation action.
+G127 | PASS | Correct non-destructive dismissal.
+G128 | PASS | Conventional diagnostic build marker.
+G129 | REVISE | Localize the displayed build suffix to “Intern” unless the exact English marker is an explicit build convention.
+G130 | PASS | Natural empty-history heading.
+G131 | REVISE | Unnecessary “Sessions” + “Timeline” obscure what appears; use “Hier siehst du deine abgeschlossenen Zeiterfassungen in zeitlicher Reihenfolge.”
+G132 | PASS | Natural empty-insights heading.
+G133 | PASS | Preserves when patterns become available, with informal address.
+G134 | PASS | Short current-day label.
+G135 | PASS | Short previous-day label.
+G136 | PASS | Short active-state label.
+G137 | PASS | Works as a qualifier after elapsed time or before the period.
+G138 | PASS | Preserves the presence of notes concisely.
+G139 | REVISE | This follows a day-total duration, not a match count; use “in Treffern” to avoid a rendering like “1 Std. Treffer”.
+G140 | PASS | Preserves searching entries by name and category.
+G141 | PASS | Correct no-match heading.
+G142 | PASS | Preserves trying other terms or dates.
+G143 | PASS | Clear search-reset action.
+G144 | REVISE | Localize the example's free-text terms, not its grammar: “Beispiel: morgens Training in:name,notes started:2026-10-01..2026-10-31 OR Schwimmen has:notes”.
+G145 | PASS | Correct notes prefix.
+G146 | PASS | Preserves %@ and all literal qualifier tokens.
+G147 | PASS | Preserves %@ and unlocalized field identifiers.
+G148 | PASS | Preserves the missing-value context and %@.
+G149 | PASS | Preserves literal ASCII quotation and escape syntax.
+G150 | PASS | Preserves %@ and all three supported date/time patterns.
+G151 | PASS | Preserves %@, range examples, and earlier-bound ordering.
+G152 | PASS | Preserves %@, AND/OR, syntax restriction, and both negation exceptions.
+G153 | BLOCK | Replaces ASCII quotes in the literal `has:"%@"` expression with typographic quotes; preserve ASCII inside the expression and keep `has:notes`, `has:category`, and `-has:` unchanged.
+G154 | PASS | Preserves %@, accepted clock formats, and time bounds.
+G155 | PASS | Preserves %@, units, examples, and largest-unit-first instruction.
+G156 | REVISE | Spell out the connectivity step: “Du bist offline. Stelle eine Internetverbindung her und versuche es erneut.”
+G157 | PASS | Accurate sync-error heading.
+G158 | PASS | Conventional confirmation label.
+G159 | PASS | Accurate current-day period label.
+G160 | PASS | Accurate this-week period label.
+G161 | PASS | Concise aggregate-period label in context.
+G162 | PASS | Preserves grouping by category.
+G163 | PASS | Preserves grouping by activity.
+G164 | PASS | Accurate uncategorized label; verify tight-row fit separately.
+G165 | PASS | Clearly states full attribution to each category; verify rendered fit.
+G166 | PASS | Preserves current-day scope and lack of tracked time.
+G167 | PASS | Preserves current-week scope and lack of tracked time.
+G168 | PASS | Correct manual time-entry title.
+G169 | PASS | Correct cancellation action.
+G170 | PASS | Clear start-time field label.
+G171 | PASS | Clear end-time field label.
+G172 | PASS | Correct edit action and object.
+G173 | PASS | Correct close action.
+G174 | PASS | Correct creation action and entry object.
+G175 | REVISE | “Sichern” can imply backup; use “Eintrag speichern” for committing an edit.
+G176 | PASS | Correctly confirms deletion of this entry.
+G177 | PASS | Preserves entry deletion and shake-to-undo recovery.
+G178 | PASS | Concise deletion action.
+G179 | PASS | Preserves changed-elsewhere condition, reopen, and retry.
+G180 | PASS | Standard field label.
+G181 | PASS | Natural German example for a gym.
+G182 | PASS | Preserves duration and %@ substitution.
+G183 | PASS | Preserves strict end-after-start validation.
+G184 | PASS | Standard categories field label.
+G185 | PASS | Standard notes field label.
+G186 | PASS | Preserves optional status.
+G187 | PASS | Matches the manual time-entry terminology.
+G188 | REVISE | “Namen löschen” can sound like deleting a named item; use “Namensfeld leeren” for clearing the draft text.
+G189 | PASS | Correct name-selection heading.
+G190 | REVISE | Avoid making the quoted button the actor; use “Keine Treffer – mit „Fertig“ übernimmst du „%@“ als neuen Namen.”
+G191 | PASS | Preserves %@, %d, punctuation, and the 2000 limit.
+G192 | PASS | Preserves the actual count and limit.
+G193 | PASS | Natural German diary opening.
+G194 | PASS | Correctly reports a stopped timer.
+G195 | PASS | Preserves unsaved note edits and the before-save review choice.
+G196 | PASS | Correct action for inspecting unsaved notes.
+G197 | PASS | Explicit discard action and scope.
+G198 | PASS | Natural German starter category for work.
+G199 | PASS | Identical spelling is correct German usage.
+G200 | PASS | Standard German starter category for sports.
+G201 | PASS | Accurate education category.
+G202 | PASS | Idiomatic noun label for relaxing.
+G203 | PASS | Accurate sleep category.
+G204 | PASS | Accurate entertainment category.
+G205 | PASS | Natural food category label.
+G206 | PASS | Clear selected accessibility state.
+G207 | PASS | Clearly negates the selected state.
+G208 | PASS | Preserves both ordered %d position and total arguments.
+G209 | PASS | Standard Categories heading.
+G210 | PASS | Correct category creation action.
+G211 | PASS | Correct empty-category heading.
+G212 | PASS | Preserves adding a category to tag entries; informal address.
+G213 | PASS | Correct spoken category label.
+G214 | PASS | Correct German double-tap instruction.
+G215 | PASS | Correct category-loading state.
+G216 | PASS | Correct deletion confirmation question.
+G217 | PASS | Preserves %@, untagging all entries, entry retention, and shake-to-undo.
+G218 | PASS | Correct category deletion CTA.
+G219 | PASS | Preserves same-name conflict condition.
+G220 | PASS | Preserves cross-device edit and presentation of latest version.
+G221 | PASS | Preserves local save failure and retry.
+G222 | PASS | Correct new-category heading.
+G223 | PASS | Correct category editing action.
+G224 | PASS | Standard name field label.
+G225 | PASS | Natural localized category example.
+G226 | PASS | Accurate German icon-field label.
+G227 | REVISE | Name the graphical fallback consistently with the icon label: “Dieses Symbol ist auf dieser iOS-Version nicht verfügbar. Stattdessen wird ein Etikett-Symbol angezeigt.”
+G228 | REVISE | Use “Speichern” for saving the category rather than wording that can mean backup.
+G229 | PASS | Standard editor cancellation.
+G230 | PASS | Standard editor-close action.
+G231 | REVISE | Use “Kategorie speichern” to preserve the object while clearly committing the edit.
+G232 | PASS | Explicitly names category deletion.
+G233 | PASS | Correct informal required-name instruction.
+G234 | PASS | Preserves the 60-character maximum.
+G235 | PASS | Accurate clock symbol name.
+G236 | PASS | Standard German term for laptop.
+G237 | PASS | Accurate briefcase name.
+G238 | PASS | Accurate book name.
+G239 | PASS | Preserves both drawing-tool objects; general “Stift” is appropriate for the icon.
+G240 | PASS | Accurate brain label.
+G241 | PASS | Accurate walking label.
+G242 | PASS | Accurate running label.
+G243 | PASS | Standard German term for strength training.
+G244 | PASS | Standard German usage for yoga.
+G245 | PASS | Accurate cycling activity.
+G246 | PASS | Accurate swimming activity.
+G247 | PASS | Correct local name for soccer.
+G248 | PASS | German spelling matches the source sport.
+G249 | PASS | German spelling matches the source sport.
+G250 | PASS | Idiomatic label for the gymnastics figure.
+G251 | PASS | Preserves body and mind; conventional German order.
+G252 | REVISE | “Rumpftraining” is clearer German than the hybrid “Coretraining” and preserves the same activity.
+G253 | PASS | Identifies the weight represented by the icon.
+G254 | PASS | Accurate bicycle name.
+G255 | PASS | Preserves plural books.
+G256 | REVISE | “Doktorhut” suggests a doctorate; use “Absolventenhut” for the general graduation cap.
+G257 | PASS | Idiomatic German desktop-computer label.
+G258 | PASS | Correct keyboard name.
+G259 | PASS | Established German video-game-controller term.
+G260 | PASS | Preserves both utensils.
+G261 | PASS | Preserves cup and saucer.
+G262 | PASS | Standard German carrot name.
+G263 | PASS | Correct bed label.
+G264 | PASS | Preserves the moon and plural stars.
+G265 | PASS | Preserves the sleeping-moon concept.
+G266 | PASS | Accurate film label.
+G267 | PASS | Preserves a single music note.
+G268 | PASS | Correct guitar name.
+G269 | PASS | Correct camera name.
+G270 | PASS | Correct television-device name.
+G271 | REVISE | Use “Musiknoten” to avoid “Noten” also meaning school grades and match the singular icon label.
+G272 | PASS | Correct paintbrush name.
+G273 | PASS | Correct house name.
+G274 | PASS | Correct car name.
+G275 | PASS | Correct airplane name.
+G276 | PASS | Identifies the cart as a shopping cart.
+G277 | PASS | Correct phone name.
+G278 | PASS | Correct German hammer name.
+G279 | PASS | Correct heart name.
+G280 | PASS | Correct leaf name.
+G281 | PASS | Natural German representation of sparkles.
+G282 | PASS | Identifies a paw print rather than just a paw.
+G283 | PASS | Correct dog name.
+G284 | PASS | Correct cat name.
+G285 | PASS | Correct German fish name.
+G286 | PASS | Correct bird name.
+G287 | PASS | Correct washing-machine name.
+G288 | PASS | Accurate dryer label in the appliance icon group.
+G289 | PASS | Correct dishwasher name.
+G290 | PASS | Correct refrigerator name.
+G291 | PASS | Established German sofa name.
+G292 | PASS | Correct shower name.
+G293 | PASS | Preserves table-lamp type.
+G294 | PASS | Preserves plural people.
+G295 | PASS | Correctly describes the family grouping.
+G296 | PASS | Correct stroller name.
+G297 | PASS | Standard German teddy-bear name, including umlaut.
+G298 | PASS | Correct German stethoscope name.
+G299 | PASS | Correct medication-tablet label.
+G300 | PASS | Accurate physical label/tag icon name.
+G301 | PASS | Natural My Day heading.
+G302 | PASS | Preserves completed count and total as %1$d and %2$d.
+G303 | PASS | Preserves empty state and where to add the task.
+G304 | PASS | Concise active-task state.
+G305 | PASS | Correct task-creation placeholder.
+G306 | PASS | Correct new-task heading.
+G307 | PASS | Standard add CTA; actual fit still needs the tight-surface smoke test.
+G308 | PASS | Correct task-edit heading.
+G309 | REVISE | “Speichern” is the standard commit CTA and aligns with the other editors.
+G310 | PASS | Correctly marks the task complete.
+G311 | REVISE | “Erneut öffnen” can sound like opening a sheet; use “Als offen markieren” for the state change, parallel to the Done action.
+G312 | PASS | Correct no-match status.
+G313 | PASS | Clear item-reordering action.
+G314 | PASS | Correct informal prerequisite to stop the timer first.
+G315 | PASS | Preserves %lld exactly and states the maximum.
+G316 | PASS | Correctly states that the running task cannot be deleted.

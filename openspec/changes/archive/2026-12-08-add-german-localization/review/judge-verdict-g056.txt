@@ -1,0 +1,1 @@
+G056 | PASS | Accurately preserves account deletion, partial local cleanup failure, immediacy, and retry in informal German.
