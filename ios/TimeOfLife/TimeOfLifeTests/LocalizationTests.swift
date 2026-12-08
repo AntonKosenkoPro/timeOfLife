@@ -14,7 +14,7 @@ struct LocalizationTests {
     /// Every shipped locale, derived from the app bundle so a newly added
     /// `.lproj` is covered automatically. Pinned by `shippedLocales` below
     /// so a dropped locale fails loudly instead of passing vacuously.
-    private static let expectedLocales = ["de", "en", "es-419", "fr", "it", "ja", "ko", "pt-BR", "ru", "zh-Hans"]
+    private static let expectedLocales = ["de", "en", "es-419", "fr", "it", "ja", "ko", "nl", "pt-BR", "ru", "zh-Hans"]
 
     private static var allLocales: [String] {
         Bundle.main.localizations.filter { $0 != "Base" }.sorted()
@@ -175,17 +175,20 @@ struct LocalizationTests {
         let de = try bundle(for: "de")
         let fr = try bundle(for: "fr")
         let ko = try bundle(for: "ko")
+        let nl = try bundle(for: "nl")
 
         #expect(NSLocalizedString("entry.notesPlaceholder", bundle: en, comment: "") == "Optional notes")
         #expect(NSLocalizedString("entry.notesPlaceholder", bundle: ru, comment: "") == "Необязательные заметки")
         #expect(NSLocalizedString("entry.notesPlaceholder", bundle: de, comment: "") == "Optionale Notizen")
         #expect(NSLocalizedString("entry.notesPlaceholder", bundle: fr, comment: "") == "Notes facultatives")
         #expect(NSLocalizedString("entry.notesPlaceholder", bundle: ko, comment: "") == "메모 입력(선택 사항)")
+        #expect(NSLocalizedString("entry.notesPlaceholder", bundle: nl, comment: "") == "Optionele notities")
         #expect(NSLocalizedString("notes.editorPlaceholder", bundle: en, comment: "") == "Dear diary...")
         #expect(NSLocalizedString("notes.editorPlaceholder", bundle: ru, comment: "") == "Дорогой дневник...")
         #expect(NSLocalizedString("notes.editorPlaceholder", bundle: de, comment: "") == "Liebes Tagebuch…")
         #expect(NSLocalizedString("notes.editorPlaceholder", bundle: fr, comment: "") == "Cher journal…")
         #expect(NSLocalizedString("notes.editorPlaceholder", bundle: ko, comment: "") == "오늘의 기록을 적어 보세요…")
+        #expect(NSLocalizedString("notes.editorPlaceholder", bundle: nl, comment: "") == "Lief dagboek...")
     }
 
     // MARK: - Error codes
@@ -289,6 +292,7 @@ struct LocalizationTests {
             "de": "Beispiel:",
             "fr": "Exemple :",
             "ko": "예:",
+            "nl": "Voorbeeld:",
         ]
         for locale in Self.allLocales {
             let bundle = try bundle(for: locale)
@@ -809,6 +813,148 @@ struct LocalizationTests {
         let ko = try bundle(for: "ko")
         for key in ["tab.track", "history.day.today", "insights.footnote"] {
             let value = NSLocalizedString(key, bundle: ko, comment: "")
+            #expect(value != key, "Fallback bundle misses \(key)")
+            #expect(!value.isEmpty)
+        }
+    }
+
+    // MARK: - Dutch locale (add-dutch-localization)
+
+    /// Dutch plural rule (CLDR `nl`: `one` for exactly 1 with no visible
+    /// fraction digits, `other` otherwise) through the same stringsdict path
+    /// production uses for the search summary, plus a deterministic
+    /// stringsdict assertion pinning the `one`/`other` plural keys
+    /// (`String.localizedStringWithFormat` uses the ambient process locale,
+    /// not the Dutch bundle, so raw specimens cannot pin the Dutch rule —
+    /// and `nl` shares the integer rule with `en` anyway).
+    @Test("Dutch search summary uses one/other plurals")
+    func dutchSearchSummaryPlurals() throws {
+        let nl = try bundle(for: "nl")
+        let locale = Locale(identifier: "nl_NL")
+        let one = try #require(
+            HistorySearchSummary.text(count: 1, totalSeconds: 60, locale: locale, bundle: nl)
+        )
+        #expect(one.contains("1 overeenkomende registratie"))
+        let many = try #require(
+            HistorySearchSummary.text(count: 5, totalSeconds: 60, locale: locale, bundle: nl)
+        )
+        #expect(many.contains("5 overeenkomende registraties"))
+        #expect(
+            HistorySearchSummary.text(count: 0, totalSeconds: 0, locale: locale, bundle: nl) == nil
+        )
+        let stringsdictURL = try #require(
+            nl.url(forResource: "Localizable", withExtension: "stringsdict"),
+            "Missing nl Localizable.stringsdict"
+        )
+        let stringsdict = try #require(
+            PropertyListSerialization.propertyList(
+                from: try Data(contentsOf: stringsdictURL), format: nil
+            ) as? [String: Any],
+            "nl Localizable.stringsdict is not a dictionary plist"
+        )
+        let entry = try #require(
+            stringsdict[L10n.historySearchSummary.rawValue] as? [String: Any],
+            "Missing history.search.summary in nl stringsdict"
+        )
+        let entries = try #require(
+            entry["entries"] as? [String: Any],
+            "Missing entries variable in nl history.search.summary"
+        )
+        let pluralKeys = Set(entries.keys).subtracting(
+            ["NSStringFormatSpecTypeKey", "NSStringFormatValueTypeKey"]
+        )
+        #expect(pluralKeys == ["one", "other"], "Dutch plural keys changed: \(pluralKeys.sorted())")
+        #expect(entries["one"] as? String == "%d overeenkomende registratie")
+        #expect(entries["other"] as? String == "%d overeenkomende registraties")
+    }
+
+    /// Netherlands-region assumptions the `nl` product profile pins:
+    /// 24-hour clock and day-first dates under `nl_NL`.
+    @Test("Netherlands region uses 24-hour times and day-first dates")
+    func netherlandsRegionDateTime() {
+        let timeZone = TimeZone(secondsFromGMT: 0)!
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = timeZone
+        var components = DateComponents()
+        components.year = 2026
+        components.month = 12
+        components.day = 7
+        components.hour = 14
+        components.minute = 30
+        let date = calendar.date(from: components)!
+
+        let time = DateFormatter()
+        time.locale = Locale(identifier: "nl_NL")
+        time.timeZone = timeZone
+        time.timeStyle = .short
+        #expect(time.string(from: date) == "14:30")
+
+        let day = DateFormatter()
+        day.locale = Locale(identifier: "nl_NL")
+        day.timeZone = timeZone
+        day.dateStyle = .medium
+        #expect(day.string(from: date) == "7 dec 2026")
+    }
+
+    /// Duration unit words come from Foundation under the caller's locale.
+    /// The pilot pins the real contract, including the Dutch-specific
+    /// hour abbreviation (`1u` vs source `1h` — this very difference
+    /// proves locale-sensitive rendering is active for `nl`). Exact pins
+    /// match existing practice (`1 ч 40 мин`, `1h 20m`); a future OS
+    /// change fails loudly and forces a conscious update.
+    @Test("Dutch duration units use Dutch abbreviations")
+    func dutchDurationUnits() {
+        let locale = Locale(identifier: "nl_NL")
+        #expect(DurationFormatting.unit(1, .hour, locale) == "1u")
+        #expect(DurationFormatting.unit(1, .minute, locale) == "1m")
+        #expect(DurationFormatting.unit(1, .second, locale) == "1s")
+        #expect(DurationFormatting.unit(1, .day, locale) == "1d")
+    }
+
+    /// Natural-language intervals in the Netherlands region (History D5
+    /// grammar through Foundation unit words): the `u` hour abbreviation
+    /// (vs EN `h`) proves locale-sensitive rendering for every tier.
+    @Test("Dutch natural durations use Dutch intervals")
+    func dutchNaturalDurations() {
+        let locale = Locale(identifier: "nl_NL")
+        #expect(DurationFormatting.natural(0, locale: locale) == "0s")
+        #expect(DurationFormatting.natural(33, locale: locale) == "33s")
+        #expect(DurationFormatting.natural(60, locale: locale) == "1m")
+        #expect(DurationFormatting.natural(80, locale: locale) == "1m 20s")
+        #expect(DurationFormatting.natural(3_320, locale: locale) == "55m 20s")
+        #expect(DurationFormatting.natural(3_600, locale: locale) == "1u")
+        #expect(DurationFormatting.natural(4_320, locale: locale) == "1u 12m")
+        #expect(DurationFormatting.natural(43_200, locale: locale) == "12u")
+        #expect(DurationFormatting.natural(86_400, locale: locale) == "1d")
+        #expect(DurationFormatting.natural(129_600, locale: locale) == "1d 12u")
+        #expect(DurationFormatting.natural(259_200, locale: locale) == "3d")
+    }
+
+    /// Sync-age quantities (Profile "Last synced" row) count in Dutch.
+    @Test("Dutch sync quantities use Dutch plurals")
+    func dutchSyncQuantities() {
+        let locale = Locale(identifier: "nl_NL")
+        #expect(DurationFormatting.syncQuantity(for: .minutes(5), locale: locale) == "5 minuten")
+        #expect(DurationFormatting.syncQuantity(for: .minutes(59), locale: locale) == "59 minuten")
+        #expect(DurationFormatting.syncQuantity(for: .hours(2), locale: locale) == "2 uur")
+        #expect(DurationFormatting.syncQuantity(for: .days(3), locale: locale) == "3 dagen")
+    }
+
+    /// `nl-BE` devices ship no dedicated `.lproj`, so they fall back to
+    /// the `nl` bundle (same language, Netherlands-region profile).
+    @Test("Belgian region falls back to the Dutch bundle")
+    func belgianRegionFallsBackToDutch() throws {
+        #expect(Bundle.main.path(forResource: "nl-BE", ofType: "lproj") == nil)
+        #expect(Locale(identifier: "nl_BE").language.languageCode == "nl")
+        #expect(
+            Bundle.preferredLocalizations(
+                from: Self.allLocales, forPreferences: ["nl-BE"]
+            ).first == "nl",
+            "Preference nl-BE did not resolve to nl"
+        )
+        let nl = try bundle(for: "nl")
+        for key in ["tab.track", "history.day.today", "insights.footnote"] {
+            let value = NSLocalizedString(key, bundle: nl, comment: "")
             #expect(value != key, "Fallback bundle misses \(key)")
             #expect(!value.isEmpty)
         }
