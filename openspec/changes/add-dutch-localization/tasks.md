@@ -5,19 +5,19 @@
 
 ## 2. Dutch string bundle and plurals
 
-- [ ] 2.1 Add `nl.lproj/Localizable.strings` covering 100% of `L10n` keys plus catalog icon names; wire into app and `LifioLiveActivities` targets alongside all currently registered locales, preserving siblings
-- [ ] 2.2 Add plural `stringsdict` for count-sensitive `nl` strings covering the CLDR `nl` plural categories; verify variant selection at runtime
-- [ ] 2.3 Apply Netherlands voice pass (`je` default, `u` only for explicitly formal source; compound labels)
+- [x] 2.1 Add `nl.lproj/Localizable.strings` covering 100% of `L10n` keys plus catalog icon names; wire into app + `LifioLiveActivities` targets (`project.yml` edit + `xcodegen generate`, never hand-edit the `.pbxproj`) alongside all currently registered locales (now incl. German), preserving siblings
+- [x] 2.2 Add plural `stringsdict` for count-sensitive `nl` strings covering the CLDR `nl` plural categories (`one`: i=1 and v=0; `other`: everything else); verify variant selection at runtime
+- [x] 2.3 Apply Netherlands voice pass (`je` default, `u` only for explicitly formal source; compound labels)
 
 ## 3. Format identity, type, and coverage
 
-- [ ] 3.1 Route all `nl` dates/time/count/duration through system formatters of the pilot-specified identity/type; remove any hardcoded date/time/number patterns
-- [ ] 3.2 Verify formatter coverage per surface (Track, Recents, History, Insights, Live Activities) against `nl-NL` conventions
+- [x] 3.1 Route all `nl` dates/time/count/duration through system formatters of the pilot-specified identity/type; remove any hardcoded date/time/number patterns
+- [x] 3.2 Verify formatter coverage per surface (Track, Recents, History, Insights, Live Activities) against `nl-NL` conventions
 
 ## 4. Starter names and language-switch neutrality
 
-- [ ] 4.1 Ship fresh `nl` guest/account starter names for newly created content (no English verbatim, no Flemish usage)
-- [ ] 4.2 Verify language switch to/from `nl` performs no rename, no reseed, and no stored-data change (existing categories, entries, notes byte-identical)
+- [x] 4.1 Ship fresh `nl` guest/account starter names for newly created content (no English verbatim, no Flemish usage)
+- [x] 4.2 Verify language switch to/from `nl` performs no rename, no reseed, no stored-data change (marker-gated `seedStarterCategoriesIfNeeded` — proven byte-identical at runtime)
 
 ## 5. Packet, runtime QA, and evidence
 

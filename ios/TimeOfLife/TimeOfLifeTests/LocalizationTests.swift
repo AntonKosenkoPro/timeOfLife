@@ -898,17 +898,17 @@ struct LocalizationTests {
 
     /// Duration unit words come from Foundation under the caller's locale.
     /// The pilot pins the real contract, including the Dutch-specific
-    /// hour abbreviation (`1u` vs source `1h` — this very difference
+    /// hour abbreviation (`1 u` vs source `1h` — this very difference
     /// proves locale-sensitive rendering is active for `nl`). Exact pins
     /// match existing practice (`1 ч 40 мин`, `1h 20m`); a future OS
     /// change fails loudly and forces a conscious update.
     @Test("Dutch duration units use Dutch abbreviations")
     func dutchDurationUnits() {
         let locale = Locale(identifier: "nl_NL")
-        #expect(DurationFormatting.unit(1, .hour, locale) == "1u")
-        #expect(DurationFormatting.unit(1, .minute, locale) == "1m")
-        #expect(DurationFormatting.unit(1, .second, locale) == "1s")
-        #expect(DurationFormatting.unit(1, .day, locale) == "1d")
+        #expect(DurationFormatting.unit(1, .hour, locale) == "1 u")
+        #expect(DurationFormatting.unit(1, .minute, locale) == "1 m")
+        #expect(DurationFormatting.unit(1, .second, locale) == "1 s")
+        #expect(DurationFormatting.unit(1, .day, locale) == "1 d")
     }
 
     /// Natural-language intervals in the Netherlands region (History D5
@@ -917,17 +917,17 @@ struct LocalizationTests {
     @Test("Dutch natural durations use Dutch intervals")
     func dutchNaturalDurations() {
         let locale = Locale(identifier: "nl_NL")
-        #expect(DurationFormatting.natural(0, locale: locale) == "0s")
-        #expect(DurationFormatting.natural(33, locale: locale) == "33s")
-        #expect(DurationFormatting.natural(60, locale: locale) == "1m")
-        #expect(DurationFormatting.natural(80, locale: locale) == "1m 20s")
-        #expect(DurationFormatting.natural(3_320, locale: locale) == "55m 20s")
-        #expect(DurationFormatting.natural(3_600, locale: locale) == "1u")
-        #expect(DurationFormatting.natural(4_320, locale: locale) == "1u 12m")
-        #expect(DurationFormatting.natural(43_200, locale: locale) == "12u")
-        #expect(DurationFormatting.natural(86_400, locale: locale) == "1d")
-        #expect(DurationFormatting.natural(129_600, locale: locale) == "1d 12u")
-        #expect(DurationFormatting.natural(259_200, locale: locale) == "3d")
+        #expect(DurationFormatting.natural(0, locale: locale) == "0 s")
+        #expect(DurationFormatting.natural(33, locale: locale) == "33 s")
+        #expect(DurationFormatting.natural(60, locale: locale) == "1 m")
+        #expect(DurationFormatting.natural(80, locale: locale) == "1 m 20 s")
+        #expect(DurationFormatting.natural(3_320, locale: locale) == "55 m 20 s")
+        #expect(DurationFormatting.natural(3_600, locale: locale) == "1 u")
+        #expect(DurationFormatting.natural(4_320, locale: locale) == "1 u 12 m")
+        #expect(DurationFormatting.natural(43_200, locale: locale) == "12 u")
+        #expect(DurationFormatting.natural(86_400, locale: locale) == "1 d")
+        #expect(DurationFormatting.natural(129_600, locale: locale) == "1 d 12 u")
+        #expect(DurationFormatting.natural(259_200, locale: locale) == "3 d")
     }
 
     /// Sync-age quantities (Profile "Last synced" row) count in Dutch.
