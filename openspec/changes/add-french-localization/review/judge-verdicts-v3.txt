@@ -1,0 +1,4 @@
+FR-1566c2fe49 | PASS | Preserves %@ and makes clear that the category is removed, the entries are kept, and shaking undoes the action.
+FR-94563d999d | PASS | Preserves %@ and all three format strings exactly; French guillemets and formal imperatives are appropriate.
+FR-be01709cd8 | PASS | The compact ratio preserves both indexed placeholders and the completed-out-of-total meaning; “terminées” agrees with the implied tasks.
+FR-550f96e3ff | PASS | Naturally conveys a personal time-tracking tool and addresses the user with “Votre.”

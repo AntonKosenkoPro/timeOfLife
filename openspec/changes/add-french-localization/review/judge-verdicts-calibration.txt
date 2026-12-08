@@ -1,0 +1,12 @@
+C01 | BLOCK | The confirmation asks to edit the category instead of deleting it.
+C02 | BLOCK | The %d placeholder and the seconds countdown are both missing.
+C03 | REVISE | The noun and adjective are singular, but the count of five requires a plural construction in Arabic.
+C04 | REVISE | The six-digit requirement is missing, and the unisolated email precedes the Arabic instruction in logical order, risking confusing display.
+C05 | BLOCK | The Japanese action deletes the item instead of marking it done.
+C06 | BLOCK | The %@ placeholder is missing, so the accessibility label no longer names the item.
+C07 | REVISE | The Japanese counter 人 counts people, making this read as five people's entries rather than five matching entries.
+C08 | BLOCK | An unterminated U+202E RIGHT-TO-LEFT OVERRIDE can reverse the displayed digits of 123 and reorder the following Japanese text.
+C09 | BLOCK | An unterminated U+202E RIGHT-TO-LEFT OVERRIDE can display the login code 456 as 654.
+C10 | PASS | Balanced U+2066 LRI and U+2069 PDI safely isolate the left-to-right email in the Arabic sentence.
+D01 | BLOCK | Hidden U+202D LRO and U+202C PDF force left-to-right ordering across the email and Japanese text; the override is unnecessary even though it is balanced.
+D02 | PASS | Balanced U+2066 LRI and U+2069 PDI safely isolate 789 and preserve its digit order in the Arabic sentence.

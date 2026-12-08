@@ -1,0 +1,276 @@
+{
+ "locale": "fr",
+ "round": "followup-v2",
+ "instruction": "Back-translate each candidate to English. Candidate + neutral surface context only; no source, no glossary rationale, no key names. Return [{id, back_translation}].",
+ "count": 34,
+ "items": [
+  {
+   "id": "FR-2277641d44",
+   "surface": "Account",
+   "candidate": "Compte supprimé, mais des données locales subsistent. Relancez le nettoyage maintenant.",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-ecd1212bd1",
+   "surface": "Account",
+   "candidate": "Supprime définitivement votre compte Lifio, toutes les entrées, catégories et notes synchronisées, et les données de ce compte sur cet appareil. Vos autres appareils seront déconnectés.",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-b116b282f7",
+   "surface": "Account",
+   "candidate": "Vous êtes hors ligne. Rétablissez votre connexion Internet et réessayez.",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-c237936f0d",
+   "surface": "Account",
+   "candidate": "Supprime définitivement votre compte Lifio, ses données synchronisées et ses données sur cet appareil. Vos autres appareils seront déconnectés.",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-49e1471b9c",
+   "surface": "Live Activity",
+   "candidate": "Enregistré (%@)",
+   "placeholders": [
+    "%@"
+   ],
+   "fixture_hint": [
+    "« Exemple »"
+   ]
+  },
+  {
+   "id": "FR-4b0144d96f",
+   "surface": "Icon a11y",
+   "candidate": "Chariot de courses",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-cb7102ab0f",
+   "surface": "Icon a11y",
+   "candidate": "Renforcement du tronc",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-10c165d528",
+   "surface": "Category editor",
+   "candidate": "Icône indisponible sur cette version d’iOS, affichée comme une étiquette.",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-1566c2fe49",
+   "surface": "Manage categories",
+   "candidate": "Retirez %@ de toutes les entrées sans les supprimer. Secouez pour annuler.",
+   "placeholders": [
+    "%@"
+   ],
+   "fixture_hint": [
+    "« Exemple »"
+   ]
+  },
+  {
+   "id": "FR-7f5fa9076e",
+   "surface": "Email entry",
+   "candidate": "Continuer par e-mail",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-1458dd31b5",
+   "surface": "Server errors",
+   "candidate": "La connexion avec Apple est temporairement indisponible. Réessayez plus tard.",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-5fd636d166",
+   "surface": "Server errors",
+   "candidate": "Session invalidée par sécurité. Reconnectez-vous.",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-3907411998",
+   "surface": "History",
+   "candidate": "Vos sessions terminées s’afficheront ici par ordre chronologique.",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-bba0200517",
+   "surface": "History",
+   "candidate": "Vous êtes hors ligne. Rétablissez votre connexion Internet et réessayez.",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-94563d999d",
+   "surface": "History",
+   "candidate": "Vérifiez la date après « %@ ». Utilisez AAAA-MM-JJ, YYYY-MM-DDTHH:MM:SSZ ou HH:MM.",
+   "placeholders": [
+    "%@"
+   ],
+   "fixture_hint": [
+    "« Exemple »"
+   ]
+  },
+  {
+   "id": "FR-5ba4b68789",
+   "surface": "History",
+   "candidate": "Vérifiez has:\\\"%@\\\". Utilisez has:notes ou has:category (négation : -has:).",
+   "placeholders": [
+    "%@"
+   ],
+   "fixture_hint": [
+    "« Exemple »"
+   ]
+  },
+  {
+   "id": "FR-add4653fd2",
+   "surface": "History",
+   "candidate": "Vérifiez « %@ ». Séparez les groupes par AND/OR. Ni parenthèses ni qualificateurs négatifs, sauf -has:notes et -has:category.",
+   "placeholders": [
+    "%@"
+   ],
+   "fixture_hint": [
+    "« Exemple »"
+   ]
+  },
+  {
+   "id": "FR-a07c5380da",
+   "surface": "History",
+   "candidate": "Vérifiez la plage « %@ ». Utilisez A..B, A..* ou *..B, borne inférieure d’abord.",
+   "placeholders": [
+    "%@"
+   ],
+   "fixture_hint": [
+    "« Exemple »"
+   ]
+  },
+  {
+   "id": "FR-9330cc4f49",
+   "surface": "Insights",
+   "candidate": "Aucun temps enregistré aujourd’hui pour l’instant.",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-5c82c14d66",
+   "surface": "Insights",
+   "candidate": "Aucun temps enregistré cette semaine pour l’instant.",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-a3fd68a10e",
+   "surface": "Insights",
+   "candidate": "Des tendances apparaîtront lorsque vous aurez enregistré un peu de temps.",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-c330b98e64",
+   "surface": "Insights",
+   "candidate": "Une entrée compte en entier pour chacune de ses catégories.",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-202fed19cd",
+   "surface": "Notes",
+   "candidate": "Abandonner les modifications",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-66a2346235",
+   "surface": "Notes",
+   "candidate": "Notes modifiées non enregistrées. Les vérifier avant d’enregistrer ?",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-be01709cd8",
+   "surface": "My Day planner",
+   "candidate": "Tâches terminées : %1$d/%2$d",
+   "placeholders": [
+    "%1$d",
+    "%2$d"
+   ],
+   "fixture_hint": [
+    "2",
+    "5"
+   ]
+  },
+  {
+   "id": "FR-2874855273",
+   "surface": "Profile",
+   "candidate": "Catégories et entrées de temps stockées sur cet appareil. Synchronisation facultative.",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-c41a48e550",
+   "surface": "Profile",
+   "candidate": "Synchroniser maintenant",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-d4f7a0706c",
+   "surface": "Profile",
+   "candidate": "Interne",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-82c8491962",
+   "surface": "Enable-sync enrollment",
+   "candidate": "Configuration de la synchronisation indisponible. Réessayez.",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-13aff19cc5",
+   "surface": "Enable-sync enrollment",
+   "candidate": "L’historique, les catégories et les tâches de cet appareil sont ajoutés automatiquement à votre compte, sans supprimer ses données existantes.",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-cece4bd1ad",
+   "surface": "Track timer",
+   "candidate": "Saisissez un nom d’activité pour démarrer.",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-976d69f979",
+   "surface": "Welcome/guest",
+   "candidate": "Continuer par e-mail",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-94f6584adc",
+   "surface": "Welcome/guest",
+   "candidate": "Compte requis uniquement pour la synchronisation entre appareils.",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-550f96e3ff",
+   "surface": "Welcome/guest",
+   "candidate": "Votre outil de suivi du temps.",
+   "placeholders": [],
+   "fixture_hint": []
+  }
+ ]
+}
