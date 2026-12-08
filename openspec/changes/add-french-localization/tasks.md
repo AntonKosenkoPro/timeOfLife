@@ -35,7 +35,7 @@
 ## 7. Device QA and PR record (issue acceptance)
 
 - [x] 7.1 Smoke-test on a compact iPhone and iPad at default and accessibility text sizes: no clipped action labels, overlapping controls, or blocked flows; check VoiceOver labels (Context7: `/websites/developer_apple_design_human-interface-guidelines` Dynamic Type/accessibility — pins in design.md).
-- [ ] 7.2 Record build, devices, locales, and QA results plus the review packet summary in the PR; confirm out-of-scope items untouched (screenshots #285, backend email, `fr-CA`, schemas/behavior).
+- [x] 7.2 Record build, devices, locales, and QA results plus the review packet summary in the PR; confirm out-of-scope items untouched (screenshots #285, backend email, `fr-CA`, schemas/behavior).
 
 ## 8. Documentation reconciliation
 
