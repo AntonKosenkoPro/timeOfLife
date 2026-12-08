@@ -105,13 +105,13 @@ jobs:
             echo "tooling=true" >> "$GITHUB_OUTPUT"
           fi
 
-  # Report-only Debug reuse decision (speed-up-pr-checks): for an applicable
+  # Debug reuse decision (fix-ios-debug-reuse-skip): for an applicable
   # Debug job the Ubuntu selector emits `run` or `reuse`; for a non-applicable
-  # PR it emits `not-applicable`. The lane below still executes in every
-  # applicable case (report-only: a `reuse` decision never skips macOS work);
-  # `ios-gate` cross-checks the decision against the actual lane outcome.
-  # An unavailable reuse lookup selects `run`; an unhandled selector failure
-  # (nonzero script exit) fails this job and therefore the gate.
+  # PR it emits `not-applicable`. A `reuse` decision skips the macOS lane
+  # before runner allocation (no queue); `ios-gate` cross-checks the decision
+  # against the actual lane outcome. An unavailable reuse lookup selects `run`;
+  # an unhandled selector failure (nonzero script exit) fails this job and
+  # therefore the gate.
   debug-decision:
     needs: [changes]
     runs-on: ubuntu-latest
@@ -171,7 +171,7 @@ jobs:
           # Push and non-PR events always verify (push/release never consume
           # PR results); the selector short-circuits, so skip the API scan.
           if [ "$EVENT" != "pull_request" ]; then
-            CANDIDATES="[]"; ANCESTOR="{}"; POLICY="{}"; CHANGED=""; LOOKUP_FAILED=false
+            CANDIDATES="[]"; ANCESTOR="{}"; POLICY="{}"; CHANGED=""; CHANGED_MAP="{}"; LOOKUP_FAILED=false
           else
             # The checkout of a pull_request event is the tested merge commit
             # (GITHUB_SHA = refs/pull/N/merge); HEAD^2 recovers the PR head
@@ -185,7 +185,7 @@ jobs:
             # Bounded prior-run scan (newest first, same workflow + head
             # branch + repo, excluding this run). Any lookup failure resolves
             # to no candidates (selector fail-opens to run).
-            CANDIDATES="[]"; ANCESTOR="{}"; POLICY="{}"; CHANGED=""; LOOKUP_FAILED=false
+            CANDIDATES="[]"; ANCESTOR="{}"; POLICY="{}"; CHANGED=""; CHANGED_MAP="{}"; LOOKUP_FAILED=false
             # Policy binding from the versioned policy file (single source
             # of truth): the live pathspec for the per-candidate policy diff
             # and the current-tree policy hash for --policy-hash. Either is
@@ -243,10 +243,13 @@ jobs:
                 ANCESTOR="$(printf '%s' "$ANCESTOR" | python3 -c 'import json,sys; d=json.loads(sys.argv[1]); d[sys.argv[2]]=(sys.argv[3]=="true"); print(json.dumps(d))' "$ANCESTOR" "$RID" "$A")"
                 POLICY="$(printf '%s' "$POLICY" | python3 -c 'import json,sys; d=json.loads(sys.argv[1]); d[sys.argv[2]]=(sys.argv[3]=="true"); print(json.dumps(d))' "$POLICY" "$RID" "$P")"
                 N=$((N + 1))
-                # Union of outside-allowlist paths across candidates (the
-                # selector reports per first blocking candidate; the union
-                # keeps the CLI single-valued and fail-open).
-                if [ -z "$CHANGED" ]; then CHANGED="$OUTSIDE"; elif [ -n "$OUTSIDE" ]; then CHANGED="$(printf '%s\n%s' "$CHANGED" "$OUTSIDE")"; fi
+                # Per-candidate outside-allowlist evidence (fix-ios-debug-reuse-skip):
+                # the selector evaluates each candidate against its OWN diff.
+                # A union across candidates is wrong: older product diffs would
+                # block reuse of a newer openspec-only proof (observed: run
+                # 48069047250 reported input-change from older LocalizationTests
+                # diffs while PHEAD..HEAD was openspec-only).
+                CHANGED_MAP="$(printf '%s' "$CHANGED_MAP" | python3 -c 'import json,sys; d=json.loads(sys.argv[1]); paths=[p for p in sys.argv[3].split("\n") if p]; d[sys.argv[2]]=paths; print(json.dumps(d))' "$CHANGED_MAP" "$RID" "$OUTSIDE")" 
               done
               CANDIDATES="$(printf '%s\n' "$CAND_JSON" | python3 -c 'import json,sys; print(json.dumps([json.loads(l) for l in sys.stdin if l.strip()]))')"
             fi
@@ -266,21 +269,21 @@ jobs:
             --base-sha "${BASE_SHA:-}" --head-sha "${HEAD_SHA:-}" \
             --policy-hash "${POLICY_HASH:-}" \
             --changed-outside-allowed "$CHANGED" \
+            --changed-map "$CHANGED_MAP" \
             --ancestor-map "$ANCESTOR" --policy-map "$POLICY" \
             --candidates "$CANDIDATES" --current-env "$CURRENT_ENV" \
             --run-attempt "${RUN_ATTEMPT:-1}" \
             --lookup-failed "$LOOKUP_FAILED"
 
   lint-build-test:
-    needs: [changes]
-    # REPORT-ONLY (speed-up-pr-checks): this condition intentionally ignores
-    # the `debug-decision` reuse output — the lane still executes on every
-    # applicable PR so decisions are validated against real executions.
-    # Activation (a later change) may honor `reuse` here; see design.md.
-    # Push (path-filtered) and release-verify always run the lane; PRs only
-    # when the diff touches it. Skipped (not failed) otherwise — ios-gate
-    # still reports.
-    if: github.event_name != 'pull_request' || needs.changes.outputs.ios == 'true'
+    needs: [changes, debug-decision]
+    # Honored reuse (fix-ios-debug-reuse-skip): the `if` is evaluated before
+    # runner allocation, so a `reuse` decision skips the macOS lane without
+    # ever queueing a runner. Fail-open: a failed/skipped decision job or
+    # missing outputs runs the lane. Push (path-filtered) always runs; PRs
+    # run when the diff touches ios/ unless the decision is `reuse`.
+    # Skipped (not failed) otherwise — ios-gate still reports.
+    if: always() && (github.event_name != 'pull_request' || needs.changes.outputs.ios == 'true') && (needs.debug-decision.result != 'success' || needs.debug-decision.outputs.decision != 'reuse')
     # Standard xcode-27 runners (xlarge is not available on the free plan).
     runs-on: xcode-27
     # Pinned toolchain (fail-closed in the assert step below): the lane is
@@ -627,10 +630,11 @@ jobs:
           esac
           LANE="${{ needs.lint-build-test.result }}"
           case "$DECISION:$LANE" in
-            # REPORT-ONLY: a reuse decision still executes the lane, so the
-            # gate requires lane success and records the would-reuse.
-            reuse:success) echo "lint-build-test success — would-reuse recorded ($REASON) evidence=$EVIDENCE";;
-            reuse:*) echo "::error::reuse decision but lane $LANE — unexpected skip/failure"; exit 1;;
+            # Honored reuse: the lane skips before macOS allocation (no queue).
+            # Transitional in-flight lanes may still report success; accept both.
+            reuse:skipped) echo "lint-build-test skipped — honored reuse ($REASON) evidence=$EVIDENCE";;
+            reuse:success) echo "lint-build-test success — reuse verdict with lane executed ($REASON) evidence=$EVIDENCE";;
+            reuse:*) echo "::error::reuse decision but lane $LANE — unexpected outcome"; exit 1;;
             run:success) echo "lint-build-test success — gate green";;
             run:*) echo "::error::lint-build-test $LANE"; exit 1;;
             # No applicable iOS inputs: the lane must be skipped, never run.

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "report_only": true,
+  "report_only": false,
   "proof_ttl_hours": 24,
   "runner_class": "macos-15",
   "tools": {

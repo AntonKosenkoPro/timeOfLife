@@ -261,9 +261,57 @@ with _tempfile.NamedTemporaryFile("w", suffix=".json",
                                   delete=False) as fh:
     _json.dump({"report_only": False}, fh)
     enforced_path = fh.name
-check("report_only=false fails closed (activation is a separate change)",
+check("report_only=false is honored (activation: fix-ios-debug-reuse-skip)",
       r.main(["--event", "pull_request", "--ios-applicable", "true",
-              "--fork", "false", "--policy-file", enforced_path]) == 2)
+              "--fork", "false", "--policy-file", enforced_path]) == 0)
+
+# --- fix-ios-debug-reuse-skip: per-candidate changed-map -----------------------
+# Run 48069047250 regression: the newest prior success is openspec-only, but
+# older scanned candidates carry product diffs. A union list forces
+# run/input-change; the per-candidate map must reuse the newest proof.
+def _c130(**kw):
+    d = cand(**kw)
+    if "head_sha" in kw:
+        d["provenance"] = dict(d["provenance"], head_sha=kw["head_sha"])
+    return d
+
+_newest130 = _c130(run_id=48028761331, head_sha="c67fca52")
+_union_current = base_current(changed_outside_allowed=[
+    "ios/TimeOfLife/TimeOfLifeTests/LocalizationTests.swift",
+    "ios/TimeOfLife/TimeOfLifeTests/LocalStoreTests.swift"],
+    prior_head_ancestor={"48028761331": True},
+    policy_equal={"48028761331": True})
+d, why, _ = decide(_union_current, [_newest130])
+check("legacy union list still forces run (documents the 48069047250 bug)",
+      d == "run" and why == "input-change", (d, why))
+_per_cand_current = base_current(changed_outside_allowed=[
+    "ios/TimeOfLife/TimeOfLifeTests/LocalizationTests.swift"],
+    prior_head_ancestor={"48028761331": True},
+    policy_equal={"48028761331": True})
+_per_cand_current["changed_map"] = {"48028761331": []}
+d, why, _ = decide(_per_cand_current, [_newest130])
+check("per-candidate empty diff reuses despite legacy union fallback content",
+      d == "reuse" and why == "verified-equivalent-debug", (d, why))
+_blocked_current = base_current(prior_head_ancestor={"48028761331": True},
+                                policy_equal={"48028761331": True})
+_blocked_current["changed_map"] = {"48028761331": ["ios/TimeOfLife/F.swift"]}
+d, why, ev = decide(_blocked_current, [_newest130])
+check("per-candidate product diff forces run",
+      d == "run" and why == "input-change", (d, why, ev))
+# Skipped lanes are scanned past without consulting their diff.
+_skip_old = _c130(run_id=9, status="completed", conclusion="skipped")
+_skip_old_current = base_current(prior_head_ancestor={"9": True, "0": True},
+                                 policy_equal={"9": True, "0": True})
+_skip_old_current["changed_map"] = {"9": ["ios/Skipped.swift"], "0": []}
+d, why, _ = decide(_skip_old_current,
+                   [_skip_old, _c130(run_id=0)])
+check("scan passes skips without their diff blocking",
+      d == "reuse", (d, why))
+# Malformed --changed-map exits 2 (internal error contract).
+_rc = r.main(["--event", "pull_request", "--ios-applicable", "true",
+              "--fork", "false", "--changed-map", '{"1": "oops"}'])
+check("malformed changed-map values exit 2, never traceback",
+      _rc == 2, _rc)
 
 # --- review findings ----------------------------------------------------------
 # Finding A: every emitted decision is a DECISIONS member (main validates).
