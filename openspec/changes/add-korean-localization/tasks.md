@@ -39,6 +39,6 @@
 
 ## 8. S5 verification and docs reconciliation
 
-- [ ] 8.1 Run backend gates green from `backend/`: `gofmt -l .` empty, `go vet ./...`, `golangci-lint run`, `go test ./...` (no backend changes expected; green suites prove the no-op)
-- [ ] 8.2 Run iOS gates green from `ios/TimeOfLife/`: `swiftlint lint --strict`, full build, and the full test suite including `LocalizationTests` on an available simulator
-- [ ] 8.3 Re-check the applicable `Requirements/FURPS/*.md` rows and reconcile docs (`docs/project-context.md` U4 locale list, `Design/` locale notes, OpenSpec artifacts) with the shipped state; prefer existing utilities and remove dead code
+- [x] 8.1 Run backend gates green from `backend/`: `gofmt -l .` empty, `go vet ./...`, `golangci-lint run`, `go test ./...` (no backend changes expected; green suites prove the no-op) — DONE (gofmt empty, vet clean, lint 0 issues, tests ok)
+- [x] 8.2 Run iOS gates green from `ios/TimeOfLife/`: `swiftlint lint --strict`, full build, and the full test suite including `LocalizationTests` on an available simulator — DONE (swiftlint 0, build EXIT 0, full suite 1445/1445, LocalizationTests 28/28 re-run after K117 fix, iPhone 16 sim)
+- [x] 8.3 Re-check the applicable `Requirements/FURPS/*.md` rows and reconcile docs (`docs/project-context.md` U4 locale list, `Design/` locale notes, OpenSpec artifacts) with the shipped state; prefer existing utilities and remove dead code — DONE (U4/F6/F16/F17/U9 + Design/ cumulative wording; no dead code — packet builder is referenced tooling)
