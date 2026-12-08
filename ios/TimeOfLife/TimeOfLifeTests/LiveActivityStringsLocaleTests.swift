@@ -24,6 +24,7 @@ struct LiveActivityStringsLocaleTests {
             ("en", "Stop"),
             ("ru", "Стоп"),
             ("zh-Hans", "停止"),
+            ("ja", "停止"),
             ("es-419", "Detener"),
             ("pt-BR", "Parar"),
         ]
@@ -36,10 +37,13 @@ struct LiveActivityStringsLocaleTests {
     func accessibilityLabelsFollowLocale() {
         #expect(LiveActivityStrings.stopAccessibilityLabel(localeIdentifier: "pt-BR") == "Parar e salvar o cronômetro")
         #expect(LiveActivityStrings.stopAccessibilityLabel(localeIdentifier: "es-419") == "Detener temporizador y guardar")
+        #expect(LiveActivityStrings.stopAccessibilityLabel(localeIdentifier: "ja") == "タイマーを停止して保存")
         #expect(LiveActivityStrings.runningAccessibilityLabel(text: "X", localeIdentifier: "pt-BR") == "X, cronômetro rodando")
         #expect(LiveActivityStrings.runningAccessibilityLabel(text: "X", localeIdentifier: "es-419") == "X, temporizador en curso")
+        #expect(LiveActivityStrings.runningAccessibilityLabel(text: "X", localeIdentifier: "ja") == "X、タイマー実行中")
         #expect(LiveActivityStrings.savedCardTitle(duration: "12:34", localeIdentifier: "pt-BR") == "Salvo 12:34")
         #expect(LiveActivityStrings.savedCardTitle(duration: "12:34", localeIdentifier: "es-419") == "Guardado 12:34")
+        #expect(LiveActivityStrings.savedCardTitle(duration: "12:34", localeIdentifier: "ja") == "12:34を保存しました")
     }
 
     @Test("unknown locale falls back to system resolution, never the raw key")

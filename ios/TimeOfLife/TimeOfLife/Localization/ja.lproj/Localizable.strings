@@ -1,0 +1,388 @@
+/* Lifio — Japanese (LLM-reviewed per #241 gates with recorded single-family deviation, never native-verified) */
+
+// App
+"app.name" = "Lifio";
+
+// Welcome
+"welcome.tagline" = "あなたの時間を記録します。";
+"welcome.continueWithEmail" = "メールアドレスで続ける";
+
+// Auth gate (account-bound-local-data: required-voice launch gate)
+"authGate.title" = "記録を始めるにはログインしてください";
+
+// Guest use (optional-account-sync: account is optional, sync only)
+"welcome.guestAction" = "アカウントなしで続ける";
+"welcome.syncOptionalNote" = "アカウントはデバイス間で同期する場合のみ必要です。";
+"profile.enableSync" = "同期を有効にする";
+"profile.guestFooter" = "同期を有効にするまで、履歴はこのデバイスに保存されます。";
+"guest.deleteLocalData" = "ローカルデータを削除";
+"guest.deleteLocalDataConfirmTitle" = "ローカルデータを削除しますか？";
+"guest.deleteLocalDataConfirmMessage" = "このデバイス上のすべての時間エントリ、タスク、カテゴリ、下書き、保留中のローカルデータを完全に削除します。アカウントは使用していないため、同期や復元はできません。";
+"syncEnrollment.title" = "同期を有効にする";
+"syncEnrollment.message" = "このデバイス上の履歴、カテゴリ、タスクはアカウントに自動的に追加されます。既存のアカウントデータは保持されます。";
+"syncEnrollment.preparing" = "アカウントを準備しています…";
+"syncEnrollment.cancel" = "キャンセル";
+"syncEnrollment.retry" = "再試行";
+"syncEnrollment.error.preparation" = "アカウントを準備できませんでした。接続を確認して再試行してください。";
+"syncEnrollment.error.inProgress" = "同期の設定は既に進行中です。";
+"syncEnrollment.error.noDataset" = "インポートするデバイス上の履歴がありません。";
+"syncEnrollment.error.cancelled" = "同期の設定はキャンセルされました。";
+"syncEnrollment.error.unavailable" = "同期の設定は利用できません。再試行してください。";
+"track.resumeDormant" = "%@を再開";
+
+// Email entry (passwordless: sign-in + sign-up collapse into email → OTP)
+"emailEntry.title" = "メールアドレスで続ける";
+"emailEntry.email" = "メールアドレス";
+"emailEntry.subtitle" = "メールアドレスを入力すると、ワンタイムコードをお送りします。";
+"emailEntry.submit" = "続ける";
+
+// OTP entry
+"otp.title" = "コードを入力";
+"otp.sentTo" = "%@に送信された6桁のコードを入力してください";
+"otp.resend" = "コードを再送";
+"otp.resendCountdown" = "%d秒後にコードを再送できます";
+"otp.codeLabel" = "ワンタイムコード、%d桁";
+"otp.codeHint" = "ダブルタップで編集";
+
+// Sign out confirmation
+"signOut.cancel" = "キャンセル";
+
+// Account (Profile → Account; app-shell + account-deletion specs)
+"account.title" = "アカウント";
+"account.identitySection" = "アカウント";
+"account.identityFooter" = "サインアウトしてもこのデバイスのデータは保持されます。再度サインインすると復元されます。";
+"account.thisDeviceSection" = "このデバイス";
+"account.thisDeviceFooter" = "このアカウントのデータをこのデバイスからのみ削除し、サインアウトします。同期済みデータはリレーに残ります。";
+"account.deleteLocalData" = "ローカルデータを削除";
+"account.signOutConfirmTitle" = "サインアウトしますか？";
+"account.signOutConfirmMessage" = "このデバイスでサインアウトします。データはこのデバイスとリレーに残ります。";
+"account.permanentSection" = "完全な削除";
+"account.permanentFooter" = "Lifioアカウントと同期済みデータを完全に削除し、このデバイス上のこのアカウントのデータも削除します。他のデバイスはサインアウトされます。";
+"account.deleteTitle" = "アカウントとローカルデータを削除しますか？";
+"account.deleteMessage" = "Lifioアカウントとすべての同期済みエントリ、カテゴリ、メモを完全に削除し、このデバイスからこのアカウントのデータを削除します。他のデバイスはサインアウトされます。";
+"account.deleteConfirm" = "アカウントとローカルデータを削除";
+"account.deletingProgress" = "アカウントを削除しています…";
+"account.deleteError" = "アカウントを削除できませんでした。再試行してください。";
+"account.deleteFailedTitle" = "アカウントを削除できませんでした";
+"account.deleteOffline" = "オフラインです。接続して再試行してください。";
+"account.deleteOfflineTitle" = "オフラインです";
+"account.stillExists" = "アカウントはまだ存在します。データは削除されませんでした。";
+"account.stillExistsTitle" = "アカウントはまだ存在します";
+"account.pendingAppleUnlink" = "アカウントは削除されました。Apple認証の解除はまだ進行中で、自動的に完了します。";
+"account.cleanupRetryTitle" = "アカウントのクリーンアップを完了";
+"account.cleanupRetryMessage" = "アカウントは削除されましたが、一部のローカルデータを削除できませんでした。今すぐクリーンアップを再試行してください。";
+"account.cleanupRetryConfirm" = "今すぐクリーンアップ";
+
+// Validation (unified messages — Requirements U2/U4: one merged message per field)
+"common.and" = "と";
+"validation.emailEmpty" = "メールアドレスを入力してください。";
+"validation.email.prefix" = "メールアドレスは";
+"validation.email.rule.invalid" = "正しい形式で入力してください";
+"validation.email.rule.tooLong" = "254文字以内にしてください";
+"validation.otpEmpty" = "コードを入力してください。";
+"validation.otp.prefix" = "コードは";
+"validation.otp.rule.invalid" = "6桁の数字にしてください";
+
+// Server errors (mapped from error codes)
+"error.invalid_body" = "入力内容を確認してください。";
+"error.internal_error" = "サーバーでエラーが発生しました。再試行してください。";
+"error.rate_limited" = "試行回数が多すぎます。しばらくしてから再試行してください。";
+"error.invalid_otp" = "コードが正しくありません。再試行してください。";
+"error.otp_expired" = "このコードは有効期限が切れています。新しいコードをリクエストしてください。";
+"error.otp_attempts_exceeded" = "試行回数が多すぎます。新しいコードをリクエストしてください。";
+"error.invalid_refresh" = "セッションの有効期限が切れました。再度サインインしてください。";
+"error.token_reuse" = "セキュリティのためセッションは無効になりました。再度サインインしてください。";
+"error.offline" = "オフラインです。";
+"error.unknown" = "問題が発生しました。再試行してください。";
+"error.unauthorized" = "セッションの有効期限が切れました。再度サインインしてください。";
+"error.invalid_request" = "デバイス情報がありません。アプリを更新して再試行してください。";
+"error.refresh_expired" = "セッションの有効期限が切れました。再度サインインしてください。";
+"error.refresh_attempt_completed" = "セッションは既に更新されています。再試行してください。";
+"error.refresh_attempt_conflict" = "サインインの競合が発生しました。再試行してください。";
+"error.apple_not_configured" = "Appleでサインインは一時的に利用できません。しばらくしてから再試行してください。";
+"error.invalid_apple_token" = "Appleでのサインインに失敗しました。再試行してください。";
+
+// Apple sign in
+"appleSignIn.title" = "Appleでサインイン";
+"appleSignIn.error" = "Appleでのサインインに失敗しました。再試行してください。";
+
+// Timer
+"timer.start" = "開始";
+"timer.stop" = "停止";
+"timer.stopHint" = "タイマーを停止してエントリを保存します";
+"timer.idlePrompt" = "アクティビティ名を入力して開始";
+"timer.namePlaceholder" = "何に取り組みましたか？";
+"timer.saved" = "保存しました";
+"timer.saving" = "保存しています…";
+"timer.running" = "実行中";
+"timer.ready" = "準備完了";
+"timer.chooserRecent" = "最近";
+"timer.recentsEmptyHint" = "記録したアクティビティはここに表示されます。";
+"timer.selectActivity" = "%@を選択";
+"timer.compactStop" = "タイマーを停止して保存";
+"timer.compactRunning" = "%@、タイマー実行中";
+"timer.startedAt" = "%@に開始";
+"timer.startedYesterday" = "昨日%@に開始";
+"timer.startEditorTitle" = "開始時刻";
+"timer.startToday" = "今日";
+"timer.startYesterday" = "昨日";
+"timer.startConfirm" = "開始時刻を確定";
+"timer.startForward15" = "開始を15分遅らせる";
+"timer.startForward30" = "開始を30分遅らせる";
+
+// Live Activity (renders in the widget extension from the shared strings)
+"activity.savedWithDuration" = "%@を保存しました";
+
+// App shell
+"tab.track" = "記録";
+"tab.history" = "履歴";
+"tab.insights" = "インサイト";
+"profile.title" = "プロフィール";
+"profile.account" = "アカウント";
+"profile.signOut" = "サインアウト";
+"profile.syncNow" = "今すぐ同期";
+"profile.syncing" = "同期しています…";
+"profile.syncedSuccessfully" = "同期が完了しました";
+"profile.lastSynced.ago" = "%@前";
+"profile.lastSynced.justNow" = "1分以内";
+"profile.syncError" = "同期に失敗しました。再試行してください。";
+"profile.categories" = "カテゴリ";
+"profile.onDevice" = "このデバイス上";
+"profile.onDeviceFooter" = "カテゴリと時間エントリはこのデバイスに保存されます。同期は任意です。";
+"profile.eraseLocalData" = "ローカルデータを消去";
+"profile.eraseLocalDataConfirmTitle" = "ローカルデータを消去しますか？";
+"profile.eraseLocalDataConfirmMessage" = "このデバイス上のすべてのカテゴリ、エントリ、保留中の同期データを完全に削除し、サインアウトします。";
+"profile.eraseConfirm" = "消去";
+"profile.eraseCancel" = "キャンセル";
+// Build-configuration suffix for the Profile version row (universal
+// technical term — identical in ja).
+"profile.versionDebugSuffix" = "Debug";
+// Release-channel badge for the Profile version row (manual-tag-releases;
+// universal technical term — identical in ja).
+"profile.versionInternalSuffix" = "Internal";
+
+// Destination empty states
+"history.emptyTitle" = "まだ何もありません";
+"history.emptySubtitle" = "完了したセッションがここにタイムラインとして表示されます。";
+"insights.emptyTitle" = "まだ何もありません";
+"insights.emptySubtitle" = "少し記録するとパターンが見えてきます。";
+
+// History day-group labels
+"history.day.today" = "今日";
+"history.day.yesterday" = "昨日";
+
+// In-progress indicator
+"history.inProgress" = "進行中";
+
+// Day total suffix
+"history.tracked" = "記録";
+
+// Notes indicator (history-entry-list)
+"history.hasNotes" = "メモあり";
+
+// History search (history-search)
+"history.matching" = "一致";
+"history.search.prompt" = "名前とカテゴリでエントリを検索";
+"history.search.noResults" = "一致するエントリがありません";
+"history.search.noResults.subtitle" = "別の言葉や日付で試してください。";
+"history.search.clear" = "検索をクリア";
+"history.search.hint" = "例：morning gym in:name,notes started:2026-10-01..2026-10-31 OR swim has:notes";
+"history.search.notesLabel" = "メモ：";
+"history.search.error.unknown" = "不明な修飾子「%@」です。in:、started:、ended:、duration:、has:を使ってください。";
+"history.search.error.scope" = "不明なフィールド「%@」です。name、categories、notesを使ってください。";
+"history.search.error.empty" = "「%@」の後に値を入力してください。";
+"history.search.error.quote" = "引用符が閉じられていません。すべての \" を閉じ、フレーズ内では \\\" または \\\\ を使ってください。";
+"history.search.error.date" = "「%@」の日付を確認してください。YYYY-MM-DD、YYYY-MM-DDTHH:MM:SSZ、HH:MMの形式を使ってください。";
+"history.search.error.range" = "範囲「%@」を確認してください。A..B、A..*、*..Bの形式で、古い方を先にしてください。";
+"history.search.error.operator" = "「%@」を確認してください。グループ間はAND/ORを使ってください。括弧と否定修飾子（-has:notesと-has:categoryを除く）は使えません。";
+"history.search.error.has" = "has:「%@」を確認してください。has:notesまたはhas:categoryを使ってください（-has:で否定）。";
+"history.search.error.time" = "「%@」の時刻を確認してください。HH:MMまたはHH:MM:SS（00:00〜23:59）を使ってください。";
+"history.search.error.duration" = "「%@」の期間を確認してください。d/h/m/s単位を使ってください（例：1h、90m、2d5h、大きい単位から順に）。";
+
+// History pull-to-refresh (history-pull-to-sync)
+"history.pull.offline" = "オフラインです。接続して再試行してください。";
+"history.syncError.title" = "同期に失敗しました";
+"common.ok" = "OK";
+
+// Insights breakdown (insights-breakdown)
+"insights.period.today" = "今日";
+"insights.period.week" = "今週";
+"insights.period.all" = "全期間";
+"insights.lens.category" = "カテゴリ別";
+"insights.lens.activity" = "アクティビティ別";
+"insights.noCategory" = "カテゴリなし";
+"insights.footnote" = "複数のカテゴリを持つエントリは、各カテゴリに全期間が計上されます。";
+"insights.empty.today" = "今日はまだ記録がありません。";
+"insights.empty.week" = "今週はまだ記録がありません。";
+
+
+
+// Log Time sheet (manual-entry spec)
+"logTime.title" = "時間を記録";
+"logTime.cancel" = "キャンセル";
+"logTime.starts" = "開始";
+"logTime.ends" = "終了";
+
+// Unified entry form (entry-editor spec: EDIT modes)
+"entry.editTitle" = "エントリを編集";
+"entry.dismissLabel" = "閉じる";
+"entry.confirmAddLabel" = "エントリを追加";
+"entry.confirmSaveLabel" = "エントリを保存";
+"entry.deleteTitle" = "このエントリを削除しますか？";
+"entry.deleteMessage" = "このエントリは削除されます。シェイクで元に戻せます。";
+"entry.deleteConfirm" = "削除";
+"entry.staleError" = "このエントリは他の場所で変更されました。一度閉じて開き直してから再試行してください。";
+"entry.nameLabel" = "名前";
+"entry.namePlaceholder" = "例：ジム";
+"entry.duration" = "所要時間：%@";
+"entry.invalidInterval" = "終了は開始より後にしてください";
+"entry.categoriesLabel" = "カテゴリ";
+"entry.notesLabel" = "メモ";
+"entry.notesPlaceholder" = "任意のメモ";
+
+// History manual entry (add-manual-entry)
+"history.logTime" = "時間を記録";
+
+// Name picker (dedicated-name-picker: shared push page)
+"name.clear" = "名前をクリア";
+"name.pickerTitle" = "名前を選択";
+"name.pickerNoMatchHint" = "一致なし — 「完了」で“%@”を新しい名前として使います。";
+"notes.editorSubtitle" = "%@ • %d/2000";
+"notes.editorCounter" = "%d/2000";
+"notes.editorPlaceholder" = "今日はこんなことがあった…";
+// Post-stop notes decision (preserve-running-notes-on-live-stop)
+"notes.stopDecisionTitle" = "タイマーを停止しました";
+"notes.stopDecisionMessage" = "保存されていないメモの変更があります。保存前に確認しますか？";
+"notes.stopDecisionReview" = "メモを確認";
+"notes.stopDecisionDiscard" = "変更を破棄";
+
+// Starter categories (category-management spec, seed requirement)
+"category.seed.work" = "仕事";
+"category.seed.hobby" = "趣味";
+"category.seed.sport" = "スポーツ";
+"category.seed.education" = "学習";
+"category.seed.relax" = "リラックス";
+"category.seed.sleep" = "睡眠";
+"category.seed.entertainment" = "エンターテイメント";
+"category.seed.food" = "食事";
+
+// Undo (chip selection accessibility)
+"undo.selected" = "選択済み";
+"undo.notSelected" = "未選択";
+"undo.selectedPosition" = "選択中、%d／%d";
+
+// Manage categories (category-management D4)
+"manage.categories.title" = "カテゴリ";
+"manage.categories.add" = "カテゴリを追加";
+"manage.categories.emptyTitle" = "カテゴリはまだありません";
+"manage.categories.emptySubtitle" = "追加してエントリにタグを付けましょう。";
+"manage.categories.rowA11y" = "カテゴリ";
+"manage.categories.editHint" = "ダブルタップで編集。";
+"manage.categories.loading" = "カテゴリを読み込んでいます…";
+"delete.category.title" = "カテゴリを削除しますか？";
+"delete.category.message" = "%@はすべてのエントリからタグを外されます。エントリは保持されます。シェイクで元に戻せます。";
+"delete.category.confirm" = "削除";
+"error.categoryExists" = "同じ名前のカテゴリが既にあります。";
+"error.conflict" = "他のデバイスで編集されました。最新のバージョンを表示しています。";
+"error.localPersistence" = "ローカルに保存できませんでした。再試行してください。";
+
+// Category editor (category-management D4)
+"categoryEditor.createTitle" = "新しいカテゴリ";
+"categoryEditor.editTitle" = "カテゴリを編集";
+"categoryEditor.nameLabel" = "名前";
+"categoryEditor.namePlaceholder" = "例：スポーツ";
+"categoryEditor.iconLabel" = "アイコン";
+"categoryEditor.iconUnavailable" = "このアイコンはこのiOSバージョンでは利用できず、タグとして表示されます。";
+"categoryEditor.save" = "保存";
+"categoryEditor.cancel" = "キャンセル";
+"categoryEditor.dismissLabel" = "閉じる";
+"categoryEditor.confirmSaveLabel" = "カテゴリを保存";
+"categoryEditor.delete" = "カテゴリを削除";
+"category.nameRequired" = "カテゴリ名を入力してください。";
+"category.nameTooLong" = "名前は60文字以内にしてください。";
+
+// Catalog icon accessibility names
+"catalogIcon.clock" = "時計";
+"catalogIcon.laptopcomputer" = "ノートパソコン";
+"catalogIcon.briefcase" = "ブリーフケース";
+"catalogIcon.book" = "本";
+"catalogIcon.pencil.and.ruler" = "鉛筆と定規";
+"catalogIcon.brain.head.profile" = "脳";
+"catalogIcon.figure.walk" = "歩行";
+"catalogIcon.figure.run" = "ランニング";
+"catalogIcon.figure.strengthtraining" = "筋力トレーニング";
+"catalogIcon.figure.yoga" = "ヨガ";
+"catalogIcon.figure.cycling" = "サイクリング";
+"catalogIcon.figure.swimming" = "水泳";
+"catalogIcon.figure.soccer" = "サッカー";
+"catalogIcon.figure.basketball" = "バスケットボール";
+"catalogIcon.figure.tennis" = "テニス";
+"catalogIcon.figure.gymnastics" = "体操";
+"catalogIcon.figure.mindandbody" = "心と体";
+"catalogIcon.figure.core.training" = "体幹トレーニング";
+"catalogIcon.dumbbell" = "ダンベル";
+"catalogIcon.bicycle" = "自転車";
+"catalogIcon.books" = "書籍";
+"catalogIcon.graduationcap" = "卒業帽";
+"catalogIcon.desktopcomputer" = "デスクトップパソコン";
+"catalogIcon.keyboard" = "キーボード";
+"catalogIcon.gamecontroller" = "ゲームコントローラー";
+"catalogIcon.fork.knife" = "フォークとナイフ";
+"catalogIcon.cup.and.saucer" = "カップとソーサー";
+"catalogIcon.carrot" = "ニンジン";
+"catalogIcon.bed.double" = "ベッド";
+"catalogIcon.moon.stars" = "月と星";
+"catalogIcon.moon.zzz" = "眠りの月";
+"catalogIcon.film" = "映画";
+"catalogIcon.music.note" = "音符";
+"catalogIcon.guitar" = "ギター";
+"catalogIcon.camera" = "カメラ";
+"catalogIcon.tv" = "テレビ";
+"catalogIcon.musicalnotes" = "メロディー";
+"catalogIcon.paintbrush" = "絵筆";
+"catalogIcon.house" = "家";
+"catalogIcon.car.fill" = "車";
+"catalogIcon.airplane" = "飛行機";
+"catalogIcon.cart" = "ショッピングカート";
+"catalogIcon.phone" = "電話";
+"catalogIcon.hammer" = "ハンマー";
+"catalogIcon.heart" = "ハート";
+"catalogIcon.leaf" = "葉";
+"catalogIcon.sparkles" = "キラキラ";
+"catalogIcon.pawprint" = "足跡";
+"catalogIcon.dog" = "犬";
+"catalogIcon.cat" = "猫";
+"catalogIcon.fish" = "魚";
+"catalogIcon.bird" = "鳥";
+"catalogIcon.washer" = "洗濯機";
+"catalogIcon.dryer" = "乾燥機";
+"catalogIcon.dishwasher" = "食洗機";
+"catalogIcon.refrigerator" = "冷蔵庫";
+"catalogIcon.sofa" = "ソファ";
+"catalogIcon.shower" = "シャワー";
+"catalogIcon.lamp.table" = "テーブルランプ";
+"catalogIcon.person.2" = "人々";
+"catalogIcon.figure.and.child.holdinghands" = "家族";
+"catalogIcon.stroller" = "ベビーカー";
+"catalogIcon.teddybear" = "テディベア";
+"catalogIcon.stethoscope" = "聴診器";
+"catalogIcon.pill" = "薬";
+"catalogIcon.tag" = "タグ";
+
+// Day planner (add-day-planner)
+"planner.title" = "マイデイ";
+"planner.progressLabel" = "%1$d／%2$d件完了";
+"planner.emptyHint" = "タスクはまだありません。下から追加してください。";
+"planner.inProgress" = "進行中";
+"planner.composerPlaceholder" = "タスクを追加";
+"planner.createTitle" = "新しいタスク";
+"planner.add" = "追加";
+"planner.editorTitle" = "タスクを編集";
+"planner.save" = "保存";
+"planner.markDone" = "完了にする";
+"planner.reopen" = "再開する";
+"planner.noMatch" = "一致なし";
+"planner.reorder" = "並べ替え";
+"planner.blockedStart" = "先にタイマーを停止してください。";
+"planner.nameTooLong" = "名前が長すぎます（最大%lld文字）。";
+"planner.deleteRunning" = "実行中のタスクは削除できません";

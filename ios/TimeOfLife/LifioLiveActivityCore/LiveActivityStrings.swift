@@ -73,7 +73,7 @@ public enum LiveActivityStrings {
 /// Explicit-locale bundle resolution for the widget faces (Foundation
 /// only, extension-safe). The host bundle is `Bundle.main` in each
 /// process (appex bundle in the extension, app bundle in the app and in
-/// tests) — both ship the same five `.lproj` resources (pinned by
+/// tests) — both ship the same six `.lproj` resources (pinned by
 /// `LocalizationTests.appexShipsAllLocales`).
 public enum LiveActivityLocale {
     /// The request locale's `.lproj` bundle, or nil when unresolvable

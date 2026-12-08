@@ -1,0 +1,317 @@
+key	en_source	ja_candidate	ratio	verdict	notes
+app.name	Lifio	Lifio	1.00	PASS	judge read vs en source + specifier/keyword checks green
+welcome.tagline	Personal time tracker.	あなたの時間を記録します。	0.59	PASS	judge read vs en source + specifier/keyword checks green
+welcome.continueWithEmail	Continue with Email	メールアドレスで続ける	0.58	PASS	judge read vs en source + specifier/keyword checks green
+authGate.title	Log in to start tracking	記録を始めるにはログインしてください	0.75	PASS	judge read vs en source + specifier/keyword checks green
+welcome.guestAction	Continue without an account	アカウントなしで続ける	0.41	PASS	judge read vs en source + specifier/keyword checks green
+welcome.syncOptionalNote	An account is only needed to sync across devices.	アカウントはデバイス間で同期する場合のみ必要です。	0.51	PASS	judge read vs en source + specifier/keyword checks green
+profile.enableSync	Enable sync	同期を有効にする	0.73	PASS	judge read vs en source + specifier/keyword checks green
+profile.guestFooter	Your history stays on this device until you enable sync.	同期を有効にするまで、履歴はこのデバイスに保存されます。	0.50	PASS	judge read vs en source + specifier/keyword checks green
+guest.deleteLocalData	Delete local data	ローカルデータを削除	0.59	PASS	judge read vs en source + specifier/keyword checks green
+guest.deleteLocalDataConfirmTitle	Delete local data?	ローカルデータを削除しますか？	0.83	PASS	judge read vs en source + specifier/keyword checks green
+guest.deleteLocalDataConfirmMessage	This permanently deletes all time entries, tasks, categories, drafts, and pending local data on this device. No account is involved, so there is nothing to sync or recover afterwards.	このデバイス上のすべての時間エントリ、タスク、カテゴリ、下書き、保留中のローカルデータを完全に削除します。アカウントは使用していないため、同期や復元はできません。	0.44	PASS	judge read vs en source + specifier/keyword checks green
+syncEnrollment.title	Enable sync	同期を有効にする	0.73	PASS	judge read vs en source + specifier/keyword checks green
+syncEnrollment.message	Your on-device history, categories and tasks are added to your account automatically. Existing account data is kept.	このデバイス上の履歴、カテゴリ、タスクはアカウントに自動的に追加されます。既存のアカウントデータは保持されます。	0.48	PASS	judge read vs en source + specifier/keyword checks green
+syncEnrollment.preparing	Preparing your account…	アカウントを準備しています…	0.61	PASS	judge read vs en source + specifier/keyword checks green
+syncEnrollment.cancel	Cancel	キャンセル	0.83	PASS	judge read vs en source + specifier/keyword checks green
+syncEnrollment.retry	Try again	再試行	0.33	PASS	judge read vs en source + specifier/keyword checks green
+syncEnrollment.error.preparation	Couldn’t prepare your account. Check your connection and try again.	アカウントを準備できませんでした。接続を確認して再試行してください。	0.51	PASS	judge read vs en source + specifier/keyword checks green
+syncEnrollment.error.inProgress	Sync setup is already in progress.	同期の設定は既に進行中です。	0.41	PASS	judge read vs en source + specifier/keyword checks green
+syncEnrollment.error.noDataset	There is no on-device history to import.	インポートするデバイス上の履歴がありません。	0.55	PASS	judge read vs en source + specifier/keyword checks green
+syncEnrollment.error.cancelled	Sync setup was cancelled.	同期の設定はキャンセルされました。	0.68	PASS	judge read vs en source + specifier/keyword checks green
+syncEnrollment.error.unavailable	Sync setup is unavailable. Try again.	同期の設定は利用できません。再試行してください。	0.65	PASS	judge read vs en source + specifier/keyword checks green
+track.resumeDormant	Resume %@	%@を再開	0.56	PASS	judge read vs en source + specifier/keyword checks green
+emailEntry.title	Continue with Email	メールアドレスで続ける	0.58	PASS	judge read vs en source + specifier/keyword checks green
+emailEntry.email	Email	メールアドレス	1.40	PASS	PASS with 1.3x flag (1.40x short-source artifact); メールアドレス is the only correct full term; shipped es-419 precedent 3.6x on same key; rendered-fit proof in §4
+emailEntry.subtitle	Enter your email and we’ll send you a one-time code.	メールアドレスを入力すると、ワンタイムコードをお送りします。	0.58	PASS	judge read vs en source + specifier/keyword checks green
+emailEntry.submit	Continue	続ける	0.38	PASS	judge read vs en source + specifier/keyword checks green
+otp.title	Enter Code	コードを入力	0.60	PASS	judge read vs en source + specifier/keyword checks green
+otp.sentTo	Enter the 6-digit code sent to %@	%@に送信された6桁のコードを入力してください	0.70	PASS	judge read vs en source + specifier/keyword checks green
+otp.resend	Resend code	コードを再送	0.55	PASS	judge read vs en source + specifier/keyword checks green
+otp.resendCountdown	Resend code in %ds	%d秒後にコードを再送できます	0.83	PASS	judge read vs en source + specifier/keyword checks green
+otp.codeLabel	One-time code, %d digits	ワンタイムコード、%d桁	0.50	PASS	judge read vs en source + specifier/keyword checks green
+otp.codeHint	Double tap to edit	ダブルタップで編集	0.50	PASS	judge read vs en source + specifier/keyword checks green
+signOut.cancel	Cancel	キャンセル	0.83	PASS	judge read vs en source + specifier/keyword checks green
+account.title	Account	アカウント	0.71	PASS	judge read vs en source + specifier/keyword checks green
+account.identitySection	Account	アカウント	0.71	PASS	judge read vs en source + specifier/keyword checks green
+account.identityFooter	Signing out keeps this device's data. Signing back in restores it.	サインアウトしてもこのデバイスのデータは保持されます。再度サインインすると復元されます。	0.67	PASS	judge read vs en source + specifier/keyword checks green
+account.thisDeviceSection	This Device	このデバイス	0.55	PASS	judge read vs en source + specifier/keyword checks green
+account.thisDeviceFooter	Removes only this account's data from this device and signs you out. Synced data stays on the relay.	このアカウントのデータをこのデバイスからのみ削除し、サインアウトします。同期済みデータはリレーに残ります。	0.53	PASS	judge read vs en source + specifier/keyword checks green
+account.deleteLocalData	Delete local data	ローカルデータを削除	0.59	PASS	judge read vs en source + specifier/keyword checks green
+account.signOutConfirmTitle	Sign out?	サインアウトしますか？	1.22	PASS	judge read vs en source + specifier/keyword checks green
+account.signOutConfirmMessage	You will be signed out on this device. Your data stays on this device and on the relay.	このデバイスでサインアウトします。データはこのデバイスとリレーに残ります。	0.43	PASS	judge read vs en source + specifier/keyword checks green
+account.permanentSection	Permanent Deletion	完全な削除	0.28	PASS	judge read vs en source + specifier/keyword checks green
+account.permanentFooter	Permanently deletes your Lifio account and synced data, plus this account's data on this device. Your other devices will be signed out.	Lifioアカウントと同期済みデータを完全に削除し、このデバイス上のこのアカウントのデータも削除します。他のデバイスはサインアウトされます。	0.52	PASS	judge read vs en source + specifier/keyword checks green
+account.deleteTitle	Delete account and local data?	アカウントとローカルデータを削除しますか？	0.70	PASS	judge read vs en source + specifier/keyword checks green
+account.deleteMessage	This permanently deletes your Lifio account and all synced entries, categories, and notes, and removes this account's data from this device. Your other devices will be signed out.	Lifioアカウントとすべての同期済みエントリ、カテゴリ、メモを完全に削除し、このデバイスからこのアカウントのデータを削除します。他のデバイスはサインアウトされます。	0.46	PASS	judge read vs en source + specifier/keyword checks green
+account.deleteConfirm	Delete account and local data	アカウントとローカルデータを削除	0.55	PASS	judge read vs en source + specifier/keyword checks green
+account.deletingProgress	Deleting account…	アカウントを削除しています…	0.82	PASS	judge read vs en source + specifier/keyword checks green
+account.deleteError	Could not delete your account. Please try again.	アカウントを削除できませんでした。再試行してください。	0.56	PASS	judge read vs en source + specifier/keyword checks green
+account.deleteFailedTitle	Couldn't delete account	アカウントを削除できませんでした	0.70	PASS	judge read vs en source + specifier/keyword checks green
+account.deleteOffline	You are offline. Connect and try again.	オフラインです。接続して再試行してください。	0.56	PASS	judge read vs en source + specifier/keyword checks green
+account.deleteOfflineTitle	You're offline	オフラインです	0.50	PASS	judge read vs en source + specifier/keyword checks green
+account.stillExists	Your account still exists. No data was deleted.	アカウントはまだ存在します。データは削除されませんでした。	0.62	PASS	judge read vs en source + specifier/keyword checks green
+account.stillExistsTitle	Account still exists	アカウントはまだ存在します	0.65	PASS	judge read vs en source + specifier/keyword checks green
+account.pendingAppleUnlink	Account deleted. Apple authorization unlinking is still in progress and completes automatically.	アカウントは削除されました。Apple認証の解除はまだ進行中で、自動的に完了します。	0.44	PASS	judge read vs en source + specifier/keyword checks green
+account.cleanupRetryTitle	Finish account cleanup	アカウントのクリーンアップを完了	0.73	PASS	judge read vs en source + specifier/keyword checks green
+account.cleanupRetryMessage	Your account was deleted, but some local data could not be removed. Retry cleanup now.	アカウントは削除されましたが、一部のローカルデータを削除できませんでした。今すぐクリーンアップを再試行してください。	0.67	PASS	judge read vs en source + specifier/keyword checks green
+account.cleanupRetryConfirm	Clean up now	今すぐクリーンアップ	0.83	PASS	judge read vs en source + specifier/keyword checks green
+common.and	and	と	0.33	PASS	judge read vs en source + specifier/keyword checks green
+validation.emailEmpty	Email is required.	メールアドレスを入力してください。	0.94	PASS	judge read vs en source + specifier/keyword checks green
+validation.email.prefix	Email must	メールアドレスは	0.80	PASS	judge read vs en source + specifier/keyword checks green
+validation.email.rule.invalid	be a valid email address	正しい形式で入力してください	0.58	PASS	REVISED pass — dropped repeated メールアドレス (prefix names the field); composes メールアドレスは 正しい形式で入力してください.; re-read after rewrite
+validation.email.rule.tooLong	be at most 254 characters	254文字以内にしてください	0.56	PASS	judge read vs en source + specifier/keyword checks green
+validation.otpEmpty	Enter the code.	コードを入力してください。	0.87	PASS	judge read vs en source + specifier/keyword checks green
+validation.otp.prefix	Code must	コードは	0.44	PASS	judge read vs en source + specifier/keyword checks green
+validation.otp.rule.invalid	be a 6-digit code	6桁の数字にしてください	0.71	PASS	REVISED pass — dropped repeated コード (prefix コードは names the field); composes コードは 6桁の数字にしてください.; re-read after rewrite
+error.invalid_body	Please check your input.	入力内容を確認してください。	0.58	PASS	judge read vs en source + specifier/keyword checks green
+error.internal_error	The server encountered an error. Please try again.	サーバーでエラーが発生しました。再試行してください。	0.52	PASS	judge read vs en source + specifier/keyword checks green
+error.rate_limited	Too many attempts. Try again later.	試行回数が多すぎます。しばらくしてから再試行してください。	0.83	PASS	judge read vs en source + specifier/keyword checks green
+error.invalid_otp	Incorrect code. Try again.	コードが正しくありません。再試行してください。	0.88	PASS	judge read vs en source + specifier/keyword checks green
+error.otp_expired	This code has expired. Request a new one.	このコードは有効期限が切れています。新しいコードをリクエストしてください。	0.90	PASS	judge read vs en source + specifier/keyword checks green
+error.otp_attempts_exceeded	Too many attempts. Request a new code.	試行回数が多すぎます。新しいコードをリクエストしてください。	0.79	PASS	judge read vs en source + specifier/keyword checks green
+error.invalid_refresh	Session expired. Please sign in again.	セッションの有効期限が切れました。再度サインインしてください。	0.82	PASS	judge read vs en source + specifier/keyword checks green
+error.token_reuse	Session invalidated for security. Please sign in again.	セキュリティのためセッションは無効になりました。再度サインインしてください。	0.69	PASS	judge read vs en source + specifier/keyword checks green
+error.offline	You are offline.	オフラインです。	0.50	PASS	judge read vs en source + specifier/keyword checks green
+error.unknown	Something went wrong. Please try again.	問題が発生しました。再試行してください。	0.51	PASS	judge read vs en source + specifier/keyword checks green
+error.unauthorized	Session expired. Please sign in again.	セッションの有効期限が切れました。再度サインインしてください。	0.82	PASS	judge read vs en source + specifier/keyword checks green
+error.invalid_request	Missing device information. Please update the app and try again.	デバイス情報がありません。アプリを更新して再試行してください。	0.48	PASS	judge read vs en source + specifier/keyword checks green
+error.refresh_expired	Session expired. Please sign in again.	セッションの有効期限が切れました。再度サインインしてください。	0.82	PASS	judge read vs en source + specifier/keyword checks green
+error.refresh_attempt_completed	Session already updated. Please try again.	セッションは既に更新されています。再試行してください。	0.64	PASS	judge read vs en source + specifier/keyword checks green
+error.refresh_attempt_conflict	Sign-in conflict. Please try again.	サインインの競合が発生しました。再試行してください。	0.74	PASS	judge read vs en source + specifier/keyword checks green
+error.apple_not_configured	Sign in with Apple is temporarily unavailable. Please try again later.	Appleでサインインは一時的に利用できません。しばらくしてから再試行してください。	0.60	PASS	judge read vs en source + specifier/keyword checks green
+error.invalid_apple_token	Sign in with Apple failed. Please try again.	Appleでのサインインに失敗しました。再試行してください。	0.68	PASS	judge read vs en source + specifier/keyword checks green
+appleSignIn.title	Sign in with Apple	Appleでサインイン	0.61	PASS	judge read vs en source + specifier/keyword checks green
+appleSignIn.error	Sign in with Apple failed. Please try again.	Appleでのサインインに失敗しました。再試行してください。	0.68	PASS	judge read vs en source + specifier/keyword checks green
+timer.start	Start	開始	0.40	PASS	judge read vs en source + specifier/keyword checks green
+timer.stop	Stop	停止	0.50	PASS	judge read vs en source + specifier/keyword checks green
+timer.stopHint	Stops the timer and saves the entry	タイマーを停止してエントリを保存します	0.54	PASS	judge read vs en source + specifier/keyword checks green
+timer.idlePrompt	Enter an activity name to start	アクティビティ名を入力して開始	0.48	PASS	judge read vs en source + specifier/keyword checks green
+timer.namePlaceholder	What did you work on?	何に取り組みましたか？	0.52	PASS	judge read vs en source + specifier/keyword checks green
+timer.saved	Saved	保存しました	1.20	PASS	judge read vs en source + specifier/keyword checks green
+timer.saving	Saving…	保存しています…	1.14	PASS	judge read vs en source + specifier/keyword checks green
+timer.running	Running	実行中	0.43	PASS	judge read vs en source + specifier/keyword checks green
+timer.ready	Ready	準備完了	0.80	PASS	judge read vs en source + specifier/keyword checks green
+timer.chooserRecent	Recent	最近	0.33	PASS	judge read vs en source + specifier/keyword checks green
+timer.recentsEmptyHint	Activities you track will appear here.	記録したアクティビティはここに表示されます。	0.58	PASS	judge read vs en source + specifier/keyword checks green
+timer.selectActivity	Select %@	%@を選択	0.56	PASS	judge read vs en source + specifier/keyword checks green
+timer.compactStop	Stop and save timer	タイマーを停止して保存	0.58	PASS	judge read vs en source + specifier/keyword checks green
+timer.compactRunning	%@, timer running	%@、タイマー実行中	0.59	PASS	judge read vs en source + specifier/keyword checks green
+timer.startedAt	Started %@	%@に開始	0.50	PASS	PASS — terse nominal style matches ru/zh shipped precedent
+timer.startedYesterday	Started yesterday %@	昨日%@に開始	0.35	PASS	judge read vs en source + specifier/keyword checks green
+timer.startEditorTitle	Start time	開始時刻	0.40	PASS	judge read vs en source + specifier/keyword checks green
+timer.startToday	Today	今日	0.40	PASS	judge read vs en source + specifier/keyword checks green
+timer.startYesterday	Yesterday	昨日	0.22	PASS	judge read vs en source + specifier/keyword checks green
+timer.startConfirm	Confirm start time	開始時刻を確定	0.39	PASS	judge read vs en source + specifier/keyword checks green
+timer.startForward15	Move start 15 minutes later	開始を15分遅らせる	0.37	PASS	judge read vs en source + specifier/keyword checks green
+timer.startForward30	Move start 30 minutes later	開始を30分遅らせる	0.37	PASS	judge read vs en source + specifier/keyword checks green
+activity.savedWithDuration	Saved %@	%@を保存しました	1.12	PASS	judge read vs en source + specifier/keyword checks green
+tab.track	Track	記録	0.40	PASS	judge read vs en source + specifier/keyword checks green
+tab.history	History	履歴	0.29	PASS	judge read vs en source + specifier/keyword checks green
+tab.insights	Insights	インサイト	0.62	PASS	judge read vs en source + specifier/keyword checks green
+profile.title	Profile	プロフィール	0.86	PASS	judge read vs en source + specifier/keyword checks green
+profile.account	Account	アカウント	0.71	PASS	judge read vs en source + specifier/keyword checks green
+profile.signOut	Sign Out	サインアウト	0.75	PASS	judge read vs en source + specifier/keyword checks green
+profile.syncNow	Sync now	今すぐ同期	0.62	PASS	judge read vs en source + specifier/keyword checks green
+profile.syncing	Syncing…	同期しています…	1.00	PASS	judge read vs en source + specifier/keyword checks green
+profile.syncedSuccessfully	Synced successfully	同期が完了しました	0.47	PASS	judge read vs en source + specifier/keyword checks green
+profile.lastSynced.ago	%@ ago	%@前	0.50	PASS	judge read vs en source + specifier/keyword checks green
+profile.lastSynced.justNow	Less than a minute ago	1分以内	0.18	PASS	judge read vs en source + specifier/keyword checks green
+profile.syncError	Sync failed. Try again.	同期に失敗しました。再試行してください。	0.87	PASS	judge read vs en source + specifier/keyword checks green
+profile.categories	Categories	カテゴリ	0.40	PASS	judge read vs en source + specifier/keyword checks green
+profile.onDevice	On This Device	このデバイス上	0.50	PASS	judge read vs en source + specifier/keyword checks green
+profile.onDeviceFooter	Categories and time entries are stored on this device. Sync is optional.	カテゴリと時間エントリはこのデバイスに保存されます。同期は任意です。	0.47	PASS	judge read vs en source + specifier/keyword checks green
+profile.eraseLocalData	Erase local data	ローカルデータを消去	0.62	PASS	judge read vs en source + specifier/keyword checks green
+profile.eraseLocalDataConfirmTitle	Erase local data?	ローカルデータを消去しますか？	0.88	PASS	judge read vs en source + specifier/keyword checks green
+profile.eraseLocalDataConfirmMessage	This permanently deletes all categories, entries, and pending sync data on this device, and signs you out.	このデバイス上のすべてのカテゴリ、エントリ、保留中の同期データを完全に削除し、サインアウトします。	0.46	PASS	judge read vs en source + specifier/keyword checks green
+profile.eraseConfirm	Erase	消去	0.40	PASS	judge read vs en source + specifier/keyword checks green
+profile.eraseCancel	Cancel	キャンセル	0.83	PASS	judge read vs en source + specifier/keyword checks green
+profile.versionDebugSuffix	Debug	Debug	1.00	PASS	judge read vs en source + specifier/keyword checks green
+profile.versionInternalSuffix	Internal	Internal	1.00	PASS	judge read vs en source + specifier/keyword checks green
+history.emptyTitle	Nothing here yet	まだ何もありません	0.56	PASS	judge read vs en source + specifier/keyword checks green
+history.emptySubtitle	Your completed sessions will form a timeline here.	完了したセッションがここにタイムラインとして表示されます。	0.58	PASS	judge read vs en source + specifier/keyword checks green
+insights.emptyTitle	Nothing here yet	まだ何もありません	0.56	PASS	judge read vs en source + specifier/keyword checks green
+insights.emptySubtitle	Patterns emerge after you have tracked a little time.	少し記録するとパターンが見えてきます。	0.36	PASS	judge read vs en source + specifier/keyword checks green
+history.day.today	Today	今日	0.40	PASS	judge read vs en source + specifier/keyword checks green
+history.day.yesterday	Yesterday	昨日	0.22	PASS	judge read vs en source + specifier/keyword checks green
+history.inProgress	In progress	進行中	0.27	PASS	judge read vs en source + specifier/keyword checks green
+history.tracked	tracked	記録	0.29	PASS	judge read vs en source + specifier/keyword checks green
+history.hasNotes	has notes	メモあり	0.44	PASS	judge read vs en source + specifier/keyword checks green
+history.matching	matching	一致	0.25	PASS	judge read vs en source + specifier/keyword checks green
+history.search.prompt	Search entries by name and category	名前とカテゴリでエントリを検索	0.43	PASS	judge read vs en source + specifier/keyword checks green
+history.search.noResults	No matching entries	一致するエントリがありません	0.74	PASS	judge read vs en source + specifier/keyword checks green
+history.search.noResults.subtitle	Try different words or dates.	別の言葉や日付で試してください。	0.55	PASS	judge read vs en source + specifier/keyword checks green
+history.search.clear	Clear search	検索をクリア	0.50	PASS	judge read vs en source + specifier/keyword checks green
+history.search.hint	Example: morning gym in:name,notes started:2026-10-01..2026-10-31 OR swim has:notes	例：morning gym in:name,notes started:2026-10-01..2026-10-31 OR swim has:notes	0.92	PASS	judge read vs en source + specifier/keyword checks green
+history.search.notesLabel	Notes:	メモ：	0.50	PASS	judge read vs en source + specifier/keyword checks green
+history.search.error.unknown	Unknown qualifier \"%@\". Use in:, started:, ended:, duration:, or has:.	不明な修飾子「%@」です。in:、started:、ended:、duration:、has:を使ってください。	0.78	PASS	judge read vs en source + specifier/keyword checks green
+history.search.error.scope	Unknown field \"%@\". Use name, categories, or notes.	不明なフィールド「%@」です。name、categories、notesを使ってください。	0.85	PASS	judge read vs en source + specifier/keyword checks green
+history.search.error.empty	Missing value after \"%@\".	「%@」の後に値を入力してください。	0.67	PASS	judge read vs en source + specifier/keyword checks green
+history.search.error.quote	Unfinished quote. Close every \" and use \\\" or \\\\ inside phrases.	引用符が閉じられていません。すべての \" を閉じ、フレーズ内では \\\" または \\\\ を使ってください。	0.83	PASS	judge read vs en source + specifier/keyword checks green
+history.search.error.date	Check the date after \"%@\". Use YYYY-MM-DD, YYYY-MM-DDTHH:MM:SSZ, or HH:MM.	「%@」の日付を確認してください。YYYY-MM-DD、YYYY-MM-DDTHH:MM:SSZ、HH:MMの形式を使ってください。	0.87	PASS	judge read vs en source + specifier/keyword checks green
+history.search.error.range	Check the range \"%@\". Use A..B, A..*, or *..B with the earlier bound first.	範囲「%@」を確認してください。A..B、A..*、*..Bの形式で、古い方を先にしてください。	0.62	PASS	judge read vs en source + specifier/keyword checks green
+history.search.error.operator	Check \"%@\". Use AND/OR between groups; parentheses and negated qualifiers (except -has:notes and -has:category) are not supported.	「%@」を確認してください。グループ間はAND/ORを使ってください。括弧と否定修飾子（-has:notesと-has:categoryを除く）は使えません。	0.60	PASS	judge read vs en source + specifier/keyword checks green
+history.search.error.has	Check has:\"%@\". Use has:notes or has:category (negate with -has:).	has:「%@」を確認してください。has:notesまたはhas:categoryを使ってください（-has:で否定）。	0.90	PASS	judge read vs en source + specifier/keyword checks green
+history.search.error.time	Check the time in \"%@\". Use HH:MM or HH:MM:SS (00:00–23:59).	「%@」の時刻を確認してください。HH:MMまたはHH:MM:SS（00:00〜23:59）を使ってください。	0.89	PASS	judge read vs en source + specifier/keyword checks green
+history.search.error.duration	Check the duration in \"%@\". Use d/h/m/s units, e.g. 1h, 90m, 2d5h (largest unit first).	「%@」の期間を確認してください。d/h/m/s単位を使ってください（例：1h、90m、2d5h、大きい単位から順に）。	0.67	PASS	judge read vs en source + specifier/keyword checks green
+history.pull.offline	You're offline. Connect and try again.	オフラインです。接続して再試行してください。	0.58	PASS	judge read vs en source + specifier/keyword checks green
+history.syncError.title	Sync failed	同期に失敗しました	0.82	PASS	judge read vs en source + specifier/keyword checks green
+common.ok	OK	OK	1.00	PASS	judge read vs en source + specifier/keyword checks green
+insights.period.today	Today	今日	0.40	PASS	judge read vs en source + specifier/keyword checks green
+insights.period.week	This week	今週	0.22	PASS	judge read vs en source + specifier/keyword checks green
+insights.period.all	All time	全期間	0.38	PASS	judge read vs en source + specifier/keyword checks green
+insights.lens.category	By category	カテゴリ別	0.45	PASS	judge read vs en source + specifier/keyword checks green
+insights.lens.activity	By activity	アクティビティ別	0.73	PASS	judge read vs en source + specifier/keyword checks green
+insights.noCategory	Without category	カテゴリなし	0.38	PASS	judge read vs en source + specifier/keyword checks green
+insights.footnote	An entry with several categories counts fully toward each.	複数のカテゴリを持つエントリは、各カテゴリに全期間が計上されます。	0.57	PASS	judge read vs en source + specifier/keyword checks green
+insights.empty.today	Nothing tracked today yet.	今日はまだ記録がありません。	0.54	PASS	judge read vs en source + specifier/keyword checks green
+insights.empty.week	Nothing tracked this week yet.	今週はまだ記録がありません。	0.47	PASS	judge read vs en source + specifier/keyword checks green
+logTime.title	Log Time	時間を記録	0.62	PASS	judge read vs en source + specifier/keyword checks green
+logTime.cancel	Cancel	キャンセル	0.83	PASS	judge read vs en source + specifier/keyword checks green
+logTime.starts	Starts	開始	0.33	PASS	judge read vs en source + specifier/keyword checks green
+logTime.ends	Ends	終了	0.50	PASS	judge read vs en source + specifier/keyword checks green
+entry.editTitle	Edit entry	エントリを編集	0.70	PASS	judge read vs en source + specifier/keyword checks green
+entry.dismissLabel	Close	閉じる	0.60	PASS	judge read vs en source + specifier/keyword checks green
+entry.confirmAddLabel	Add entry	エントリを追加	0.78	PASS	judge read vs en source + specifier/keyword checks green
+entry.confirmSaveLabel	Save entry	エントリを保存	0.70	PASS	judge read vs en source + specifier/keyword checks green
+entry.deleteTitle	Delete this entry?	このエントリを削除しますか？	0.78	PASS	judge read vs en source + specifier/keyword checks green
+entry.deleteMessage	This entry will be deleted. You can shake to undo.	このエントリは削除されます。シェイクで元に戻せます。	0.52	PASS	judge read vs en source + specifier/keyword checks green
+entry.deleteConfirm	Delete	削除	0.33	PASS	judge read vs en source + specifier/keyword checks green
+entry.staleError	This entry changed elsewhere. Dismiss and reopen it, then try again.	このエントリは他の場所で変更されました。一度閉じて開き直してから再試行してください。	0.62	PASS	judge read vs en source + specifier/keyword checks green
+entry.nameLabel	Name	名前	0.50	PASS	judge read vs en source + specifier/keyword checks green
+entry.namePlaceholder	e.g. Gym	例：ジム	0.50	PASS	judge read vs en source + specifier/keyword checks green
+entry.duration	Duration: %@	所要時間：%@	0.58	PASS	judge read vs en source + specifier/keyword checks green
+entry.invalidInterval	End must be after Start	終了は開始より後にしてください	0.65	PASS	judge read vs en source + specifier/keyword checks green
+entry.categoriesLabel	Categories	カテゴリ	0.40	PASS	judge read vs en source + specifier/keyword checks green
+entry.notesLabel	Notes	メモ	0.40	PASS	judge read vs en source + specifier/keyword checks green
+entry.notesPlaceholder	Optional notes	任意のメモ	0.36	PASS	judge read vs en source + specifier/keyword checks green
+history.logTime	Log time	時間を記録	0.62	PASS	judge read vs en source + specifier/keyword checks green
+name.clear	Clear name	名前をクリア	0.60	PASS	judge read vs en source + specifier/keyword checks green
+name.pickerTitle	Choose name	名前を選択	0.45	PASS	judge read vs en source + specifier/keyword checks green
+name.pickerNoMatchHint	No matches — Done will use “%@” as a new name.	一致なし — 「完了」で“%@”を新しい名前として使います。	0.65	PASS	judge read vs en source + specifier/keyword checks green
+notes.editorSubtitle	%@ • %d/2000	%@ • %d/2000	1.00	PASS	judge read vs en source + specifier/keyword checks green
+notes.editorCounter	%d/2000	%d/2000	1.00	PASS	judge read vs en source + specifier/keyword checks green
+notes.editorPlaceholder	Dear diary...	今日はこんなことがあった…	1.00	PASS	judge read vs en source + specifier/keyword checks green
+notes.stopDecisionTitle	Timer stopped	タイマーを停止しました	0.85	PASS	judge read vs en source + specifier/keyword checks green
+notes.stopDecisionMessage	You have unsaved note changes. Review them before saving?	保存されていないメモの変更があります。保存前に確認しますか？	0.53	PASS	judge read vs en source + specifier/keyword checks green
+notes.stopDecisionReview	Review Notes	メモを確認	0.42	PASS	judge read vs en source + specifier/keyword checks green
+notes.stopDecisionDiscard	Discard Changes	変更を破棄	0.33	PASS	judge read vs en source + specifier/keyword checks green
+category.seed.work	Work	仕事	0.50	PASS	judge read vs en source + specifier/keyword checks green
+category.seed.hobby	Hobby	趣味	0.40	PASS	judge read vs en source + specifier/keyword checks green
+category.seed.sport	Sport	スポーツ	0.80	PASS	judge read vs en source + specifier/keyword checks green
+category.seed.education	Education	学習	0.22	PASS	PASS — 学習 is the natural category term (教育 is institutional); same semantic field as Education
+category.seed.relax	Relax	リラックス	1.00	PASS	judge read vs en source + specifier/keyword checks green
+category.seed.sleep	Sleep	睡眠	0.40	PASS	judge read vs en source + specifier/keyword checks green
+category.seed.entertainment	Entertainment	エンターテイメント	0.69	PASS	judge read vs en source + specifier/keyword checks green
+category.seed.food	Food	食事	0.50	PASS	judge read vs en source + specifier/keyword checks green
+undo.selected	Selected	選択済み	0.50	PASS	judge read vs en source + specifier/keyword checks green
+undo.notSelected	Not selected	未選択	0.25	PASS	judge read vs en source + specifier/keyword checks green
+undo.selectedPosition	Selected, %d of %d	選択中、%d／%d	0.50	PASS	PASS — full-width ／ fraction convention for compact a11y label
+manage.categories.title	Categories	カテゴリ	0.40	PASS	judge read vs en source + specifier/keyword checks green
+manage.categories.add	Add category	カテゴリを追加	0.58	PASS	judge read vs en source + specifier/keyword checks green
+manage.categories.emptyTitle	No categories yet	カテゴリはまだありません	0.71	PASS	judge read vs en source + specifier/keyword checks green
+manage.categories.emptySubtitle	Add one to tag your entries.	追加してエントリにタグを付けましょう。	0.68	PASS	judge read vs en source + specifier/keyword checks green
+manage.categories.rowA11y	Category	カテゴリ	0.50	PASS	judge read vs en source + specifier/keyword checks green
+manage.categories.editHint	Double-tap to edit.	ダブルタップで編集。	0.53	PASS	judge read vs en source + specifier/keyword checks green
+manage.categories.loading	Loading categories…	カテゴリを読み込んでいます…	0.74	PASS	judge read vs en source + specifier/keyword checks green
+delete.category.title	Delete category?	カテゴリを削除しますか？	0.75	PASS	judge read vs en source + specifier/keyword checks green
+delete.category.message	%@ will be untagged from all entries. Your entries are kept. You can shake to undo.	%@はすべてのエントリからタグを外されます。エントリは保持されます。シェイクで元に戻せます。	0.55	PASS	judge read vs en source + specifier/keyword checks green
+delete.category.confirm	Delete	削除	0.33	PASS	judge read vs en source + specifier/keyword checks green
+error.categoryExists	A category with this name already exists.	同じ名前のカテゴリが既にあります。	0.41	PASS	judge read vs en source + specifier/keyword checks green
+error.conflict	Edited on another device. Showing the latest version.	他のデバイスで編集されました。最新のバージョンを表示しています。	0.60	PASS	judge read vs en source + specifier/keyword checks green
+error.localPersistence	Could not save locally. Please try again.	ローカルに保存できませんでした。再試行してください。	0.63	PASS	judge read vs en source + specifier/keyword checks green
+categoryEditor.createTitle	New category	新しいカテゴリ	0.58	PASS	judge read vs en source + specifier/keyword checks green
+categoryEditor.editTitle	Edit category	カテゴリを編集	0.54	PASS	judge read vs en source + specifier/keyword checks green
+categoryEditor.nameLabel	Name	名前	0.50	PASS	judge read vs en source + specifier/keyword checks green
+categoryEditor.namePlaceholder	e.g. Sport	例：スポーツ	0.60	PASS	judge read vs en source + specifier/keyword checks green
+categoryEditor.iconLabel	Icon	アイコン	1.00	PASS	judge read vs en source + specifier/keyword checks green
+categoryEditor.iconUnavailable	This icon is unavailable on this iOS version and is shown as a tag.	このアイコンはこのiOSバージョンでは利用できず、タグとして表示されます。	0.55	PASS	judge read vs en source + specifier/keyword checks green
+categoryEditor.save	Save	保存	0.50	PASS	judge read vs en source + specifier/keyword checks green
+categoryEditor.cancel	Cancel	キャンセル	0.83	PASS	judge read vs en source + specifier/keyword checks green
+categoryEditor.dismissLabel	Close	閉じる	0.60	PASS	judge read vs en source + specifier/keyword checks green
+categoryEditor.confirmSaveLabel	Save category	カテゴリを保存	0.54	PASS	judge read vs en source + specifier/keyword checks green
+categoryEditor.delete	Delete category	カテゴリを削除	0.47	PASS	judge read vs en source + specifier/keyword checks green
+category.nameRequired	Enter a category name.	カテゴリ名を入力してください。	0.68	PASS	judge read vs en source + specifier/keyword checks green
+category.nameTooLong	Name must be at most 60 characters.	名前は60文字以内にしてください。	0.49	PASS	judge read vs en source + specifier/keyword checks green
+catalogIcon.clock	Clock	時計	0.40	PASS	judge read vs en source + specifier/keyword checks green
+catalogIcon.laptopcomputer	Laptop	ノートパソコン	1.17	PASS	judge read vs en source + specifier/keyword checks green
+catalogIcon.briefcase	Briefcase	ブリーフケース	0.78	PASS	judge read vs en source + specifier/keyword checks green
+catalogIcon.book	Book	本	0.25	PASS	judge read vs en source + specifier/keyword checks green
+catalogIcon.pencil.and.ruler	Pencil and ruler	鉛筆と定規	0.31	PASS	judge read vs en source + specifier/keyword checks green
+catalogIcon.brain.head.profile	Brain	脳	0.20	PASS	judge read vs en source + specifier/keyword checks green
+catalogIcon.figure.walk	Walking	歩行	0.29	PASS	judge read vs en source + specifier/keyword checks green
+catalogIcon.figure.run	Running	ランニング	0.71	PASS	judge read vs en source + specifier/keyword checks green
+catalogIcon.figure.strengthtraining	Strength training	筋力トレーニング	0.47	PASS	judge read vs en source + specifier/keyword checks green
+catalogIcon.figure.yoga	Yoga	ヨガ	0.50	PASS	judge read vs en source + specifier/keyword checks green
+catalogIcon.figure.cycling	Cycling	サイクリング	0.86	PASS	judge read vs en source + specifier/keyword checks green
+catalogIcon.figure.swimming	Swimming	水泳	0.25	PASS	judge read vs en source + specifier/keyword checks green
+catalogIcon.figure.soccer	Soccer	サッカー	0.67	PASS	judge read vs en source + specifier/keyword checks green
+catalogIcon.figure.basketball	Basketball	バスケットボール	0.80	PASS	judge read vs en source + specifier/keyword checks green
+catalogIcon.figure.tennis	Tennis	テニス	0.50	PASS	judge read vs en source + specifier/keyword checks green
+catalogIcon.figure.gymnastics	Gymnastics	体操	0.20	PASS	judge read vs en source + specifier/keyword checks green
+catalogIcon.figure.mindandbody	Mind and body	心と体	0.23	PASS	judge read vs en source + specifier/keyword checks green
+catalogIcon.figure.core.training	Core training	体幹トレーニング	0.62	PASS	judge read vs en source + specifier/keyword checks green
+catalogIcon.dumbbell	Dumbbell	ダンベル	0.50	PASS	judge read vs en source + specifier/keyword checks green
+catalogIcon.bicycle	Bicycle	自転車	0.43	PASS	judge read vs en source + specifier/keyword checks green
+catalogIcon.books	Books	書籍	0.40	PASS	judge read vs en source + specifier/keyword checks green
+catalogIcon.graduationcap	Graduation cap	卒業帽	0.21	PASS	judge read vs en source + specifier/keyword checks green
+catalogIcon.desktopcomputer	Desktop computer	デスクトップパソコン	0.62	PASS	judge read vs en source + specifier/keyword checks green
+catalogIcon.keyboard	Keyboard	キーボード	0.62	PASS	judge read vs en source + specifier/keyword checks green
+catalogIcon.gamecontroller	Game controller	ゲームコントローラー	0.67	PASS	judge read vs en source + specifier/keyword checks green
+catalogIcon.fork.knife	Fork and knife	フォークとナイフ	0.57	PASS	judge read vs en source + specifier/keyword checks green
+catalogIcon.cup.and.saucer	Cup and saucer	カップとソーサー	0.57	PASS	judge read vs en source + specifier/keyword checks green
+catalogIcon.carrot	Carrot	ニンジン	0.67	PASS	judge read vs en source + specifier/keyword checks green
+catalogIcon.bed.double	Bed	ベッド	1.00	PASS	judge read vs en source + specifier/keyword checks green
+catalogIcon.moon.stars	Moon and stars	月と星	0.21	PASS	judge read vs en source + specifier/keyword checks green
+catalogIcon.moon.zzz	Sleeping moon	眠りの月	0.31	PASS	judge read vs en source + specifier/keyword checks green
+catalogIcon.film	Film	映画	0.50	PASS	judge read vs en source + specifier/keyword checks green
+catalogIcon.music.note	Music note	音符	0.20	PASS	judge read vs en source + specifier/keyword checks green
+catalogIcon.guitar	Guitar	ギター	0.50	PASS	judge read vs en source + specifier/keyword checks green
+catalogIcon.camera	Camera	カメラ	0.50	PASS	judge read vs en source + specifier/keyword checks green
+catalogIcon.tv	Television	テレビ	0.30	PASS	judge read vs en source + specifier/keyword checks green
+catalogIcon.musicalnotes	Music notes	メロディー	0.45	PASS	PASS — deliberate disambiguation: 音符 taken by music.note; メロディー names the plural-notes icon, same referent
+catalogIcon.paintbrush	Paintbrush	絵筆	0.20	PASS	judge read vs en source + specifier/keyword checks green
+catalogIcon.house	House	家	0.20	PASS	judge read vs en source + specifier/keyword checks green
+catalogIcon.car.fill	Car	車	0.33	PASS	judge read vs en source + specifier/keyword checks green
+catalogIcon.airplane	Airplane	飛行機	0.38	PASS	judge read vs en source + specifier/keyword checks green
+catalogIcon.cart	Shopping cart	ショッピングカート	0.69	PASS	judge read vs en source + specifier/keyword checks green
+catalogIcon.phone	Phone	電話	0.40	PASS	judge read vs en source + specifier/keyword checks green
+catalogIcon.hammer	Hammer	ハンマー	0.67	PASS	judge read vs en source + specifier/keyword checks green
+catalogIcon.heart	Heart	ハート	0.60	PASS	judge read vs en source + specifier/keyword checks green
+catalogIcon.leaf	Leaf	葉	0.25	PASS	judge read vs en source + specifier/keyword checks green
+catalogIcon.sparkles	Sparkles	キラキラ	0.50	PASS	judge read vs en source + specifier/keyword checks green
+catalogIcon.pawprint	Paw print	足跡	0.22	PASS	judge read vs en source + specifier/keyword checks green
+catalogIcon.dog	Dog	犬	0.33	PASS	judge read vs en source + specifier/keyword checks green
+catalogIcon.cat	Cat	猫	0.33	PASS	judge read vs en source + specifier/keyword checks green
+catalogIcon.fish	Fish	魚	0.25	PASS	judge read vs en source + specifier/keyword checks green
+catalogIcon.bird	Bird	鳥	0.25	PASS	judge read vs en source + specifier/keyword checks green
+catalogIcon.washer	Washer	洗濯機	0.50	PASS	judge read vs en source + specifier/keyword checks green
+catalogIcon.dryer	Dryer	乾燥機	0.60	PASS	judge read vs en source + specifier/keyword checks green
+catalogIcon.dishwasher	Dishwasher	食洗機	0.30	PASS	judge read vs en source + specifier/keyword checks green
+catalogIcon.refrigerator	Refrigerator	冷蔵庫	0.25	PASS	judge read vs en source + specifier/keyword checks green
+catalogIcon.sofa	Sofa	ソファ	0.75	PASS	judge read vs en source + specifier/keyword checks green
+catalogIcon.shower	Shower	シャワー	0.67	PASS	judge read vs en source + specifier/keyword checks green
+catalogIcon.lamp.table	Table lamp	テーブルランプ	0.70	PASS	judge read vs en source + specifier/keyword checks green
+catalogIcon.person.2	People	人々	0.33	PASS	judge read vs en source + specifier/keyword checks green
+catalogIcon.figure.and.child.holdinghands	Family	家族	0.33	PASS	judge read vs en source + specifier/keyword checks green
+catalogIcon.stroller	Stroller	ベビーカー	0.62	PASS	judge read vs en source + specifier/keyword checks green
+catalogIcon.teddybear	Teddy bear	テディベア	0.50	PASS	judge read vs en source + specifier/keyword checks green
+catalogIcon.stethoscope	Stethoscope	聴診器	0.27	PASS	judge read vs en source + specifier/keyword checks green
+catalogIcon.pill	Pill	薬	0.25	PASS	judge read vs en source + specifier/keyword checks green
+catalogIcon.tag	Tag	タグ	0.67	PASS	judge read vs en source + specifier/keyword checks green
+planner.title	My Day	マイデイ	0.67	PASS	judge read vs en source + specifier/keyword checks green
+planner.progressLabel	Done %1$d of %2$d	%1$d／%2$d件完了	0.71	PASS	judge read vs en source + specifier/keyword checks green
+planner.emptyHint	No tasks yet. Add one below.	タスクはまだありません。下から追加してください。	0.86	PASS	judge read vs en source + specifier/keyword checks green
+planner.inProgress	In progress	進行中	0.27	PASS	judge read vs en source + specifier/keyword checks green
+planner.composerPlaceholder	Add a task	タスクを追加	0.60	PASS	judge read vs en source + specifier/keyword checks green
+planner.createTitle	New task	新しいタスク	0.75	PASS	judge read vs en source + specifier/keyword checks green
+planner.add	Add	追加	0.67	PASS	judge read vs en source + specifier/keyword checks green
+planner.editorTitle	Edit task	タスクを編集	0.67	PASS	judge read vs en source + specifier/keyword checks green
+planner.save	Save	保存	0.50	PASS	judge read vs en source + specifier/keyword checks green
+planner.markDone	Mark done	完了にする	0.56	PASS	judge read vs en source + specifier/keyword checks green
+planner.reopen	Reopen	再開する	0.67	PASS	judge read vs en source + specifier/keyword checks green
+planner.noMatch	No matches	一致なし	0.40	PASS	judge read vs en source + specifier/keyword checks green
+planner.reorder	Reorder	並べ替え	0.57	PASS	judge read vs en source + specifier/keyword checks green
+planner.blockedStart	Stop the timer first.	先にタイマーを停止してください。	0.76	PASS	judge read vs en source + specifier/keyword checks green
+planner.nameTooLong	Name is too long (max %lld characters).	名前が長すぎます（最大%lld文字）。	0.49	PASS	judge read vs en source + specifier/keyword checks green
+planner.deleteRunning	You can't delete the running task	実行中のタスクは削除できません	0.45	PASS	judge read vs en source + specifier/keyword checks green
