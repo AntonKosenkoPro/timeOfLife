@@ -109,6 +109,9 @@ plural_keys = re.findall(r"<key>(zero|one|two|few|many|other)</key>", dtext)
 has_other = "other" in plural_keys
 extra_plurals = [k for k in plural_keys if k != "other"]
 lines.append(f"stringsdict other present: {has_other}, non-other plural keys (must be empty): {extra_plurals}")
+if not has_other or extra_plurals:
+    (ROOT / "parity-report.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    raise SystemExit(f"stringsdict must be other-only: has_other={has_other}, extra={extra_plurals}")
 
 (ROOT / "parity-report.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
