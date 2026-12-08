@@ -21,7 +21,7 @@
 
 ## 5. Packet, runtime QA, and evidence
 
-- [ ] 5.1 Produce the independent LLM three-family adjudication packet/report per #241 (per-key confidence, je/u choice, risk list) applying the German 1.3× review flag (flag for review; truncation or unresolved blockers fail, ratio alone does not)
+- [x] 5.1 Produce the independent LLM three-family adjudication packet/report per #241 (per-key confidence, je/u choice, risk list) applying the German 1.3× review flag (flag for review; truncation or unresolved blockers fail, ratio alone does not) — DONE: family-C 278 PASS / 40 REVISE / 0 BLOCK integrated (§8), 90-flag recount in §9–§10, sign-off in §14, zero unresolved blockers
 - [x] 5.2 Run runtime QA under the `nl` locale across full app + extension including guest/sync surfaces and app locale/fallback behavior
 - [x] 5.3 Record accessibility-size QA on iPad and compact iPhone plus a VoiceOver pass; record genuine Live Activity evidence (live session pixels, not widget previews)
 

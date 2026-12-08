@@ -13,21 +13,21 @@
 // Guest use (optional-account-sync: account is optional, sync only)
 "welcome.guestAction" = "Ga verder zonder account";
 "welcome.syncOptionalNote" = "Een account heb je alleen nodig om tussen apparaten te synchroniseren.";
-"profile.enableSync" = "Synchronisatie inschakelen";
+"profile.enableSync" = "Sync inschakelen";
 "profile.guestFooter" = "Je geschiedenis blijft op dit apparaat staan totdat je synchronisatie inschakelt.";
-"guest.deleteLocalData" = "Lokale gegevens verwijderen";
-"guest.deleteLocalDataConfirmTitle" = "Lokale gegevens verwijderen?";
+"guest.deleteLocalData" = "Wis lokale gegevens";
+"guest.deleteLocalDataConfirmTitle" = "Lokale gegevens wissen?";
 "guest.deleteLocalDataConfirmMessage" = "Hiermee verwijder je alle tijdregistraties, taken, categorieën, concepten en openstaande lokale gegevens op dit apparaat definitief. Er is geen account betrokken, dus er valt daarna niets te synchroniseren of te herstellen.";
-"syncEnrollment.title" = "Synchronisatie inschakelen";
+"syncEnrollment.title" = "Sync inschakelen";
 "syncEnrollment.message" = "Je geschiedenis, categorieën en taken op dit apparaat worden automatisch aan je account toegevoegd. Bestaande accountgegevens blijven behouden.";
 "syncEnrollment.preparing" = "Je account voorbereiden…";
 "syncEnrollment.cancel" = "Annuleer";
 "syncEnrollment.retry" = "Probeer opnieuw";
 "syncEnrollment.error.preparation" = "Je account kon niet worden voorbereid. Controleer je verbinding en probeer opnieuw.";
-"syncEnrollment.error.inProgress" = "De synchronisatie-instelling is al bezig.";
+"syncEnrollment.error.inProgress" = "Synchronisatie wordt al ingesteld.";
 "syncEnrollment.error.noDataset" = "Er is geen geschiedenis op dit apparaat om te importeren.";
-"syncEnrollment.error.cancelled" = "De synchronisatie-instelling is geannuleerd.";
-"syncEnrollment.error.unavailable" = "De synchronisatie-instelling is niet beschikbaar. Probeer opnieuw.";
+"syncEnrollment.error.cancelled" = "Het instellen van synchronisatie is geannuleerd.";
+"syncEnrollment.error.unavailable" = "Je kunt synchronisatie nu niet instellen. Probeer opnieuw.";
 "track.resumeDormant" = "%@ hervatten";
 
 // Email entry (passwordless: sign-in + sign-up collapse into email → OTP)
@@ -39,7 +39,7 @@
 // OTP entry
 "otp.title" = "Voer code in";
 "otp.sentTo" = "Voer de 6-cijferige code in die naar %@ is gestuurd";
-"otp.resend" = "Code opnieuw sturen";
+"otp.resend" = "Stuur code opnieuw";
 "otp.resendCountdown" = "Code opnieuw sturen over %ds";
 "otp.codeLabel" = "Eenmalige code, %d cijfers";
 "otp.codeHint" = "Dubbeltik om te bewerken";
@@ -52,15 +52,15 @@
 "account.identitySection" = "Account";
 "account.identityFooter" = "Bij uitloggen blijven de gegevens op dit apparaat bewaard. Opnieuw inloggen herstelt ze.";
 "account.thisDeviceSection" = "Dit apparaat";
-"account.thisDeviceFooter" = "Verwijdert alleen de gegevens van dit account van dit apparaat en logt je uit. Gesynchroniseerde gegevens blijven op de relay staan.";
+"account.thisDeviceFooter" = "Verwijdert alleen de gegevens van dit account van dit apparaat en logt je uit. Gesynchroniseerde gegevens blijven op de synchronisatieserver staan.";
 "account.deleteLocalData" = "Lokale gegevens verwijderen";
 "account.signOutConfirmTitle" = "Uitloggen?";
-"account.signOutConfirmMessage" = "Je wordt op dit apparaat uitgelogd. Je gegevens blijven op dit apparaat en op de relay staan.";
+"account.signOutConfirmMessage" = "Je wordt op dit apparaat uitgelogd. Je gegevens blijven op dit apparaat en op de synchronisatieserver staan.";
 "account.permanentSection" = "Definitief verwijderen";
 "account.permanentFooter" = "Verwijdert je Lifio-account en gesynchroniseerde gegevens definitief, plus de gegevens van dit account op dit apparaat. Je andere apparaten worden uitgelogd.";
-"account.deleteTitle" = "Account en lokale gegevens verwijderen?";
+"account.deleteTitle" = "Account en lokale gegevens wissen?";
 "account.deleteMessage" = "Hiermee verwijder je je Lifio-account en alle gesynchroniseerde registraties, categorieën en notities definitief, en worden de gegevens van dit account van dit apparaat verwijderd. Je andere apparaten worden uitgelogd.";
-"account.deleteConfirm" = "Account en lokale gegevens verwijderen";
+"account.deleteConfirm" = "Wis account en lokale gegevens";
 "account.deletingProgress" = "Account verwijderen…";
 "account.deleteError" = "Je account kon niet worden verwijderd. Probeer opnieuw.";
 "account.deleteFailedTitle" = "Account kon niet worden verwijderd";
@@ -119,7 +119,7 @@
 "timer.chooserRecent" = "Recent";
 "timer.recentsEmptyHint" = "Activiteiten die je bijhoudt, verschijnen hier.";
 "timer.selectActivity" = "Selecteer %@";
-"timer.compactStop" = "Timer stoppen en bewaren";
+"timer.compactStop" = "Stop en bewaar timer";
 "timer.compactRunning" = "%@, timer loopt";
 "timer.startedAt" = "Gestart %@";
 "timer.startedYesterday" = "Gisteren gestart %@";
@@ -134,13 +134,13 @@
 "activity.savedWithDuration" = "Bewaard %@";
 
 // App shell
-"tab.track" = "Track";
-"tab.history" = "Geschiedenis";
+"tab.track" = "Bijhouden";
+"tab.history" = "Historie";
 "tab.insights" = "Inzichten";
 "profile.title" = "Profiel";
 "profile.account" = "Account";
 "profile.signOut" = "Uitloggen";
-"profile.syncNow" = "Nu synchroniseren";
+"profile.syncNow" = "Sync nu";
 "profile.syncing" = "Synchroniseren…";
 "profile.syncedSuccessfully" = "Gesynchroniseerd";
 "profile.lastSynced.ago" = "%@ geleden";
@@ -149,7 +149,7 @@
 "profile.categories" = "Categorieën";
 "profile.onDevice" = "Op dit apparaat";
 "profile.onDeviceFooter" = "Categorieën en tijdregistraties worden op dit apparaat bewaard. Synchronisatie is optioneel.";
-"profile.eraseLocalData" = "Lokale gegevens wissen";
+"profile.eraseLocalData" = "Wis lokale gegevens";
 "profile.eraseLocalDataConfirmTitle" = "Lokale gegevens wissen?";
 "profile.eraseLocalDataConfirmMessage" = "Hiermee verwijder je alle categorieën, registraties en openstaande synchronisatiegegevens op dit apparaat definitief, en word je uitgelogd.";
 "profile.eraseConfirm" = "Wis";
@@ -162,9 +162,9 @@
 "profile.versionInternalSuffix" = "Internal";
 
 // Destination empty states
-"history.emptyTitle" = "Nog niets hier";
+"history.emptyTitle" = "Hier is nog niets";
 "history.emptySubtitle" = "Je voltooide sessies vormen hier een tijdlijn.";
-"insights.emptyTitle" = "Nog niets hier";
+"insights.emptyTitle" = "Hier is nog niets";
 "insights.emptySubtitle" = "Patronen verschijnen zodra je wat tijd hebt geregistreerd.";
 
 // History day-group labels
@@ -175,27 +175,27 @@
 "history.inProgress" = "Bezig";
 
 // Day total suffix
-"history.tracked" = "geregistreerd";
+"history.tracked" = "gelogd";
 
 // Notes indicator (history-entry-list)
-"history.hasNotes" = "heeft notities";
+"history.hasNotes" = "met notities";
 
 // History search (history-search)
-"history.matching" = "overeenkomende";
+"history.matching" = "gevonden";
 "history.search.prompt" = "Zoek registraties op naam en categorie";
 "history.search.noResults" = "Geen overeenkomende registraties";
 "history.search.noResults.subtitle" = "Probeer andere woorden of datums.";
-"history.search.clear" = "Zoekopdracht wissen";
+"history.search.clear" = "Wis zoekopdracht";
 "history.search.hint" = "Voorbeeld: morning gym in:name,notes started:2026-10-01..2026-10-31 OR swim has:notes";
 "history.search.notesLabel" = "Notities:";
-"history.search.error.unknown" = "Onbekende kwalificatie \"%@\". Gebruik in:, started:, ended:, duration: of has:.";
+"history.search.error.unknown" = "Onbekende zoekoperator '%@'. Gebruik in:, started:, ended:, duration: of has:.";
 "history.search.error.scope" = "Onbekend veld \"%@\". Gebruik name, categories of notes.";
 "history.search.error.empty" = "Waarde ontbreekt na \"%@\".";
 "history.search.error.quote" = "Niet-afgesloten aanhalingsteken. Sluit elke \" af en gebruik \\\" of \\\\ in woordgroepen.";
 "history.search.error.date" = "Controleer de datum na \"%@\". Gebruik YYYY-MM-DD, YYYY-MM-DDTHH:MM:SSZ of HH:MM.";
 "history.search.error.range" = "Controleer het bereik \"%@\". Gebruik A..B, A..* of *..B met eerst de vroegste grens.";
-"history.search.error.operator" = "Controleer \"%@\". Gebruik AND/OR tussen groepen; haakjes en ontkende kwalificaties (behalve -has:notes en -has:category) worden niet ondersteund.";
-"history.search.error.has" = "Controleer has:\"%@\". Gebruik has:notes of has:category (ontken met -has:).";
+"history.search.error.operator" = "Controleer '%@'. Gebruik AND/OR tussen groepen; haakjes en zoekoperators met een minteken worden niet ondersteund, behalve -has:notes en -has:category.";
+"history.search.error.has" = "Controleer has:\"%@\". Gebruik has:notes of has:category. Gebruik -has: om te ontkennen.";
 "history.search.error.time" = "Controleer de tijd in \"%@\". Gebruik HH:MM of HH:MM:SS (00:00–23:59).";
 "history.search.error.duration" = "Controleer de duur in \"%@\". Gebruik d/h/m/s-eenheden, bijv. 1h, 90m, 2d5h (grootste eenheid eerst).";
 
@@ -211,7 +211,7 @@
 "insights.lens.category" = "Per categorie";
 "insights.lens.activity" = "Per activiteit";
 "insights.noCategory" = "Zonder categorie";
-"insights.footnote" = "Een registratie met meerdere categorieën telt volledig mee voor elk ervan.";
+"insights.footnote" = "Elke gekoppelde categorie telt de hele registratie mee.";
 "insights.empty.today" = "Vandaag nog niets geregistreerd.";
 "insights.empty.week" = "Deze week nog niets geregistreerd.";
 
@@ -226,12 +226,12 @@
 // Unified entry form (entry-editor spec: EDIT modes)
 "entry.editTitle" = "Registratie bewerken";
 "entry.dismissLabel" = "Sluit";
-"entry.confirmAddLabel" = "Registratie toevoegen";
-"entry.confirmSaveLabel" = "Registratie bewaren";
+"entry.confirmAddLabel" = "Voeg registratie toe";
+"entry.confirmSaveLabel" = "Bewaar registratie";
 "entry.deleteTitle" = "Deze registratie verwijderen?";
 "entry.deleteMessage" = "Deze registratie wordt verwijderd. Schud om ongedaan te maken.";
 "entry.deleteConfirm" = "Verwijder";
-"entry.staleError" = "Deze registratie is elders gewijzigd. Sluit deze en open hem opnieuw, en probeer het dan nog eens.";
+"entry.staleError" = "Deze registratie is elders gewijzigd. Sluit de registratie, open die opnieuw en probeer het nog eens.";
 "entry.nameLabel" = "Naam";
 "entry.namePlaceholder" = "bijv. Sportschool";
 "entry.duration" = "Duur: %@";
@@ -246,13 +246,13 @@
 // Name picker (dedicated-name-picker: shared push page)
 "name.clear" = "Naam wissen";
 "name.pickerTitle" = "Kies een naam";
-"name.pickerNoMatchHint" = "Geen overeenkomsten — Gereed gebruikt “%@” als nieuwe naam.";
-"notes.editorSubtitle" = "%@ • %d/2000";
+"name.pickerNoMatchHint" = "Geen overeenkomsten. Met 'Gereed' gebruik je '%@' als nieuwe naam.";
+"notes.editorSubtitle" = "%@ • Tekens: %d/2000";
 "notes.editorCounter" = "%d/2000";
 "notes.editorPlaceholder" = "Lief dagboek...";
 // Post-stop notes decision (preserve-running-notes-on-live-stop)
 "notes.stopDecisionTitle" = "Timer gestopt";
-"notes.stopDecisionMessage" = "Je hebt niet-bewaarde notitiewijzigingen. Bekijk ze vóór het bewaren?";
+"notes.stopDecisionMessage" = "Je hebt wijzigingen in je notities die nog niet zijn bewaard. Wil je ze bekijken voordat je ze bewaart?";
 "notes.stopDecisionReview" = "Notities bekijken";
 "notes.stopDecisionDiscard" = "Wijzigingen verwerpen";
 
@@ -273,13 +273,13 @@
 
 // Manage categories (category-management D4)
 "manage.categories.title" = "Categorieën";
-"manage.categories.add" = "Categorie toevoegen";
+"manage.categories.add" = "Voeg categorie toe";
 "manage.categories.emptyTitle" = "Nog geen categorieën";
 "manage.categories.emptySubtitle" = "Voeg er een toe om je registraties te labelen.";
 "manage.categories.rowA11y" = "Categorie";
 "manage.categories.editHint" = "Dubbeltik om te bewerken.";
 "manage.categories.loading" = "Categorieën laden…";
-"delete.category.title" = "Categorie verwijderen?";
+"delete.category.title" = "Categorie wissen?";
 "delete.category.message" = "%@ wordt bij alle registraties losgekoppeld. Je registraties blijven behouden. Schud om ongedaan te maken.";
 "delete.category.confirm" = "Verwijder";
 "error.categoryExists" = "Er bestaat al een categorie met deze naam.";
@@ -296,8 +296,8 @@
 "categoryEditor.save" = "Bewaar";
 "categoryEditor.cancel" = "Annuleer";
 "categoryEditor.dismissLabel" = "Sluit";
-"categoryEditor.confirmSaveLabel" = "Categorie bewaren";
-"categoryEditor.delete" = "Categorie verwijderen";
+"categoryEditor.confirmSaveLabel" = "Bewaar categorie";
+"categoryEditor.delete" = "Wis categorie";
 "category.nameRequired" = "Voer een categorienaam in.";
 "category.nameTooLong" = "Naam mag uit maximaal 60 tekens bestaan.";
 
@@ -320,7 +320,7 @@
 "catalogIcon.figure.gymnastics" = "Gymnastiek";
 "catalogIcon.figure.mindandbody" = "Lichaam en geest";
 "catalogIcon.figure.core.training" = "Coretraining";
-"catalogIcon.dumbbell" = "Halter";
+"catalogIcon.dumbbell" = "Dumbbell";
 "catalogIcon.bicycle" = "Fiets";
 "catalogIcon.books" = "Boeken";
 "catalogIcon.graduationcap" = "Afstudeerhoed";
@@ -371,7 +371,7 @@
 
 // Day planner (add-day-planner)
 "planner.title" = "Mijn dag";
-"planner.progressLabel" = "Klaar %1$d van %2$d";
+"planner.progressLabel" = "%1$d/%2$d klaar";
 "planner.emptyHint" = "Nog geen taken. Voeg er hieronder een toe.";
 "planner.inProgress" = "Bezig";
 "planner.composerPlaceholder" = "Taak toevoegen";
@@ -379,7 +379,7 @@
 "planner.add" = "Voeg toe";
 "planner.editorTitle" = "Taak bewerken";
 "planner.save" = "Bewaar";
-"planner.markDone" = "Markeer als klaar";
+"planner.markDone" = "Vink af";
 "planner.reopen" = "Heropen";
 "planner.noMatch" = "Geen overeenkomsten";
 "planner.reorder" = "Herschikken";
