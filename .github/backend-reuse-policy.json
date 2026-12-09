@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "report_only": false,
+  "proof_ttl_hours": 24,
+  "required_lane_steps": [
+    "gofmt",
+    "go vet",
+    "golangci-lint",
+    "go test",
+    "PostgreSQL parity",
+    "coverage summary and gate"
+  ],
+  "snapshot_allowlist_prefixes": ["openspec/"],
+  "policy_paths": [
+    ".github/workflows/backend.yml",
+    "backend/go.mod",
+    "backend/go.sum"
+  ],
+  "environment": {
+    "equality_keys": ["xcode", "sim_runtime"],
+    "advisory_keys": ["image_version", "runner_name"],
+    "enforce_in_report_only": false,
+    "note": "Backend lane runs on Ubuntu with a Postgres service; no Xcode/simctl exists there, so environment comparison is always unverified and reuse is honored with an advisory under the 24h TTL (same posture as the iOS verdict on Ubuntu)."
+  }
+}

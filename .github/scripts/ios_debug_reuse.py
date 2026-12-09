@@ -1,16 +1,17 @@
 #!/usr/bin/env python3
-"""iOS Debug reuse decision helper (OpenSpec change speed-up-pr-checks).
+"""iOS Debug reuse decision helper (OpenSpec change fix-ios-debug-reuse-skip).
 
 Pure-python, stdlib-only selector logic shared by:
   - the `debug-decision` job in `.github/workflows/ios.yml` (live mode), and
   - `.github/scripts/tests/test_ios_debug_reuse.py` + `replay_270.py` (fixture mode).
 
-Decision contract (see `openspec/changes/speed-up-pr-checks/design.md`
+Decision contract (see `openspec/changes/fix-ios-debug-reuse-skip/design.md`
 decisions 1-3 and the `pr-check-verification` delta spec):
   - `run`            fresh Debug verification must execute (fail-open default).
   - `not-applicable` the PR has no applicable iOS inputs (Debug lane skipped).
-  - `reuse`          REPORT-ONLY: a prior verified success covers these inputs.
-                     The lane still executes; the gate records the would-reuse.
+  - `reuse`          a prior verified success covers these inputs.
+                     The lane skips before macOS allocation; the gate records
+                     the reused run and attempt.
 
 An unavailable reuse lookup selects `run`; only an internal selector error
 (exit 2: bad arguments, unreadable policy) fails the gate.
@@ -259,9 +260,12 @@ def evaluate(current, candidates, now, strict_env=False, policy=None):
     """Decide run/reuse/not-applicable.
 
     current: dict with event_name, ios_applicable, fork, repo, pr,
-             base_sha, head_sha, policy_hash, changed_outside_allowed (list),
+             base_sha, head_sha, policy_hash, changed_outside_allowed (list,
+             legacy fallback), changed_map (per-candidate map run_id ->
+             outside paths list),
              prior_head_ancestor (per-candidate map run_id -> bool),
              policy_equal (per-candidate map run_id -> bool),
+             lane (label recorded into evidence),
              current_env (dict|None).
     candidates: newest-first list of dicts with run_id, attempt, job_id,
              status, conclusion, reused (bool: lane skipped via prior reuse),
@@ -360,7 +364,11 @@ def evaluate(current, candidates, now, strict_env=False, policy=None):
             return ("run", "policy-change",
                     {"run_id": run_id,
                      "note": "workflow/selector/pins/harness changed"})
-        outside = current.get("changed_outside_allowed") or []
+        changed_map = current.get("changed_map") or {}
+        if key in changed_map:
+            outside = changed_map.get(key) or []
+        else:
+            outside = current.get("changed_outside_allowed") or []
         if outside:
             return ("run", "input-change",
                     {"run_id": run_id, "paths": outside[:10],
@@ -378,7 +386,8 @@ def evaluate(current, candidates, now, strict_env=False, policy=None):
                      "note": "proof older than %s h or undated" % ttl_hours})
         env = env_status(prov.get("env"), current.get("current_env"),
                          equality_keys, advisory_keys)
-        evidence = {"run_id": run_id, "attempt": cand.get("attempt"),
+        evidence = {"lane": current.get("lane", "debug"),
+                    "run_id": run_id, "attempt": cand.get("attempt"),
                     "job_id": cand.get("job_id"),
                     "prior_head": cand.get("head_sha"),
                     "provenance_merge": prov.get("merge_sha"),
@@ -388,8 +397,8 @@ def evaluate(current, candidates, now, strict_env=False, policy=None):
         if env[0] == "unverified" and strict_env:
             return ("run", "unverified-environment", evidence)
         if env[0] == "unverified":
-            evidence["advisory"] = ("report-only: environment not verified; "
-                                    "activation requires provenance artifacts")
+            evidence["advisory"] = ("environment not verified on Ubuntu verdict "
+                                    "runner; honored under 24h TTL")
         return ("reuse", "verified-equivalent-debug", evidence)
 
     return ("run", "no-prior-proof",
@@ -485,7 +494,18 @@ def main(argv=None):
     ap.add_argument("--head-sha", default="")
     ap.add_argument("--policy-hash", default="")
     ap.add_argument("--changed-outside-allowed", default="",
-                    help="newline-separated changed paths outside openspec/")
+                    help="newline-separated changed paths outside openspec/ "
+                         "(legacy fallback when --changed-map lacks the entry)")
+    ap.add_argument("--changed-map", default="{}",
+                    help="JSON {run_id: [outside paths]} per-candidate diff "
+                         "(fix-ios-debug-reuse-skip: replaces the union)")
+    ap.add_argument("--lane", default="debug",
+                    help="lane label recorded into evidence (debug, tooling, "
+                         "panels, backend); the skip predicate itself is "
+                         "lane-agnostic (per-lane-incremental-reuse)")
+    ap.add_argument("--required-steps", default="",
+                    help="JSON list overriding the policy's required lane steps "
+                         "for this lane (per-lane-incremental-reuse)")
     ap.add_argument("--ancestor-map", default="{}",
                     help="JSON {run_id: bool} prior-head ancestry")
     ap.add_argument("--policy-map", default="{}",
@@ -509,23 +529,30 @@ def main(argv=None):
     except (ValueError, OSError) as exc:
         print("ios-debug-reuse: internal error: %s" % exc, file=sys.stderr)
         return 2
-    if not policy.get("report_only", True):
-        print("ios-debug-reuse: internal error: policy report_only=false "
-              "requires the activation change (the lane still always runs)",
-              file=sys.stderr)
-        return 2
-
     try:
         candidates = json.loads(args.candidates)
         ancestor = json.loads(args.ancestor_map)
         policy_map = json.loads(args.policy_map)
+        changed_map_raw = json.loads(args.changed_map or "{}")
         now = parse_time(args.now) if args.now else datetime.datetime.now(datetime.timezone.utc)
         if (not isinstance(candidates, list)
                 or not all(isinstance(c, dict) for c in candidates)
                 or not isinstance(ancestor, dict)
-                or not isinstance(policy_map, dict)):
-            raise ValueError("candidates/ancestor/policy maps must be "
+                or not isinstance(policy_map, dict)
+                or not isinstance(changed_map_raw, dict)):
+            raise ValueError("candidates/ancestor/policy/changed maps must be "
                              "JSON list/object shapes")
+        for _mk, _mv in changed_map_raw.items():
+            if not isinstance(_mv, list) or any(not isinstance(_x, str) for _x in _mv):
+                raise ValueError("changed-map values must be string lists")
+        req_steps = None
+        if args.required_steps:
+            req_steps = json.loads(args.required_steps)
+            if (not isinstance(req_steps, list) or not req_steps
+                    or any(not isinstance(_x, str) or not _x for _x in req_steps)):
+                raise ValueError("required-steps must be a non-empty string list")
+        if req_steps is not None:
+            policy = dict(policy, required_lane_steps=list(req_steps))
     except ValueError as exc:
         print("ios-debug-reuse: internal error: %s" % exc, file=sys.stderr)
         return 2
@@ -534,7 +561,7 @@ def main(argv=None):
     except ValueError:
         # Fail-open: a garbled environment record must never fail the gate
         # or (worse) read as a match — it degrades to unverified, and the
-        # selector runs afresh (or reuses report-only with an advisory).
+        # selector runs afresh (or reuses with an advisory under the TTL).
         print("ios-debug-reuse: warning: unparseable --current-env; "
               "treating as unverified", file=sys.stderr)
         current_env = None
@@ -552,6 +579,8 @@ def main(argv=None):
         "head_sha": args.head_sha or None,
         "policy_hash": args.policy_hash or None,
         "changed_outside_allowed": changed,
+        "changed_map": {str(k): (v or []) for k, v in changed_map_raw.items()},
+        "lane": args.lane or "debug",
         "prior_head_ancestor": {str(k): v for k, v in ancestor.items()},
         "policy_equal": {str(k): v for k, v in policy_map.items()},
         "current_env": current_env,

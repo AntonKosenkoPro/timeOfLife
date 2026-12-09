@@ -105,13 +105,13 @@ jobs:
             echo "tooling=true" >> "$GITHUB_OUTPUT"
           fi
 
-  # Report-only Debug reuse decision (speed-up-pr-checks): for an applicable
+  # Debug reuse decision (fix-ios-debug-reuse-skip): for an applicable
   # Debug job the Ubuntu selector emits `run` or `reuse`; for a non-applicable
-  # PR it emits `not-applicable`. The lane below still executes in every
-  # applicable case (report-only: a `reuse` decision never skips macOS work);
-  # `ios-gate` cross-checks the decision against the actual lane outcome.
-  # An unavailable reuse lookup selects `run`; an unhandled selector failure
-  # (nonzero script exit) fails this job and therefore the gate.
+  # PR it emits `not-applicable`. A `reuse` decision skips the macOS lane
+  # before runner allocation (no queue); `ios-gate` cross-checks the decision
+  # against the actual lane outcome. An unavailable reuse lookup selects `run`;
+  # an unhandled selector failure (nonzero script exit) fails this job and
+  # therefore the gate.
   debug-decision:
     needs: [changes]
     runs-on: ubuntu-latest
@@ -120,9 +120,15 @@ jobs:
       contents: read
       actions: read
     outputs:
-      decision: ${{ steps.decide.outputs.decision }}
-      reason: ${{ steps.decide.outputs.reason }}
-      evidence: ${{ steps.decide.outputs.evidence }}
+      decision-debug: ${{ steps.decide.outputs.decision-debug }}
+      reason-debug: ${{ steps.decide.outputs.reason-debug }}
+      evidence-debug: ${{ steps.decide.outputs.evidence-debug }}
+      decision-tooling: ${{ steps.decide.outputs.decision-tooling }}
+      reason-tooling: ${{ steps.decide.outputs.reason-tooling }}
+      evidence-tooling: ${{ steps.decide.outputs.evidence-tooling }}
+      decision-panels: ${{ steps.decide.outputs.decision-panels }}
+      reason-panels: ${{ steps.decide.outputs.reason-panels }}
+      evidence-panels: ${{ steps.decide.outputs.evidence-panels }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -157,6 +163,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           EVENT: ${{ github.event_name }}
           IOS: ${{ needs.changes.outputs.ios }}
+          TOOL: ${{ needs.changes.outputs.tooling }}
+          PANELS: ${{ needs.changes.outputs.panels }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
           HEAD_REF: ${{ github.head_ref }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
@@ -171,7 +179,9 @@ jobs:
           # Push and non-PR events always verify (push/release never consume
           # PR results); the selector short-circuits, so skip the API scan.
           if [ "$EVENT" != "pull_request" ]; then
-            CANDIDATES="[]"; ANCESTOR="{}"; POLICY="{}"; CHANGED=""; LOOKUP_FAILED=false
+            CAND_D="[]"; CAND_T="[]"; CAND_P="[]"
+            ANCESTOR="{}"; POLICY="{}"; TOOLPOL="{}"; PANELPOL="{}"
+            CHANGED=""; TCH_D="{}"; TCH_T="{}"; TCH_P="{}"; LOOKUP_FAILED=false
           else
             # The checkout of a pull_request event is the tested merge commit
             # (GITHUB_SHA = refs/pull/N/merge); HEAD^2 recovers the PR head
@@ -185,7 +195,9 @@ jobs:
             # Bounded prior-run scan (newest first, same workflow + head
             # branch + repo, excluding this run). Any lookup failure resolves
             # to no candidates (selector fail-opens to run).
-            CANDIDATES="[]"; ANCESTOR="{}"; POLICY="{}"; CHANGED=""; LOOKUP_FAILED=false
+            CAND_D="[]"; CAND_T="[]"; CAND_P="[]"
+            ANCESTOR="{}"; POLICY="{}"; TOOLPOL="{}"; PANELPOL="{}"
+            CHANGED=""; TCH_D="{}"; TCH_T="{}"; TCH_P="{}"; LOOKUP_FAILED=false
             # Policy binding from the versioned policy file (single source
             # of truth): the live pathspec for the per-candidate policy diff
             # and the current-tree policy hash for --policy-hash. Either is
@@ -195,7 +207,7 @@ jobs:
             POLICY_HASH="$(git ls-tree -r HEAD 2>/dev/null | python3 -c 'import sys; sys.path.insert(0, ".github/scripts"); from ios_debug_reuse import load_policy, policy_hash_for_snap, snapshot_from_ls_tree; print(policy_hash_for_snap(snapshot_from_ls_tree(sys.stdin), load_policy().get("policy_paths")))' 2>/dev/null || true)"
             if RUNS="$(gh api "repos/$REPO/actions/workflows/ios.yml/runs?event=pull_request&branch=$HEAD_REF&per_page=10" 2>/dev/null)"; then
               IDS="$(printf '%s' "$RUNS" | python3 -c 'import json,sys; d=json.load(sys.stdin); print(" ".join(str(w["id"]) for w in d.get("workflow_runs",[]) if str(w.get("id")) != sys.argv[1] and (w.get("head_repository") or {}).get("full_name","")==sys.argv[2]))' "$RUN_ID" "$REPO" 2>/dev/null || true)"
-              CAND_JSON=""
+              CAND_D_JSON=""; CAND_T_JSON=""; CAND_P_JSON=""
               N=0
               for RID in $IDS; do
                 [ "$N" -ge 5 ] && break
@@ -205,8 +217,12 @@ jobs:
                 UPDATED="$(printf '%s' "$R" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("updated_at") or "")' 2>/dev/null)"
                 PHEAD="$(printf '%s' "$R" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("head_sha") or "")' 2>/dev/null)"
                 JOBS="$(gh api "repos/$REPO/actions/runs/$RID/attempts/$ATTEMPT/jobs" 2>/dev/null || true)"
-                LANE="$(printf '%s' "$JOBS" | python3 -c 'import json,sys; js=json.load(sys.stdin).get("jobs",[]); l=[j for j in js if j.get("name")=="lint-build-test"]; print(json.dumps(l[0]) if l else "null")' 2>/dev/null || echo null)"
-                [ "$LANE" != "null" ] || continue
+                LANE_D="$(printf '%s' "$JOBS" | python3 -c 'import json,sys; js=json.load(sys.stdin).get("jobs",[]); l=[j for j in js if j.get("name")=="lint-build-test"]; print(json.dumps(l[0]) if l else "null")' 2>/dev/null || echo null)"
+                LANE_T="$(printf '%s' "$JOBS" | python3 -c 'import json,sys; js=json.load(sys.stdin).get("jobs",[]); l=[j for j in js if j.get("name")=="tooling-tests"]; print(json.dumps(l[0]) if l else "null")' 2>/dev/null || echo null)"
+                LANE_P="$(printf '%s' "$JOBS" | python3 -c 'import json,sys; js=json.load(sys.stdin).get("jobs",[]); l=[j for j in js if j.get("name")=="panels-tests"]; print(json.dumps(l[0]) if l else "null")' 2>/dev/null || echo null)"
+                # A prior run without an applicable Debug lane proves nothing
+                # for any lane (lineage anchor); other lanes attach when present.
+                [ "$LANE_D" != "null" ] || continue
                 # Per-candidate bindings from local objects (fail-open false).
                 if git cat-file -e "$PHEAD" 2>/dev/null && [ -n "$HEAD_SHA" ] \
                    && git merge-base --is-ancestor "$PHEAD" "$HEAD_SHA" 2>/dev/null; then
@@ -220,35 +236,74 @@ jobs:
                 else
                   P=false
                 fi
-                OUTSIDE="$(git diff --name-only "$PHEAD" "$HEAD_SHA" 2>/dev/null | python3 -c 'import sys; sys.path.insert(0, ".github/scripts"); from ios_debug_reuse import load_policy, outside_allowed; print("\n".join(outside_allowed([l.rstrip("\n") for l in sys.stdin if l.strip()], load_policy()["snapshot_allowlist_prefixes"])))' 2>/dev/null || echo "__LOOKUP_FAILED__")"
-                if [ "$OUTSIDE" = "__LOOKUP_FAILED__" ]; then OUTSIDE=""; LOOKUP_FAILED=true; fi
-                # Provenance artifact (uploaded by the lane since this change;
-                # absent for older runs -> environment unverified).
+                # Per-lane incremental touches (per-lane-incremental-reuse):
+                # each lane reuses iff the push avoids ITS paths (and the shared
+                # lineage/proof bindings hold). Touch sets mirror the full-PR
+                # `changes` sets, plus the owning workflow for tooling/panels
+                # (a job-definition edit must re-run them). Debug policy files
+                # outside ios/ stay covered by the POLICY map below.
+                if FILES="$(git diff --name-only "$PHEAD" "$HEAD_SHA" 2>/dev/null)"; then
+                  TOUCH_D="$(printf '%s\n' "$FILES" | grep -E '^(ios/|\.github/workflows/ios\.yml)' || true)"
+                  TOUCH_T="$(printf '%s\n' "$FILES" | grep -E '^(scripts/(panels|screenshots)/|ios/TimeOfLife/scripts/deny-screenshot-install|ios/TimeOfLife/TimeOfLifeTests/session_envelope_golden\.json$|ios/TimeOfLife/project\.yml$|\.github/workflows/ios\.yml)' || true)"
+                  TOUCH_P="$(printf '%s\n' "$FILES" | grep -E '^(scripts/panels/|\.github/workflows/ios\.yml)' || true)"
+                else
+                  TOUCH_D=""; TOUCH_T=""; TOUCH_P=""; LOOKUP_FAILED=true
+                fi
+                # Provenance artifacts: the Debug lane uploads debug-provenance;
+                # tooling/panels/backend upload lane-provenance (minimal run
+                # identity). Either carries the run-level base binding; the
+                # lane artifact wins, the Debug one is the fallback for
+                # pre-change runs. Absent for older runs -> unverified/advisory.
                 PROV="null"
                 AID="$(gh api "repos/$REPO/actions/runs/$RID/artifacts?per_page=20" 2>/dev/null | python3 -c 'import json,sys; a=[x for x in json.load(sys.stdin).get("artifacts",[]) if x.get("name")=="debug-provenance" and not x.get("expired")]; print(a[0]["id"] if a else "")' 2>/dev/null || true)"
                 if [ -n "$AID" ]; then
                   PROV="$(gh api "repos/$REPO/actions/artifacts/$AID/zip" 2>/dev/null | python3 -c 'import json,sys,zipfile,io; z=zipfile.ZipFile(io.BytesIO(sys.stdin.buffer.read())); n=[x for x in z.namelist() if x.endswith(".json")][0]; print(z.read(n).decode())' 2>/dev/null || echo null)"
                   [ -n "$PROV" ] || PROV="null"
                 fi
-                STEPS="$(printf '%s' "$LANE" | python3 -c 'import json,sys; print(json.dumps(json.load(sys.stdin).get("steps",[])))')"
-                LSTATUS="$(printf '%s' "$LANE" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("status") or "")')"
-                LCONC="$(printf '%s' "$LANE" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("conclusion") or "")')"
-                LJOB="$(printf '%s' "$LANE" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("id") or 0)')"
+                PROV_LANE="$PROV"
+                AID_LANE="$(gh api "repos/$REPO/actions/runs/$RID/artifacts?per_page=20" 2>/dev/null | python3 -c 'import json,sys; a=[x for x in json.load(sys.stdin).get("artifacts",[]) if x.get("name")=="lane-provenance" and not x.get("expired")]; print(a[0]["id"] if a else "")' 2>/dev/null || true)"
+                if [ -n "$AID_LANE" ]; then
+                  PROV_LANE="$(gh api "repos/$REPO/actions/artifacts/$AID_LANE/zip" 2>/dev/null | python3 -c 'import json,sys,zipfile,io; z=zipfile.ZipFile(io.BytesIO(sys.stdin.buffer.read())); n=[x for x in z.namelist() if x.endswith(".json")][0]; print(z.read(n).decode())' 2>/dev/null || echo null)"
+                  [ -n "$PROV_LANE" ] || PROV_LANE="$PROV"
+                fi
+                lane_entry() {
+                  # $1 lane job JSON, $2 provenance JSON -> candidate entry JSON
+                  _STEPS="$(printf '%s' "$1" | python3 -c 'import json,sys; print(json.dumps(json.load(sys.stdin).get("steps",[])))')"
+                  _STATUS="$(printf '%s' "$1" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("status") or "")')"
+                  _CONC="$(printf '%s' "$1" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("conclusion") or "")')"
+                  _JOB="$(printf '%s' "$1" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("id") or 0)')"
+                  # shellcheck disable=SC2086
+                  python3 -c 'import json,sys; print(json.dumps({"run_id": int(sys.argv[1]), "attempt": int(sys.argv[2]), "job_id": int(sys.argv[3]), "status": sys.argv[4] or None, "conclusion": sys.argv[5] or None, "reused": False, "steps": json.loads(sys.argv[6]), "updated_at": sys.argv[7], "head_sha": sys.argv[8], "pr": (int(sys.argv[10]) if sys.argv[10] else None), "provenance": json.loads(sys.argv[9]) if sys.argv[9] not in ("null","") else None}))' "$RID" "$ATTEMPT" "$_JOB" "$_STATUS" "$_CONC" "$_STEPS" "$UPDATED" "$PHEAD" "$2" "$PPR"
+                }
                 # Same-PR binding (evaluate() compares pr): the run's first
                 # associated PR, empty when the API omits it (fail-open run).
                 PPR="$(printf '%s' "$R" | python3 -c 'import json,sys; d=json.load(sys.stdin); prs=d.get("pull_requests") or []; n=prs[0].get("number") if prs else ""; print(n if n else "")' 2>/dev/null || true)"
-                # shellcheck disable=SC2086
-                ENTRY="$(python3 -c 'import json,sys; print(json.dumps({"run_id": int(sys.argv[1]), "attempt": int(sys.argv[2]), "job_id": int(sys.argv[3]), "status": sys.argv[4] or None, "conclusion": sys.argv[5] or None, "reused": False, "steps": json.loads(sys.argv[6]), "updated_at": sys.argv[7], "head_sha": sys.argv[8], "pr": (int(sys.argv[10]) if sys.argv[10] else None), "provenance": json.loads(sys.argv[9]) if sys.argv[9] not in ("null","") else None}))' "$RID" "$ATTEMPT" "$LJOB" "$LSTATUS" "$LCONC" "$STEPS" "$UPDATED" "$PHEAD" "$PROV" "$PPR")"
-                CAND_JSON="$(printf '%s\n%s' "$CAND_JSON" "$ENTRY")"
+                ENTRY_D="$(lane_entry "$LANE_D" "$PROV")"
+                CAND_D_JSON="$(printf '%s\n%s' "$CAND_D_JSON" "$ENTRY_D")"
+                TCH_D="$(printf '%s' "$TCH_D" | python3 -c 'import json,sys; d=json.loads(sys.argv[1]); paths=[p for p in sys.argv[3].split("\n") if p]; d[sys.argv[2]]=paths; print(json.dumps(d))' "$TCH_D" "$RID" "$TOUCH_D")"
+                if [ "$LANE_T" != "null" ]; then
+                  ENTRY_T="$(lane_entry "$LANE_T" "$PROV_LANE")"
+                  CAND_T_JSON="$(printf '%s\n%s' "$CAND_T_JSON" "$ENTRY_T")"
+                  TCH_T="$(printf '%s' "$TCH_T" | python3 -c 'import json,sys; d=json.loads(sys.argv[1]); paths=[p for p in sys.argv[3].split("\n") if p]; d[sys.argv[2]]=paths; print(json.dumps(d))' "$TCH_T" "$RID" "$TOUCH_T")"
+                fi
+                if [ "$LANE_P" != "null" ]; then
+                  ENTRY_P="$(lane_entry "$LANE_P" "$PROV_LANE")"
+                  CAND_P_JSON="$(printf '%s\n%s' "$CAND_P_JSON" "$ENTRY_P")"
+                  TCH_P="$(printf '%s' "$TCH_P" | python3 -c 'import json,sys; d=json.loads(sys.argv[1]); paths=[p for p in sys.argv[3].split("\n") if p]; d[sys.argv[2]]=paths; print(json.dumps(d))' "$TCH_P" "$RID" "$TOUCH_P")"
+                fi
                 ANCESTOR="$(printf '%s' "$ANCESTOR" | python3 -c 'import json,sys; d=json.loads(sys.argv[1]); d[sys.argv[2]]=(sys.argv[3]=="true"); print(json.dumps(d))' "$ANCESTOR" "$RID" "$A")"
                 POLICY="$(printf '%s' "$POLICY" | python3 -c 'import json,sys; d=json.loads(sys.argv[1]); d[sys.argv[2]]=(sys.argv[3]=="true"); print(json.dumps(d))' "$POLICY" "$RID" "$P")"
+                # Tooling/panels lane policy (their job definitions) is folded
+                # into the touch sets (.yml in each pattern), so the policy map
+                # stays all-true; the per-lane required-steps check still gates
+                # on the actual prior execution.
+                TOOLPOL="$(printf '%s' "$TOOLPOL" | python3 -c 'import json,sys; d=json.loads(sys.argv[1]); d[sys.argv[2]]=True; print(json.dumps(d))' "$TOOLPOL" "$RID")"
+                PANELPOL="$(printf '%s' "$PANELPOL" | python3 -c 'import json,sys; d=json.loads(sys.argv[1]); d[sys.argv[2]]=True; print(json.dumps(d))' "$PANELPOL" "$RID")"
                 N=$((N + 1))
-                # Union of outside-allowlist paths across candidates (the
-                # selector reports per first blocking candidate; the union
-                # keeps the CLI single-valued and fail-open).
-                if [ -z "$CHANGED" ]; then CHANGED="$OUTSIDE"; elif [ -n "$OUTSIDE" ]; then CHANGED="$(printf '%s\n%s' "$CHANGED" "$OUTSIDE")"; fi
               done
-              CANDIDATES="$(printf '%s\n' "$CAND_JSON" | python3 -c 'import json,sys; print(json.dumps([json.loads(l) for l in sys.stdin if l.strip()]))')"
+              CAND_D="$(printf '%s\n' "$CAND_D_JSON" | python3 -c 'import json,sys; print(json.dumps([json.loads(l) for l in sys.stdin if l.strip()]))')"
+              CAND_T="$(printf '%s\n' "$CAND_T_JSON" | python3 -c 'import json,sys; print(json.dumps([json.loads(l) for l in sys.stdin if l.strip()]))')"
+              CAND_P="$(printf '%s\n' "$CAND_P_JSON" | python3 -c 'import json,sys; print(json.dumps([json.loads(l) for l in sys.stdin if l.strip()]))')"
             fi
           fi
           if [ "$EVENT" = "pull_request" ] && [ "${IOS:-false}" != "true" ]; then
@@ -256,31 +311,88 @@ jobs:
           else
             IOS_APPLICABLE=true
           fi
+          if [ "$EVENT" = "pull_request" ] && [ "${TOOL:-false}" != "true" ]; then
+            TOOL_APPLICABLE=false
+          else
+            TOOL_APPLICABLE=true
+          fi
+          if [ "$EVENT" = "pull_request" ] && [ "${PANELS:-false}" != "true" ]; then
+            PANELS_APPLICABLE=false
+          else
+            PANELS_APPLICABLE=true
+          fi
           if [ "$FORK" != "true" ]; then FORK=false; fi
           if [ "$IOS_APPLICABLE" = true ]; then IA=true; else IA=false; fi
-          python3 .github/scripts/ios_debug_reuse.py \
+          if [ "$TOOL_APPLICABLE" = true ]; then TA=true; else TA=false; fi
+          if [ "$PANELS_APPLICABLE" = true ]; then PA=true; else PA=false; fi
+          # One selector invocation per lane (fail-open each): a lane reuses
+          # iff the push avoids its paths AND the shared lineage/proof bindings
+          # hold. stdout is captured (GITHUB_OUTPUT blackholed) and re-emitted
+          # with per-lane keys so the three verdicts do not collide.
+          pick() { printf '%s\n' "$2" | grep -m1 "^$1=" | sed "s/^$1=//" || true; }
+          OUT_D="$(GITHUB_OUTPUT=/dev/null python3 .github/scripts/ios_debug_reuse.py \
             --event "$EVENT" \
             --ios-applicable "$IA" \
             --fork "$FORK" \
             --repo "$REPO" --pr "${PR_NUMBER:-}" \
             --base-sha "${BASE_SHA:-}" --head-sha "${HEAD_SHA:-}" \
             --policy-hash "${POLICY_HASH:-}" \
+            --lane debug \
             --changed-outside-allowed "$CHANGED" \
+            --changed-map "$TCH_D" \
             --ancestor-map "$ANCESTOR" --policy-map "$POLICY" \
-            --candidates "$CANDIDATES" --current-env "$CURRENT_ENV" \
+            --candidates "$CAND_D" --current-env "$CURRENT_ENV" \
             --run-attempt "${RUN_ATTEMPT:-1}" \
-            --lookup-failed "$LOOKUP_FAILED"
+            --lookup-failed "$LOOKUP_FAILED")"
+          OUT_T="$(GITHUB_OUTPUT=/dev/null python3 .github/scripts/ios_debug_reuse.py \
+            --event "$EVENT" \
+            --ios-applicable "$TA" \
+            --fork "$FORK" \
+            --repo "$REPO" --pr "${PR_NUMBER:-}" \
+            --base-sha "${BASE_SHA:-}" --head-sha "${HEAD_SHA:-}" \
+            --policy-hash "${POLICY_HASH:-}" \
+            --lane tooling \
+            --required-steps '["Screenshot runner Python suites", "Screenshot install guard matrix"]' \
+            --changed-map "$TCH_T" \
+            --ancestor-map "$ANCESTOR" --policy-map "$TOOLPOL" \
+            --candidates "$CAND_T" --current-env "$CURRENT_ENV" \
+            --run-attempt "${RUN_ATTEMPT:-1}" \
+            --lookup-failed "$LOOKUP_FAILED")"
+          OUT_P="$(GITHUB_OUTPUT=/dev/null python3 .github/scripts/ios_debug_reuse.py \
+            --event "$EVENT" \
+            --ios-applicable "$PA" \
+            --fork "$FORK" \
+            --repo "$REPO" --pr "${PR_NUMBER:-}" \
+            --base-sha "${BASE_SHA:-}" --head-sha "${HEAD_SHA:-}" \
+            --policy-hash "${POLICY_HASH:-}" \
+            --lane panels \
+            --required-steps '["Panels Python suites"]' \
+            --changed-map "$TCH_P" \
+            --ancestor-map "$ANCESTOR" --policy-map "$PANELPOL" \
+            --candidates "$CAND_P" --current-env "$CURRENT_ENV" \
+            --run-attempt "${RUN_ATTEMPT:-1}" \
+            --lookup-failed "$LOOKUP_FAILED")"
+          {
+            echo "decision-debug=$(pick decision "$OUT_D")"
+            echo "reason-debug=$(pick reason "$OUT_D")"
+            echo "evidence-debug=$(pick evidence "$OUT_D")"
+            echo "decision-tooling=$(pick decision "$OUT_T")"
+            echo "reason-tooling=$(pick reason "$OUT_T")"
+            echo "evidence-tooling=$(pick evidence "$OUT_T")"
+            echo "decision-panels=$(pick decision "$OUT_P")"
+            echo "reason-panels=$(pick reason "$OUT_P")"
+            echo "evidence-panels=$(pick evidence "$OUT_P")"
+          } >> "$GITHUB_OUTPUT"
 
   lint-build-test:
-    needs: [changes]
-    # REPORT-ONLY (speed-up-pr-checks): this condition intentionally ignores
-    # the `debug-decision` reuse output — the lane still executes on every
-    # applicable PR so decisions are validated against real executions.
-    # Activation (a later change) may honor `reuse` here; see design.md.
-    # Push (path-filtered) and release-verify always run the lane; PRs only
-    # when the diff touches it. Skipped (not failed) otherwise — ios-gate
-    # still reports.
-    if: github.event_name != 'pull_request' || needs.changes.outputs.ios == 'true'
+    needs: [changes, debug-decision]
+    # Honored reuse (fix-ios-debug-reuse-skip): the `if` is evaluated before
+    # runner allocation, so a `reuse` decision skips the macOS lane without
+    # ever queueing a runner. Fail-open: a failed/skipped decision job or
+    # missing outputs runs the lane. Push (path-filtered) always runs; PRs
+    # run when the diff touches ios/ unless the decision is `reuse`.
+    # Skipped (not failed) otherwise — ios-gate still reports.
+    if: always() && (github.event_name != 'pull_request' || needs.changes.outputs.ios == 'true') && (needs.debug-decision.result != 'success' || needs.debug-decision.outputs.decision-debug != 'reuse')
     # Standard xcode-27 runners (xlarge is not available on the free plan).
     runs-on: xcode-27
     # Pinned toolchain (fail-closed in the assert step below): the lane is
@@ -554,18 +666,23 @@ jobs:
   # on non-ios PRs. Passes only if detection succeeded AND the lane is
   # success-or-skip; a changes failure fails the gate (never green-unverified).
   tooling-tests:
-    needs: [changes]
+    needs: [changes, debug-decision]
     # Push (path-filtered) always runs; PRs only when the diff touches
     # scripts/screenshots/, the deny-screenshot guard it executes, or the
     # two ios/ contract paths (golden session envelope, project.yml).
     # Ubuntu is enough: the screenshot runner suites are stdlib-only
     # and the guard test is POSIX sh. The panels suites run in the
     # macOS panels-tests job below — never here.
-    if: github.event_name != 'pull_request' || needs.changes.outputs.tooling == 'true'
+    # Honored reuse (per-lane-incremental-reuse): the `if` is evaluated
+    # before runner allocation, so a `reuse` decision never queues a runner.
+    # Fail-open: a failed/skipped decision job or missing outputs runs the lane.
+    if: always() && (github.event_name != 'pull_request' || needs.changes.outputs.tooling == 'true') && (needs.debug-decision.result != 'success' || needs.debug-decision.outputs.decision-tooling != 'reuse')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Screenshot runner Python suites
         run: |
@@ -574,26 +691,65 @@ jobs:
       - name: Screenshot install guard matrix
         run: sh ios/TimeOfLife/scripts/deny-screenshot-install.test.sh
 
+      - name: Record lane provenance
+        # Minimal run-identity binding (merge/base/head) for future
+        # incremental-reuse lineage checks. Best-effort: a missing record
+        # only means follow-ups fail open to `run`.
+        continue-on-error: true
+        run: |
+          python3 .github/scripts/record_provenance.py --minimal --out "${RUNNER_TEMP}/lane-provenance.json"
+
+      - name: Upload lane provenance
+        uses: actions/upload-artifact@v4
+        continue-on-error: true
+        with:
+          name: lane-provenance
+          path: ${{ runner.temp }}/lane-provenance.json
+          retention-days: 2
+          if-no-files-found: warn
+
   # Required check (ruleset): always reports, even when the lane is skipped
   # on non-ios PRs. Passes only if detection succeeded AND the lane is
   # success-or-skip; a changes failure fails the gate (never green-unverified).
   panels-tests:
-    needs: [changes]
+    needs: [changes, debug-decision]
     # Push (path-filtered) always runs; PRs only when the diff touches
     # scripts/panels/. macOS is required: the panel builder renders
     # headlines with /System/Library/Fonts/Helvetica.ttc, absent on
     # Linux, and the byte-identical template proofs only mean something
     # against that exact font.
-    if: github.event_name != 'pull_request' || needs.changes.outputs.panels == 'true'
+    # Honored reuse (per-lane-incremental-reuse): the `if` is evaluated
+    # before runner allocation, so a `reuse` decision never queues a runner.
+    # Fail-open: a failed/skipped decision job or missing outputs runs the lane.
+    if: always() && (github.event_name != 'pull_request' || needs.changes.outputs.panels == 'true') && (needs.debug-decision.result != 'success' || needs.debug-decision.outputs.decision-panels != 'reuse')
     runs-on: xcode-27
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Panels Python suites
         run: |
           python3 -m pip install --break-system-packages "Pillow==13.0.0"
           for t in scripts/panels/tests/test_*.py; do python3 "$t" || exit 1; done
+
+      - name: Record lane provenance
+        # Minimal run-identity binding (merge/base/head) for future
+        # incremental-reuse lineage checks. Best-effort: a missing record
+        # only means follow-ups fail open to `run`.
+        continue-on-error: true
+        run: |
+          python3 .github/scripts/record_provenance.py --minimal --out "${RUNNER_TEMP}/lane-provenance.json"
+
+      - name: Upload lane provenance
+        uses: actions/upload-artifact@v4
+        continue-on-error: true
+        with:
+          name: lane-provenance
+          path: ${{ runner.temp }}/lane-provenance.json
+          retention-days: 2
+          if-no-files-found: warn
 
   # Required check (ruleset): always reports, even when the lane is skipped
   # on non-ios PRs. Passes only if detection succeeded AND the lanes are
@@ -607,8 +763,10 @@ jobs:
       - env:
           # PR-controlled file paths land in `evidence`: never interpolate
           # the output inside shell quotes (a crafted filename could break
-          # out) — pass it via the environment and reference "$EVIDENCE".
-          EVIDENCE: ${{ needs.debug-decision.outputs.evidence }}
+          # out) — pass it via the environment and reference "$EVIDENCE_*".
+          EVIDENCE_DEBUG: ${{ needs.debug-decision.outputs.evidence-debug }}
+          EVIDENCE_TOOLING: ${{ needs.debug-decision.outputs.evidence-tooling }}
+          EVIDENCE_PANELS: ${{ needs.debug-decision.outputs.evidence-panels }}
         run: |
           if [ "${{ needs.changes.result }}" != "success" ]; then
             echo "::error::changes ${{ needs.changes.result }}"; exit 1
@@ -616,32 +774,30 @@ jobs:
           # Unhandled selector failure fails the gate (never green-unverified);
           # an unavailable lookup instead resolves to decision=run inside the
           # selector. Unknown decisions fail closed.
-          DECISION="${{ needs.debug-decision.outputs.decision }}"
-          REASON="${{ needs.debug-decision.outputs.reason }}"
           if [ "${{ needs.debug-decision.result }}" != "success" ]; then
             echo "::error::debug-decision ${{ needs.debug-decision.result }}"; exit 1
           fi
-          case "$DECISION" in
-            run|not-applicable|reuse) echo "debug-decision $DECISION ($REASON)";;
-            *) echo "::error::debug-decision unknown decision '$DECISION'"; exit 1;;
-          esac
-          LANE="${{ needs.lint-build-test.result }}"
-          case "$DECISION:$LANE" in
-            # REPORT-ONLY: a reuse decision still executes the lane, so the
-            # gate requires lane success and records the would-reuse.
-            reuse:success) echo "lint-build-test success — would-reuse recorded ($REASON) evidence=$EVIDENCE";;
-            reuse:*) echo "::error::reuse decision but lane $LANE — unexpected skip/failure"; exit 1;;
-            run:success) echo "lint-build-test success — gate green";;
-            run:*) echo "::error::lint-build-test $LANE"; exit 1;;
-            # No applicable iOS inputs: the lane must be skipped, never run.
-            not-applicable:skipped) echo "lint-build-test skipped — not applicable, gate green";;
-            not-applicable:*) echo "::error::not-applicable decision but lane $LANE"; exit 1;;
-          esac
-          case "${{ needs.tooling-tests.result }}" in
-            success|skipped) echo "tooling-tests ${{ needs.tooling-tests.result }} — gate green";;
-            *) echo "::error::tooling-tests ${{ needs.tooling-tests.result }}"; exit 1;;
-          esac
-          case "${{ needs.panels-tests.result }}" in
-            success|skipped) echo "panels-tests ${{ needs.panels-tests.result }} — gate green";;
-            *) echo "::error::panels-tests ${{ needs.panels-tests.result }}"; exit 1;;
-          esac
+          # One decision:lane pair per lane (per-lane-incremental-reuse):
+          # reuse+skipped honors prior proof without queueing a runner;
+          # reuse+success covers transitional in-flight lanes; run requires
+          # lane success; not-applicable requires the lane skipped. Anything
+          # else fails the gate (never green-unverified).
+          check_lane() {
+            _name="$1"; _decision="$2"; _reason="$3"; _lane="$4"; _evidence="$5"
+            case "$_decision" in
+              run|not-applicable|reuse) echo "$_name decision $_decision ($_reason)";;
+              *) echo "::error::$_name unknown decision '$_decision'"; exit 1;;
+            esac
+            case "$_decision:$_lane" in
+              reuse:skipped) echo "$_name skipped — honored reuse evidence=$_evidence";;
+              reuse:success) echo "$_name success — reuse verdict with lane executed evidence=$_evidence";;
+              reuse:*) echo "::error::$_name reuse decision but lane $_lane — unexpected outcome"; exit 1;;
+              run:success) echo "$_name success — gate green";;
+              run:*) echo "::error::$_name lane $_lane"; exit 1;;
+              not-applicable:skipped) echo "$_name skipped — not applicable, gate green";;
+              not-applicable:*) echo "::error::$_name not-applicable decision but lane $_lane"; exit 1;;
+            esac
+          }
+          check_lane "lint-build-test" "${{ needs.debug-decision.outputs.decision-debug }}" "${{ needs.debug-decision.outputs.reason-debug }}" "${{ needs.lint-build-test.result }}" "$EVIDENCE_DEBUG"
+          check_lane "tooling-tests" "${{ needs.debug-decision.outputs.decision-tooling }}" "${{ needs.debug-decision.outputs.reason-tooling }}" "${{ needs.tooling-tests.result }}" "$EVIDENCE_TOOLING"
+          check_lane "panels-tests" "${{ needs.debug-decision.outputs.decision-panels }}" "${{ needs.debug-decision.outputs.reason-panels }}" "${{ needs.panels-tests.result }}" "$EVIDENCE_PANELS"

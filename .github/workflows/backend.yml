@@ -94,8 +94,139 @@ jobs:
             echo "backend=true" >> "$GITHUB_OUTPUT"
           fi
 
-  lint-and-test:
+  # Per-lane incremental reuse verdict (per-lane-incremental-reuse): for an
+  # applicable backend lane the Ubuntu selector emits `run` or `reuse`; for a
+  # non-applicable PR it emits `not-applicable`. A `reuse` decision skips the
+  # lane before runner allocation (no queue). An unavailable reuse lookup
+  # selects `run`; an unhandled selector failure fails this job and the gate.
+  debug-decision:
     needs: [changes]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      decision: ${{ steps.decide.outputs.decision }}
+      reason: ${{ steps.decide.outputs.reason }}
+      evidence: ${{ steps.decide.outputs.evidence }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - id: decide
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          BACKEND: ${{ needs.changes.outputs.backend }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_REF: ${{ github.head_ref }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          FORK: ${{ github.event.pull_request.head.repo.full_name != github.repository }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
+        run: |
+          set -u
+          # Push and non-PR events always verify (push/release never consume
+          # PR results); the selector short-circuits, so skip the API scan.
+          if [ "$EVENT" != "pull_request" ]; then
+            CAND_JSON=""; ANCESTOR="{}"; POLICY="{}"; TOUCH="{}"; LOOKUP_FAILED=false
+          else
+            [ "$(git rev-parse HEAD^1 2>/dev/null || echo MISSING)" = "$BASE_SHA" ] || {
+              echo "::warning::checkout HEAD^1 != pull_request.base.sha — treating as uncertain"
+            }
+            if [ -z "$HEAD_SHA" ]; then
+              HEAD_SHA="$(git rev-parse HEAD^2 2>/dev/null || echo "")"
+            fi
+            # Bounded prior-run scan (newest first, same workflow + head
+            # branch + repo, excluding this run). Any lookup failure resolves
+            # to no candidates (selector fail-opens to run).
+            CAND_JSON=""; ANCESTOR="{}"; POLICY="{}"; TOUCH="{}"; LOOKUP_FAILED=false
+            if RUNS="$(gh api "repos/$REPO/actions/workflows/backend.yml/runs?event=pull_request&branch=$HEAD_REF&per_page=10" 2>/dev/null)"; then
+              IDS="$(printf '%s' "$RUNS" | python3 -c 'import json,sys; d=json.load(sys.stdin); print(" ".join(str(w["id"]) for w in d.get("workflow_runs",[]) if str(w.get("id")) != sys.argv[1] and (w.get("head_repository") or {}).get("full_name","")==sys.argv[2]))' "$RUN_ID" "$REPO" 2>/dev/null || true)"
+              N=0
+              for RID in $IDS; do
+                [ "$N" -ge 5 ] && break
+                R="$(gh api "repos/$REPO/actions/runs/$RID" 2>/dev/null || true)"
+                [ -n "$R" ] || continue
+                ATTEMPT="$(printf '%s' "$R" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("run_attempt") or 1)' 2>/dev/null || echo 1)"
+                UPDATED="$(printf '%s' "$R" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("updated_at") or "")' 2>/dev/null)"
+                PHEAD="$(printf '%s' "$R" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("head_sha") or "")' 2>/dev/null)"
+                JOBS="$(gh api "repos/$REPO/actions/runs/$RID/attempts/$ATTEMPT/jobs" 2>/dev/null || true)"
+                LANE="$(printf '%s' "$JOBS" | python3 -c 'import json,sys; js=json.load(sys.stdin).get("jobs",[]); l=[j for j in js if j.get("name")=="lint-and-test"]; print(json.dumps(l[0]) if l else "null")' 2>/dev/null || echo null)"
+                [ "$LANE" != "null" ] || continue
+                # Per-candidate bindings from local objects (fail-open false).
+                if git cat-file -e "$PHEAD" 2>/dev/null && [ -n "$HEAD_SHA" ] \
+                   && git merge-base --is-ancestor "$PHEAD" "$HEAD_SHA" 2>/dev/null; then
+                  A=true
+                else
+                  A=false
+                fi
+                # Incremental lane touches: the lane reuses iff the push avoids
+                # backend paths. The owning workflow is in the set, so a job-
+                # definition edit re-runs the lane (fail-safe).
+                if FILES="$(git diff --name-only "$PHEAD" "$HEAD_SHA" 2>/dev/null)"; then
+                  TOUCHED="$(printf '%s\n' "$FILES" | grep -E '^(backend/|\.github/workflows/backend\.yml)' || true)"
+                else
+                  TOUCHED=""; LOOKUP_FAILED=true
+                fi
+                # Lane provenance (minimal run identity uploaded by the lane;
+                # absent for older runs -> base check skipped, advisory env).
+                PROV="null"
+                AID="$(gh api "repos/$REPO/actions/runs/$RID/artifacts?per_page=20" 2>/dev/null | python3 -c 'import json,sys; a=[x for x in json.load(sys.stdin).get("artifacts",[]) if x.get("name")=="lane-provenance" and not x.get("expired")]; print(a[0]["id"] if a else "")' 2>/dev/null || true)"
+                if [ -n "$AID" ]; then
+                  PROV="$(gh api "repos/$REPO/actions/artifacts/$AID/zip" 2>/dev/null | python3 -c 'import json,sys,zipfile,io; z=zipfile.ZipFile(io.BytesIO(sys.stdin.buffer.read())); n=[x for x in z.namelist() if x.endswith(".json")][0]; print(z.read(n).decode())' 2>/dev/null || echo null)"
+                  [ -n "$PROV" ] || PROV="null"
+                fi
+                STEPS="$(printf '%s' "$LANE" | python3 -c 'import json,sys; print(json.dumps(json.load(sys.stdin).get("steps",[])))')"
+                LSTATUS="$(printf '%s' "$LANE" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("status") or "")')"
+                LCONC="$(printf '%s' "$LANE" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("conclusion") or "")')"
+                LJOB="$(printf '%s' "$LANE" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("id") or 0)')"
+                # Same-PR binding (evaluate() compares pr): the run's first
+                # associated PR, empty when the API omits it (fail-open run).
+                PPR="$(printf '%s' "$R" | python3 -c 'import json,sys; d=json.load(sys.stdin); prs=d.get("pull_requests") or []; n=prs[0].get("number") if prs else ""; print(n if n else "")' 2>/dev/null || true)"
+                # shellcheck disable=SC2086
+                ENTRY="$(python3 -c 'import json,sys; print(json.dumps({"run_id": int(sys.argv[1]), "attempt": int(sys.argv[2]), "job_id": int(sys.argv[3]), "status": sys.argv[4] or None, "conclusion": sys.argv[5] or None, "reused": False, "steps": json.loads(sys.argv[6]), "updated_at": sys.argv[7], "head_sha": sys.argv[8], "pr": (int(sys.argv[10]) if sys.argv[10] else None), "provenance": json.loads(sys.argv[9]) if sys.argv[9] not in ("null","") else None}))' "$RID" "$ATTEMPT" "$LJOB" "$LSTATUS" "$LCONC" "$STEPS" "$UPDATED" "$PHEAD" "$PROV" "$PPR")"
+                CAND_JSON="$(printf '%s\n%s' "$CAND_JSON" "$ENTRY")"
+                ANCESTOR="$(printf '%s' "$ANCESTOR" | python3 -c 'import json,sys; d=json.loads(sys.argv[1]); d[sys.argv[2]]=(sys.argv[3]=="true"); print(json.dumps(d))' "$ANCESTOR" "$RID" "$A")"
+                # Lane policy (the job definition) is folded into the touch set
+                # (backend.yml in the pattern), so the policy map stays
+                # all-true; the per-lane required-steps check still gates on
+                # the actual prior execution.
+                POLICY="$(printf '%s' "$POLICY" | python3 -c 'import json,sys; d=json.loads(sys.argv[1]); d[sys.argv[2]]=True; print(json.dumps(d))' "$POLICY" "$RID")"
+                TOUCH="$(printf '%s' "$TOUCH" | python3 -c 'import json,sys; d=json.loads(sys.argv[1]); paths=[p for p in sys.argv[3].split("\n") if p]; d[sys.argv[2]]=paths; print(json.dumps(d))' "$TOUCH" "$RID" "$TOUCHED")"
+                N=$((N + 1))
+              done
+              CANDIDATES="$(printf '%s\n' "$CAND_JSON" | python3 -c 'import json,sys; print(json.dumps([json.loads(l) for l in sys.stdin if l.strip()]))')"
+            fi
+          fi
+          if [ "$EVENT" = "pull_request" ] && [ "${BACKEND:-false}" != "true" ]; then
+            BA=false
+          else
+            BA=true
+          fi
+          if [ "$FORK" != "true" ]; then FORK=false; fi
+          # shellcheck disable=SC2086
+          python3 .github/scripts/ios_debug_reuse.py \
+            --event "$EVENT" \
+            --ios-applicable "$BA" \
+            --fork "$FORK" \
+            --repo "$REPO" --pr "${PR_NUMBER:-}" \
+            --base-sha "${BASE_SHA:-}" --head-sha "${HEAD_SHA:-}" \
+            --lane backend \
+            --policy-file .github/backend-reuse-policy.json \
+            --required-steps '["gofmt", "go vet", "golangci-lint", "go test", "PostgreSQL parity", "coverage summary and gate"]' \
+            --changed-map "$TOUCH" \
+            --ancestor-map "$ANCESTOR" --policy-map "$POLICY" \
+            --candidates "${CANDIDATES:-[]}" --current-env '{}' \
+            --run-attempt "${RUN_ATTEMPT:-1}" \
+            --lookup-failed "$LOOKUP_FAILED"
+
+  lint-and-test:
+    needs: [changes, debug-decision]
     # Only the checkout needs write-free source access: this job compiles
     # and runs PR-authored test code (now against a DB service), so it must
     # not inherit the workflow-level GHCR-pushable token.
@@ -106,7 +237,11 @@ jobs:
     # backend-gate still reports. skip_checks (re-deploy/rollback only)
     # bypasses the lane too; the deploy job's guard still requires an
     # explicit opt-in per run.
-    if: ${{ !inputs.skip_checks && (github.event_name != 'pull_request' || needs.changes.outputs.backend == 'true') }}
+    # Honored reuse (per-lane-incremental-reuse): the `if` is evaluated
+    # before runner allocation, so a `reuse` decision skips the lane without
+    # queueing. Fail-open: a failed/skipped decision job or missing outputs
+    # runs the lane.
+    if: ${{ always() && !inputs.skip_checks && (github.event_name != 'pull_request' || needs.changes.outputs.backend == 'true') && (needs.debug-decision.result != 'success' || needs.debug-decision.outputs.decision != 'reuse') }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     services:
@@ -125,6 +260,8 @@ jobs:
           --health-retries 10
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Set up Go
         uses: actions/setup-go@v5
@@ -196,24 +333,63 @@ jobs:
             exit 1
           fi
 
+      - name: Record lane provenance
+        # Minimal run-identity binding (merge/base/head) for future
+        # incremental-reuse lineage checks. Best-effort: a missing record
+        # only means follow-ups fail open to `run`.
+        continue-on-error: true
+        run: |
+          python3 .github/scripts/record_provenance.py --minimal --out "${RUNNER_TEMP}/lane-provenance.json"
+
+      - name: Upload lane provenance
+        uses: actions/upload-artifact@v4
+        continue-on-error: true
+        with:
+          name: lane-provenance
+          path: ${{ runner.temp }}/lane-provenance.json
+          retention-days: 2
+          if-no-files-found: warn
+
   # Required check (ruleset): always reports, even when the lane is skipped
   # on non-backend PRs. Passes only if detection succeeded AND the lane is
   # success-or-skip; a changes failure fails the gate (never green-unverified).
   backend-gate:
     if: always()
-    needs: [changes, lint-and-test]
+    needs: [changes, debug-decision, lint-and-test]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
       contents: read
     steps:
-      - run: |
+      - env:
+          # PR-controlled file paths land in `evidence`: never interpolate
+          # the output inside shell quotes — pass it via the environment and
+          # reference "$EVIDENCE".
+          EVIDENCE: ${{ needs.debug-decision.outputs.evidence }}
+        run: |
           if [ "${{ needs.changes.result }}" != "success" ]; then
             echo "::error::changes ${{ needs.changes.result }}"; exit 1
           fi
-          case "${{ needs.lint-and-test.result }}" in
-            success|skipped) echo "lint-and-test ${{ needs.lint-and-test.result }} — gate green";;
-            *) echo "::error::lint-and-test ${{ needs.lint-and-test.result }}"; exit 1;;
+          if [ "${{ needs.debug-decision.result }}" != "success" ]; then
+            echo "::error::debug-decision ${{ needs.debug-decision.result }}"; exit 1
+          fi
+          DECISION="${{ needs.debug-decision.outputs.decision }}"
+          REASON="${{ needs.debug-decision.outputs.reason }}"
+          case "$DECISION" in
+            run|not-applicable|reuse) echo "debug-decision $DECISION ($REASON)";;
+            *) echo "::error::debug-decision unknown decision '$DECISION'"; exit 1;;
+          esac
+          # reuse+skipped honors prior proof without queueing a runner;
+          # run requires lane success; not-applicable requires the lane
+          # skipped. Anything else fails the gate (never green-unverified).
+          case "$DECISION:${{ needs.lint-and-test.result }}" in
+            reuse:skipped) echo "lint-and-test skipped — honored reuse ($REASON) evidence=$EVIDENCE";;
+            reuse:success) echo "lint-and-test success — reuse verdict with lane executed ($REASON) evidence=$EVIDENCE";;
+            reuse:*) echo "::error::reuse decision but lane ${{ needs.lint-and-test.result }} — unexpected outcome"; exit 1;;
+            run:success) echo "lint-and-test success — gate green";;
+            run:*) echo "::error::lint-and-test ${{ needs.lint-and-test.result }}"; exit 1;;
+            not-applicable:skipped) echo "lint-and-test skipped — not applicable, gate green";;
+            not-applicable:*) echo "::error::not-applicable decision but lane ${{ needs.lint-and-test.result }}"; exit 1;;
           esac
 
   # Fail-closed ref guard: the deploy job's `if:` silently SKIPS on a
