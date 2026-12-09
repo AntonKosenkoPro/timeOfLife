@@ -5,7 +5,7 @@ Run after review/bt-output-ko.md lands. Usage: python3 build_judge_packet.py
 import json, re, sys, os
 
 BASE = os.path.dirname(os.path.abspath(__file__))
-cat = json.load(open(os.path.join(BASE, '..', 'prep', 'ko-catalog.compact.json')))
+cat = json.load(open(os.path.join(BASE, '..', 'prep', 'ko-catalog.compact.json'), encoding='utf-8'))
 bt_raw = open(os.path.join(BASE, 'bt-output-ko.md'), encoding='utf-8').read()
 
 bt = {}
