@@ -158,7 +158,12 @@ validation, and a noisy one is mostly noise until proven. For EACH finding:
    confirm by reading the cited code + rule (`.opencodereview/rule.json`
    path rules: LocalStore chokepoint, OpenAPI sync, Theme/L10n/XcodeGen,
    Keychain-only, test validity). Style/formatting findings belong to
-   the linters — if linters are green, waive with that reason.
+   the linters — if linters are green, waive with that reason. For test
+   findings, ask whether the cited test protects an in-scope guarantee
+   before changing it: prune omission-only tests/code, keep surviving
+   guarantees. A file-scoped review cannot certify chronology or
+   deleted-file coverage — check red/green evidence (or the exception)
+   in the PR, not the review alone.
 2. **Fix proven ones only** on the PR branch (regression test where
    automatable; FURPS/docs updated if behavior moves). Push.
 3. **Waive the rest in place:** reply to the thread
