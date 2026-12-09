@@ -44,61 +44,109 @@ NONCE_LIVE = "9" * 32
 PILL_BOX = (415, 790, 42, 151)
 
 
+def _png_chunk(typ: bytes, payload: bytes) -> bytes:
+    return (struct.pack(">I", len(payload)) + typ + payload
+            + struct.pack(">I", zlib.crc32(typ + payload) & 0xFFFFFFFF))
+
+
+# Flat dim background shared by all fast paints (issue #312): verdicts
+# only bucket pixels (dark <24, bright/light >150, red, blue, luma
+# awake >=12 vs black 0) and never assert exact wallpaper shades, so a
+# constant (60, 50, 50) reads identically to the old gradient on every
+# gate (luma ~53 awake, not dark, not bright, not red, not blue).
+_BG = (60, 50, 50)
+
+
+def _write_flat_png(path: Path, width: int, height: int,
+                    bg: tuple[int, int, int] = _BG,
+                    rects: tuple = (),
+                    dots: tuple = (),
+                    discs: tuple = ()) -> None:
+    """Fast stdlib RGBA PNG: flat bg + bulk rect/disc/dot overlays.
+
+    rects: (x0, x1, y0, y1, (r, g, b)); dots: (x, y, (r, g, b)) iterable;
+    discs: (cx, cy, r, (r, g, b)). Row bulk-memcpy, no per-pixel fn call.
+    """
+    bg_px = bytes((bg[0], bg[1], bg[2], 255))
+    bg_row = bg_px * width
+    stride = width * 4 + 1
+    raw = bytearray()
+    for _ in range(height):
+        raw.append(0)
+        raw.extend(bg_row)
+    for x0, x1, y0, y1, col in rects:
+        xa, xb = max(0, x0), min(width - 1, x1)
+        if xb < xa:
+            continue
+        fill = bytes((col[0], col[1], col[2], 255)) * (xb - xa + 1)
+        n = len(fill)
+        for y in range(max(0, y0), min(height, y1 + 1)):
+            off = y * stride + 1 + xa * 4
+            raw[off:off + n] = fill
+    for cx, cy, r, col in discs:
+        px = bytes((col[0], col[1], col[2], 255))
+        for y in range(max(0, cy - r), min(height, cy + r + 1)):
+            dx = int((r * r - (y - cy) * (y - cy)) ** 0.5)
+            xa, xb = max(0, cx - dx), min(width - 1, cx + dx)
+            n = xb - xa + 1
+            off = y * stride + 1 + xa * 4
+            raw[off:off + n * 4] = px * n
+    for x, y, col in dots:
+        if 0 <= x < width and 0 <= y < height:
+            off = y * stride + 1 + x * 4
+            raw[off] = col[0]
+            raw[off + 1] = col[1]
+            raw[off + 2] = col[2]
+    ihdr = struct.pack(">IIBBBBB", width, height, 8, 6, 0, 0, 0)
+    path.write_bytes(b"\x89PNG\r\n\x1a\n" + _png_chunk(b"IHDR", ihdr)
+                     + _png_chunk(b"IDAT", zlib.compress(bytes(raw)))
+                     + _png_chunk(b"IEND", b""))
+
+
 def _write_rgba_png(path: Path, width: int, height: int, fn) -> None:
-    """Minimal valid RGBA PNG (stdlib only). fn(x, y) -> (r, g, b)."""
+    """Minimal valid RGBA PNG (stdlib only). fn(x, y) -> (r, g, b).
+
+    Kept for ad-hoc custom probes; the hot paints below use
+    `_write_flat_png` (issue #312: ~20x faster, same verdict buckets).
+    """
     raw = bytearray()
     for y in range(height):
         raw.append(0)
         for x in range(width):
             r, g, b = fn(x, y)
             raw += bytes((r, g, b, 255))
-
-    def chunk(typ: bytes, payload: bytes) -> bytes:
-        return (struct.pack(">I", len(payload)) + typ + payload
-                + struct.pack(">I", zlib.crc32(typ + payload) & 0xFFFFFFFF))
-
     ihdr = struct.pack(">IIBBBBB", width, height, 8, 6, 0, 0, 0)
-    path.write_bytes(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", ihdr)
-                     + chunk(b"IDAT", zlib.compress(bytes(raw)))
-                     + chunk(b"IEND", b""))
+    path.write_bytes(b"\x89PNG\r\n\x1a\n" + _png_chunk(b"IHDR", ihdr)
+                     + _png_chunk(b"IDAT", zlib.compress(bytes(raw)))
+                     + _png_chunk(b"IEND", b""))
 
 
 def paint_plain(path: Path, seed: int = 0) -> None:
-    """Wallpaper-like gradient, no pill mass (dark-free, dim)."""
+    """Wallpaper stand-in, no pill mass (dark-free, dim)."""
+    del seed  # flat bg reads identically on every verdict gate.
     w, h = GEO63
-    _write_rgba_png(path, w, h,
-                    lambda x, y: (40 + ((x + y + seed) % 60),
-                                  36 + ((x + seed) % 50),
-                                  34 + ((y + seed) % 44)))
+    _write_flat_png(path, w, h)
 
 
 def paint_black(path: Path) -> None:
     """Sleeping display: near-black framebuffer (a tap never wakes iOS)."""
-    _write_rgba_png(path, *GEO63, lambda x, y: (0, 0, 0))
+    _write_flat_png(path, *GEO63, bg=(0, 0, 0))
 
 
 def paint_idle_pill(path: Path) -> None:
-    """Gradient + pure-black idle pill (no live content)."""
+    """Flat dim + pure-black idle pill (no live content)."""
     x0, x1, y0, y1 = PILL_BOX
-    _write_rgba_png(path, *GEO63,
-                    lambda x, y: (0, 0, 0) if (x0 <= x <= x1 and y0 <= y <= y1)
-                    else (40 + (x % 60), 36 + (x % 50), 34 + (y % 44)))
+    _write_flat_png(path, *GEO63, rects=((x0, x1, y0, y1, (0, 0, 0)),))
 
 
 def paint_live_pill(path: Path) -> None:
     """Idle pill + bright live content dots inside (timer/icon stand-in)."""
     x0, x1, y0, y1 = PILL_BOX
-    dots = {(x, y) for x in range(x0 + 20, x1 - 20, 7)
-            for y in range(y0 + 20, y1 - 20, 7)}
-
-    def fn(x, y):
-        if (x, y) in dots:
-            return (255, 255, 255)
-        if x0 <= x <= x1 and y0 <= y <= y1:
-            return (0, 0, 0)
-        return (40 + (x % 60), 36 + (x % 50), 34 + (y % 44))
-
-    _write_rgba_png(path, *GEO63, fn)
+    dots = [(x, y, (255, 255, 255))
+            for x in range(x0 + 20, x1 - 20, 7)
+            for y in range(y0 + 20, y1 - 20, 7)]
+    _write_flat_png(path, *GEO63,
+                    rects=((x0, x1, y0, y1, (0, 0, 0)),), dots=dots)
 
 
 # Expanded-card band mirror for GEO63 (executor.EXPANDED_REGIONS): a genuine
@@ -110,26 +158,21 @@ def paint_expanded_card(path: Path) -> None:
     """Live pill + dark expanded card with bright content below the island."""
     px0, px1, py0, py1 = PILL_BOX
     cx0, cx1, cy0, cy1 = CARD_BOX
-    dots = {(x, y) for x in range(px0 + 20, px1 - 20, 7)
-            for y in range(py0 + 20, py1 - 20, 7)}
-    card_dots = {(x, y) for x in range(cx0 + 15, cx1 - 15, 9)
-                 for y in range(cy0 + 15, cy1 - 15, 9)}
-
-    def fn(x, y):
-        if (x, y) in dots or (x, y) in card_dots:
-            return (255, 255, 255)
-        if px0 <= x <= px1 and py0 <= y <= py1:
-            return (0, 0, 0)
-        if cx0 <= x <= cx1 and cy0 <= y <= cy1:
-            return (0, 0, 0)
-        return (40 + (x % 60), 36 + (x % 50), 34 + (y % 44))
-
-    _write_rgba_png(path, *GEO63, fn)
+    dots = [(x, y, (255, 255, 255))
+            for x in range(px0 + 20, px1 - 20, 7)
+            for y in range(py0 + 20, py1 - 20, 7)]
+    dots += [(x, y, (255, 255, 255))
+             for x in range(cx0 + 15, cx1 - 15, 9)
+             for y in range(cy0 + 15, cy1 - 15, 9)]
+    _write_flat_png(path, *GEO63,
+                    rects=((px0, px1, py0, py1, (0, 0, 0)),
+                           (cx0, cx1, cy0, cy1, (0, 0, 0))),
+                    dots=dots)
 
 
 def paint_app_screen(path: Path) -> None:
     """Tap-opened-app stand-in: uniform near-white app chrome, no pill."""
-    _write_rgba_png(path, *GEO63, lambda x, y: (235, 235, 235))
+    _write_flat_png(path, *GEO63, bg=(235, 235, 235))
 
 
 # Consent-sheet stand-in for GEO63: light alert body in the sheet band with
@@ -143,15 +186,9 @@ def paint_sheet(path: Path) -> None:
     """Wallpaper + light alert body + blue Allow label cluster."""
     sx0, sx1, sy0, sy1 = SHEET_RECT
     lx0, lx1, ly0, ly1 = SHEET_LABEL
-
-    def fn(x, y):
-        if lx0 <= x <= lx1 and ly0 <= y <= ly1:
-            return (0, 122, 255)
-        if sx0 <= x <= sx1 and sy0 <= y <= sy1:
-            return (250, 250, 250)
-        return (40 + (x % 60), 36 + (x % 50), 34 + (y % 44))
-
-    _write_rgba_png(path, *GEO63, fn)
+    _write_flat_png(path, *GEO63,
+                    rects=((sx0, sx1, sy0, sy1, (250, 250, 250)),
+                           (lx0, lx1, ly0, ly1, (0, 122, 255))))
 
 
 def paint_lock_banner(path: Path) -> None:
@@ -160,13 +197,7 @@ def paint_lock_banner(path: Path) -> None:
     w, h = GEO63
     y0, y1 = int(0.662 * h), int(0.697 * h)
     cy = (y0 + y1) // 2
-
-    def fn(x, y):
-        if (x - 300) ** 2 + (y - cy) ** 2 <= 40 ** 2:
-            return (255, 60, 60)
-        return (40 + (x % 60), 36 + (x % 50), 34 + (y % 44))
-
-    _write_rgba_png(path, w, h, fn)
+    _write_flat_png(path, w, h, discs=((300, cy, 40, (255, 60, 60)),))
 
 
 class FakeHidBackend(ex.HidBackend):
@@ -557,12 +588,8 @@ class LockCaptureTests(unittest.TestCase):
             cy = int(0.775 * h)
 
             def slim(path: Path) -> None:
-                def fn(x, y):
-                    if (x - 1000) ** 2 + (y - cy) ** 2 <= 35 ** 2:
-                        return (255, 60, 60)
-                    return (40 + (x % 60), 36 + (x % 50), 34 + (y % 44))
-
-                _write_rgba_png(path, w, h, fn)
+                _write_flat_png(path, w, h,
+                                discs=((1000, cy, 35, (255, 60, 60)),))
 
             probe = Path(tmp) / "slim.png"
             slim(probe)
@@ -579,12 +606,8 @@ class LockCaptureTests(unittest.TestCase):
             cy = int(0.825 * h)
 
             def strip(path: Path) -> None:
-                def fn(x, y):
-                    if (x - 1000) ** 2 + (y - cy) ** 2 <= 40 ** 2:
-                        return (255, 66, 69)
-                    return (40 + (x % 60), 36 + (x % 50), 34 + (y % 44))
-
-                _write_rgba_png(path, w, h, fn)
+                _write_flat_png(path, w, h,
+                                discs=((1000, cy, 40, (255, 66, 69)),))
 
             probe = Path(tmp) / "strip.png"
             strip(probe)
@@ -600,20 +623,12 @@ class LockCaptureTests(unittest.TestCase):
         def ipad_strip(path: Path) -> None:
             w, h = GEOIPAD
             cy = int(0.905 * h)
-
-            def fn(x, y):
-                if (x - int(0.87 * w)) ** 2 + (y - cy) ** 2 <= 35 ** 2:
-                    return (255, 66, 69)
-                return (40 + (x % 60), 36 + (x % 50), 34 + (y % 44))
-
-            _write_rgba_png(path, w, h, fn)
+            _write_flat_png(path, w, h,
+                            discs=((int(0.87 * w), cy, 35, (255, 66, 69)),))
 
         def ipad_blank(path: Path) -> None:
             w, h = GEOIPAD
-            _write_rgba_png(
-                path, w, h,
-                lambda x, y: (40 + (x % 60), 36 + (x % 50),
-                              34 + (y % 44)))
+            _write_flat_png(path, w, h)
 
         with tempfile.TemporaryDirectory() as tmp:
             probe = Path(tmp) / "ipad-strip.png"
