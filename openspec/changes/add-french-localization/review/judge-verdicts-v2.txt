@@ -1,0 +1,34 @@
+FR-2277641d44 | PASS | Clearly states that the account is gone, local data remains, and cleanup should be retried now; formal imperative.
+FR-ecd1212bd1 | PASS | Preserves permanent deletion, all synced data types, removal of this account’s local data, and sign-out on other devices.
+FR-b116b282f7 | PASS | Accurately gives the offline state and recovery steps in vouvoiement; the added Internet reference clarifies the connection needed.
+FR-c237936f0d | PASS | Concisely preserves permanent account deletion, synced and on-device data removal, and sign-out on other devices.
+FR-49e1471b9c | PASS | Natural saved-state label; retains %@ and distinguishes the duration with parentheses.
+FR-4b0144d96f | PASS | Idiomatic accessibility label that distinguishes a shopping cart from a generic cart.
+FR-cb7102ab0f | PASS | Accurately names core-strengthening exercise in natural French.
+FR-10c165d528 | PASS | Concisely conveys both the iOS-version limitation and the tag fallback.
+FR-1566c2fe49 | REVISE | Retirez correctly uses vous, but turns the automatic consequence into an instruction; use “La catégorie %@ sera retirée de toutes les entrées. Elles seront conservées. Secouez pour annuler.”
+FR-7f5fa9076e | PASS | Continuer par e-mail is idiomatic and preserves email as the sign-in method.
+FR-1458dd31b5 | PASS | Preserves Apple as the sign-in provider, the temporary outage, and the formal instruction to retry later.
+FR-5fd636d166 | PASS | Clearly conveys security-related session invalidation and the need to sign in again, in vouvoiement.
+FR-3907411998 | PASS | Conveys that completed sessions will appear here as a chronological history.
+FR-bba0200517 | PASS | Preserves the offline state and advises restoring the connection and retrying, in vouvoiement.
+FR-94563d999d | BLOCK | Changes the specified date-format token YYYY-MM-DD to AAAA-MM-JJ; use “Vérifiez la date après « %@ ». Utilisez YYYY-MM-DD, YYYY-MM-DDTHH:MM:SSZ ou HH:MM.”
+FR-5ba4b68789 | PASS | Preserves %@, the straight-quote query syntax, both supported qualifiers, and the -has: negation token.
+FR-add4653fd2 | PASS | Preserves %@, AND/OR between groups, both syntax restrictions, and the two exact exceptions.
+FR-a07c5380da | PASS | Preserves %@ and all three range forms; borne inférieure d’abord accurately gives the ordering rule.
+FR-9330cc4f49 | PASS | Accurately states that no time has been tracked today so far.
+FR-5c82c14d66 | PASS | Accurately states that no time has been tracked this week so far.
+FR-a3fd68a10e | PASS | Naturally explains that patterns emerge after some time has been tracked, in vouvoiement.
+FR-c330b98e64 | PASS | Compact wording makes clear that each category receives the entry’s full time, not a fraction.
+FR-202fed19cd | PASS | Standard French button wording for discarding edits, not deleting saved notes.
+FR-66a2346235 | PASS | Conveys that the edited notes are unsaved and offers a review before saving; spacing before the question mark is nonbreaking.
+FR-be01709cd8 | REVISE | Tâches terminées adds avoidable width on the tight progress label; use “%1$d/%2$d terminées” to preserve both positions and the done/total meaning.
+FR-2874855273 | PASS | Preserves local storage for both categories and time entries and explicitly says sync is optional.
+FR-c41a48e550 | PASS | Natural action label preserving immediate synchronization.
+FR-d4f7a0706c | PASS | Concise and accurate internal-version marker.
+FR-82c8491962 | PASS | Clearly identifies sync setup, rather than routine syncing, as unavailable and uses a formal retry instruction.
+FR-13aff19cc5 | PASS | Preserves automatic addition of all three local data types to the account and retention of existing account data.
+FR-cece4bd1ad | PASS | Natural formal prompt linking entry of an activity name to starting the timer.
+FR-976d69f979 | PASS | Idiomatic email sign-in label, consistent with the corresponding email-entry title.
+FR-94f6584adc | PASS | Uniquement preserves the key distinction: an account is needed for cross-device sync only.
+FR-550f96e3ff | REVISE | Votre addresses the reader but drops the personal-use positioning; use “Votre outil personnel de suivi du temps.”

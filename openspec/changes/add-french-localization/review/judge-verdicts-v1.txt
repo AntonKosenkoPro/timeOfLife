@@ -1,0 +1,316 @@
+FR-47cbcebc2c | PASS | Infinitive preserves both the cleanup action and its immediacy.
+FR-2277641d44 | REVISE | Shorten the tight alert without losing the partial local failure or immediate retry: Compte supprimé, mais des données locales subsistent. Relancez le nettoyage maintenant.
+FR-fd7196de29 | PASS | The title correctly calls for finishing, not initiating, account cleanup.
+FR-f20b40b9a6 | PASS | The destructive infinitive explicitly names both the account and local data.
+FR-e77bb2f55f | PASS | Preserves the account deletion failure and polite retry instruction.
+FR-c49d2c1a37 | PASS | Concise status title identifies account deletion as the failed operation.
+FR-7d689d11c0 | PASS | The destructive action is correctly limited to local data.
+FR-ecd1212bd1 | REVISE | Trim the tight warning while preserving every deletion scope and the other-device sign-out: Supprime définitivement votre compte Lifio, toutes les entrées, catégories et notes synchronisées, et les données de ce compte sur cet appareil. Vos autres appareils seront déconnectés.
+FR-b116b282f7 | BLOCK | Connectez-vous can direct the user to sign in instead of restoring network access: Vous êtes hors ligne. Rétablissez votre connexion Internet et réessayez.
+FR-d327210d81 | PASS | Direct, polite offline status; the longer idiomatic title is not marked tight.
+FR-ae8aad7bb2 | PASS | Confirmation names both deletion targets and uses a nonbreaking space before the question mark.
+FR-6ab26a989c | PASS | Natural progress label with the correct single-character ellipsis.
+FR-99bfb8e417 | PASS | Two economical sentences preserve data retention after sign-out and restoration after signing back in.
+FR-8726d6d11a | PASS | Standard French account section label.
+FR-37cfd68273 | PASS | Preserves completed deletion, pending Apple authorization unlinking, and automatic completion.
+FR-c237936f0d | REVISE | Reduce repetition in the tight footer while retaining both data scopes and remote sign-out: Supprime définitivement votre compte Lifio, ses données synchronisées et ses données sur cet appareil. Vos autres appareils seront déconnectés.
+FR-62cc633dd3 | PASS | A noun phrase is appropriate for the permanent-deletion section heading.
+FR-252a8b0f64 | PASS | Preserves device-only sign-out and retention both locally and on the relay.
+FR-e3aa432758 | PASS | Correct reflexive infinitive and French question-mark spacing.
+FR-4c0461b938 | PASS | Two short sentences preserve both reassurances: the account remains and no data was deleted.
+FR-0e25006860 | PASS | Correctly reports that the account still exists.
+FR-0ec7668ed9 | PASS | Keeps the account-specific local deletion, local sign-out, and continued relay retention distinct.
+FR-5003b277ac | PASS | Correct device-specific section heading.
+FR-d694bcc016 | PASS | Standard French title for the account screen.
+FR-49e1471b9c | REVISE | Make “Saved” a state rather than having it grammatically modify the duration; keep the placeholder once: Enregistré (%@)
+FR-7f75361aac | PASS | Brand spelling is unchanged.
+FR-7b55a60106 | PASS | Identifies the Apple sign-in failure and preserves the polite retry.
+FR-0e6efe7bf6 | PASS | The infinitive names the correct sign-in provider and action.
+FR-6d86e2b1eb | PASS | Instructional heading uses vouvoiement and preserves sign-in as the prerequisite for tracking.
+FR-58f1e11e43 | PASS | Exact accessible label for the airplane icon.
+FR-dbfce983b6 | PASS | Labels the bed at the same specificity as the source.
+FR-24ca825443 | PASS | Correct accented French label for the bicycle icon.
+FR-a876746430 | PASS | Correct generic bird label.
+FR-4ee2916629 | PASS | Singular book label matches the source.
+FR-53048f1e1d | PASS | Preserves the plural books label.
+FR-7795422643 | PASS | Correct accessible label for the brain icon.
+FR-b56e8ddeae | PASS | Mallette denotes the briefcase shown by the icon.
+FR-0a5e27aa39 | PASS | Appareil photo correctly identifies a still camera.
+FR-e34e35cc37 | PASS | Correct accessible label for the car.
+FR-e17152d036 | PASS | Exact singular carrot label.
+FR-4b0144d96f | REVISE | Panier can denote a basket or checkout basket; identify the shopping trolley for accessibility: Chariot de courses
+FR-5de9873587 | PASS | Correct generic French label for the cat.
+FR-dc72d4336c | PASS | Horloge correctly denotes a clock rather than a watch.
+FR-c31a4c03c2 | PASS | Names both the cup and the saucer.
+FR-f008aee361 | PASS | Preserves desktop rather than generic computer.
+FR-a68c404310 | PASS | Standard hyphenated word for a dishwasher.
+FR-0c84dece61 | PASS | Correct generic dog label.
+FR-411d46c4e2 | PASS | Standard hyphenated term for a clothes dryer.
+FR-2c84f74bc9 | PASS | Correct singular dumbbell label with diacritic.
+FR-32d747b182 | PASS | Preserves the family concept named in the source.
+FR-c0bbe4158a | PASS | Basket is the ordinary French short name for the sport.
+FR-cb7102ab0f | REVISE | Gainage narrows core training to stabilization exercises; use the broader category: Renforcement du tronc
+FR-255f9ce2ef | PASS | Cyclisme denotes the cycling activity, distinct from the bicycle object.
+FR-cf6ca785fd | PASS | Correct French label for gymnastics.
+FR-3e924ccba9 | PASS | Conventional French ordering preserves both body and mind.
+FR-07ce032b10 | PASS | Course denotes running in this activity-icon context.
+FR-813d90b032 | PASS | Football is the fr-FR term for soccer.
+FR-7665c8634b | PASS | Musculation is an appropriate French activity label for strength training.
+FR-74f12039d1 | PASS | Correct activity name for swimming.
+FR-e59fdb2a4e | PASS | The French sport name is also Tennis.
+FR-80873f283c | PASS | Marche correctly names walking.
+FR-559133b7e2 | PASS | The French activity name is also Yoga.
+FR-df54207ef9 | PASS | Standard French film label matches the source.
+FR-e75ae5478b | PASS | Correct singular fish label.
+FR-126df90545 | PASS | Names both utensils in the source order.
+FR-df9ec17307 | PASS | Correctly identifies a game controller.
+FR-13f11e8a53 | PASS | Identifies the cap as graduation attire rather than an ordinary hat.
+FR-7be283fd0f | PASS | Correct singular guitar label.
+FR-3e7c4c0f54 | PASS | Exact accessible label for a hammer.
+FR-8af4565d1c | PASS | Correct heart label with the œ ligature.
+FR-457a3bc1be | PASS | Correct French label for a house.
+FR-e4521b2b5a | PASS | Clavier accurately identifies the keyboard icon.
+FR-e53fed9ee3 | PASS | Preserves the table qualifier rather than naming a generic lamp.
+FR-b573371a6c | PASS | Correctly distinguishes the laptop from a desktop computer.
+FR-4296506f5c | PASS | Correct singular leaf label.
+FR-86c90a8f9d | PASS | Preserves both the moon and the plural stars.
+FR-52fbfedaec | PASS | Preserves the sleeping-moon description with correct feminine agreement.
+FR-503147a7f0 | PASS | Preserves the singular musical note.
+FR-c417d714c9 | PASS | Preserves the plural musical notes.
+FR-16f919defe | PASS | Pinceau correctly labels a paintbrush.
+FR-b526deaa11 | PASS | Accurately names a paw impression rather than the paw itself.
+FR-a001040b8a | PASS | Both the pencil and ruler are named.
+FR-58f6123148 | PASS | Correct plural label for people.
+FR-e277b12f81 | PASS | Correct general phone label.
+FR-bd887572d9 | PASS | Pilule is an accurate generic label for the pill icon.
+FR-d3713ae322 | PASS | Standard accented refrigerator label.
+FR-7578b2954e | PASS | Douche matches the shower icon.
+FR-a730fc4b24 | PASS | Correct accented sofa label.
+FR-f42b390637 | PASS | Plural label conveys the sparkles and retains the initial accent.
+FR-068b463f00 | PASS | Correct stethoscope label with both accents.
+FR-45312aaeda | PASS | Standard fr-FR label for a stroller.
+FR-d9a16dc49b | PASS | Correct label for the tag icon, with the initial accent.
+FR-adfc03f718 | PASS | Correctly specifies a plush bear rather than a live bear.
+FR-dff5f90d53 | PASS | Correct accented television label.
+FR-8ec78732c6 | PASS | Standard French term for the washing machine, distinct from the dryer.
+FR-e5ce50aa1f | PASS | Polite imperative asks for the missing category name.
+FR-466104129c | PASS | Preserves an inclusive maximum of 60 characters.
+FR-77a6724cc4 | PASS | Études is an idiomatic starter category for time spent on education.
+FR-cf309b4992 | PASS | Correct starter category for entertainment.
+FR-8e23879df4 | PASS | Alimentation covers food as a starter category.
+FR-3fb9d7971a | PASS | Idiomatic umbrella category for hobbies; the French plural does not encode a numeric count.
+FR-47f1dabe2a | PASS | Détente is a natural category noun for the activity “Relax.”
+FR-6fc6f2cb0f | PASS | Correct starter category for sleep.
+FR-4771c60262 | PASS | Sport is the same category noun in French.
+FR-5ac798728f | PASS | Correct starter category for time spent working.
+FR-7c928ef6f2 | PASS | Standard cancellation infinitive.
+FR-5cdaf6821e | PASS | Infinitive preserves the save action and its category target.
+FR-5843cde9ba | PASS | New-category title has correct gender agreement.
+FR-507a918be4 | PASS | Names the destructive category action using the infinitive.
+FR-003ed4be4f | PASS | Fermer closes the editor without implying save or cancel.
+FR-e13339e269 | PASS | Preserves editing an existing category rather than creating one.
+FR-5ff01ff91b | PASS | Correct accented field label.
+FR-10c165d528 | REVISE | Shorten the tight notice while retaining the iOS-version condition and tag fallback: Icône indisponible sur cette version d’iOS, affichée comme une étiquette.
+FR-84ab28774b | PASS | Standard category-name field label.
+FR-dead41a883 | PASS | Preserves the example and uses the French abbreviation p. ex.
+FR-c3c8cc7152 | PASS | Standard save infinitive.
+FR-05d650dc73 | PASS | Lowercase conjunction is appropriate as an inline fragment.
+FR-4705e1e8be | PASS | OK is a conventional French acknowledgment label.
+FR-a40585b7da | PASS | Correct destructive infinitive; category scope is supplied by the dialog.
+FR-1566c2fe49 | REVISE | Avoid masculine agreement with an arbitrary category name; keep %@, all entries, their retention, and shake-to-undo: Retire %@ de toutes les entrées sans les supprimer. Secouez pour annuler.
+FR-4e72e60321 | PASS | Correct category deletion question with nonbreaking punctuation spacing.
+FR-4c9fe793fd | PASS | E-mail is an accepted fr-FR field label.
+FR-ed2a9ae859 | PASS | Standard infinitive for advancing.
+FR-b39f8623af | PASS | Preserves email input and delivery of a one-time code in one concise instruction.
+FR-7f5fa9076e | REVISE | Avec un e-mail can suggest using a particular message; name the sign-in channel directly: Continuer par e-mail
+FR-c680777760 | PASS | Preserves the plural categories field.
+FR-5347b5b48b | PASS | Preserves adding the current entry, distinct from saving edits.
+FR-2474c09b54 | PASS | Correct save action explicitly names the entry.
+FR-bb8bae8a0c | PASS | Standard delete infinitive.
+FR-8745068522 | PASS | Preserves the deletion outcome and gives a polite shake-to-undo instruction.
+FR-a2c7028ccc | PASS | Targets this entry and observes French question-mark spacing.
+FR-54107bee05 | PASS | Correct close action without implying deletion or save.
+FR-0ba22b9010 | PASS | Preserves %@ once and uses a nonbreaking space before the label colon.
+FR-0c884ac263 | PASS | Correct edit action for an existing entry.
+FR-260c3190d1 | PASS | Après preserves the strict end-after-start relation, not equality.
+FR-7ee2134267 | PASS | Correct entry name field label.
+FR-94c0041ef7 | PASS | Sport is a natural localized example of an activity name; the example function is unchanged.
+FR-d00da9de0d | PASS | Correct plural notes label.
+FR-0018124136 | PASS | Preserves optionality with correct feminine plural agreement.
+FR-2a20479629 | PASS | Preserves the external edit and the sequence close, reopen, retry.
+FR-1458dd31b5 | REVISE | Tighten the error by removing the polite filler while retaining vouvoiement, temporary unavailability, and delayed retry: La connexion avec Apple est temporairement indisponible. Réessayez plus tard.
+FR-ff1d27ec25 | PASS | Correctly ties the collision to an existing category with the same name.
+FR-bbf767013b | PASS | Preserves the other-device edit and explicitly says the latest version is displayed.
+FR-f1fc0cffd8 | PASS | Preserves the server as the source of the error and the polite retry.
+FR-19614935a1 | PASS | Preserves Apple sign-in failure and retry without adding technical details.
+FR-985c852028 | PASS | Politely asks the user to check their input, not to retry blindly.
+FR-068f0b9e23 | PASS | Clearly distinguishes an incorrect code from an expired code and asks for a retry.
+FR-d90fce5cfa | PASS | Expiry and renewed sign-in are both explicit.
+FR-3559312533 | PASS | Preserves missing device information and instructs the user to update before retrying.
+FR-a46cd022f5 | PASS | Retains the local-save scope and polite retry instruction.
+FR-6e860bef78 | PASS | Natural offline status in vouvoiement.
+FR-defff0bde3 | PASS | Preserves the attempts limit and the action to request a new code.
+FR-c0a59afa0f | PASS | Preserves expiry of this code and the requirement to request a new one.
+FR-953f4bbfc8 | PASS | Preserves the attempt limit and advises retrying later, not requesting a new code.
+FR-915bf4cf78 | PASS | Preserves that the session has already been updated and the user should retry.
+FR-5aca5f1e67 | PASS | Correct conflict status and polite retry.
+FR-74f377f42c | PASS | Expired session and required sign-in again both match the source.
+FR-5fd636d166 | REVISE | Remove unnecessary words in the tight error without losing the security reason or renewed sign-in: Session invalidée par sécurité. Reconnectez-vous.
+FR-8ef2bb3402 | PASS | Preserves expired-session wording and renewed sign-in.
+FR-d6f59ede90 | PASS | Idiomatic unspecified error with the same polite retry.
+FR-edc32509fb | PASS | Correct infinitive and local-only deletion scope.
+FR-facf879678 | PASS | Preserves permanent device-only deletion, every listed data class, and the lack of account-based sync or recovery.
+FR-e5533b9d44 | PASS | Correct confirmation for deleting local data, with nonbreaking question-mark spacing.
+FR-cc12f347dc | PASS | Standard day label with a typographic apostrophe.
+FR-a222b83d0b | PASS | Concise and exact day label.
+FR-3907411998 | REVISE | Formeront une chronologie is a calque; keep the completed-session timeline explicit: Vos sessions terminées s’afficheront ici par ordre chronologique.
+FR-5bffc6f583 | PASS | Natural empty-state heading preserves “yet.”
+FR-190099e93c | PASS | Avec des notes conveys the positive notes filter as a label fragment.
+FR-8f15a3eaaf | PASS | Correct French in-progress state.
+FR-3effa6d017 | PASS | Infinitive means entering tracked time, not starting a timer.
+FR-cdd039d138 | PASS | Appropriate participial fragment for matching items, with no change in filter meaning.
+FR-bba0200517 | BLOCK | Connectez-vous can send the user to sign in rather than restore network access: Vous êtes hors ligne. Rétablissez votre connexion Internet et réessayez.
+FR-b08fc87ccf | PASS | Effacer la recherche resets the search rather than deleting entries.
+FR-94563d999d | BLOCK | The formal timestamp notation must retain its syntax; keep the French standalone date gloss, %@, and both time patterns: Vérifiez la date après « %@ ». Utilisez AAAA-MM-JJ, YYYY-MM-DDTHH:MM:SSZ ou HH:MM.
+FR-190ab5c9e1 | PASS | Preserves %@, d/h/m/s, every literal example, and largest-unit-first order; the extra words are instructional.
+FR-6b0b4de8a1 | PASS | Preserves %@ and locates the missing value after the supplied text; guillemets are prose punctuation here.
+FR-5ba4b68789 | BLOCK | French guillemets alter the embedded has: query syntax; retain ASCII syntax quotes, %@, and all qualifier tokens: Vérifiez has:\"%@\". Utilisez has:notes ou has:category (négation : -has:).
+FR-add4653fd2 | REVISE | Replace the calque qualificateurs niés and shorten the tight message while retaining the exception and every token: Vérifiez « %@ ». Séparez les groupes par AND/OR. Ni parenthèses ni qualificateurs négatifs, sauf -has:notes et -has:category.
+FR-ecf39b6a9f | PASS | Preserves the exact straight-quote and backslash escape sequences and the instruction to close each quote.
+FR-a07c5380da | REVISE | La plus ancienne suggests dates only; specify the lower bound without changing the range forms: Vérifiez la plage « %@ ». Utilisez A..B, A..* ou *..B, borne inférieure d’abord.
+FR-b1b1ee3189 | PASS | Preserves %@ and all three untranslated field identifiers.
+FR-322bbec778 | PASS | Preserves %@, HH:MM, HH:MM:SS, and the exact clock bounds.
+FR-21a955ca76 | PASS | Preserves %@ and all five literal qualifier tokens with their colons.
+FR-230d386c5e | PASS | Keeps the complete executable example intact and localizes only its introduction; no bidi issue in the LTR text.
+FR-c07f9d608b | PASS | Correct empty result, limited to entries that match.
+FR-c56290cb63 | PASS | Polite retry guidance preserves the alternatives of changing words or dates.
+FR-e02914a2a7 | PASS | Correct notes label and nonbreaking colon spacing.
+FR-1162d938e5 | PASS | The search prompt preserves both name and category; entries are implicit in the History context.
+FR-c149ce73f8 | PASS | Correct status title for failed synchronization.
+FR-30c9592acd | PASS | Suivi is a concise tracked-state fragment in context.
+FR-9330cc4f49 | REVISE | Rien suivi is an unnatural fragment and obscures the time being tracked: Aucun temps enregistré aujourd’hui pour l’instant.
+FR-5c82c14d66 | REVISE | Rien suivi is an unnatural fragment; make the tracked-time scope and current-week window explicit: Aucun temps enregistré cette semaine pour l’instant.
+FR-a3fd68a10e | REVISE | Un peu de suivi is vague; preserve the prerequisite that the user has recorded some time: Des tendances apparaîtront lorsque vous aurez enregistré un peu de temps.
+FR-9ffb13166c | PASS | Natural empty-state title with the same provisional meaning.
+FR-c330b98e64 | REVISE | Make full attribution explicit in a tighter footnote: Une entrée compte en entier pour chacune de ses catégories.
+FR-eed5fb29d3 | PASS | Preserves grouping by activity.
+FR-149c828fc2 | PASS | Preserves grouping by category.
+FR-2759c668c0 | PASS | Correct label for entries with no category.
+FR-94ff171063 | PASS | Preserves the complete available time range.
+FR-da6fd680b9 | PASS | Correct day period with the typographic apostrophe.
+FR-5691d67444 | PASS | Correct current-week period, not the last seven days.
+FR-17f712ec30 | PASS | Standard cancel action.
+FR-ca4a7e10b0 | PASS | Fin is the natural field heading for the ending time.
+FR-d4b6596246 | PASS | Début is the natural field heading for the starting time.
+FR-48e9acd091 | PASS | Correct sheet title for entering time manually.
+FR-2ef4474d28 | PASS | Correct add action with an indefinite category target.
+FR-cfe571b660 | PASS | Preserves both the double tap and the edit action in vouvoiement.
+FR-f15059a27d | PASS | Preserves adding a category for tagging entries and uses the polite imperative.
+FR-d24bd17f3e | PASS | Preserves the absence of categories and the “yet” nuance.
+FR-e92f52aa69 | PASS | Accurate category loading state with a typographic ellipsis.
+FR-f34f3b5f6b | PASS | Correct singular accessibility label for a category row.
+FR-f777dc6829 | PASS | Correct plural management title.
+FR-780e90ec5d | PASS | Correctly clears the name field rather than deleting its entity.
+FR-15490e78e9 | PASS | Preserves %@ once, the no-match condition, and the outcome of confirming a new name; OK is conventional for Done here.
+FR-3f5db2798c | PASS | Preserves the choice of a name in an infinitive title.
+FR-8f8a153e85 | PASS | Exact %d placeholder and 2000-character denominator in compact form.
+FR-a0578abf6b | PASS | Idiomatic diary salutation with the required single-character ellipsis.
+FR-dda801e8f7 | PASS | Preserves %@, %d, the bullet separator, and the fixed 2000 limit in the original compact form.
+FR-202fed19cd | REVISE | Ignorer can be read as skipping review; make discarding the edits unambiguous: Abandonner les modifications
+FR-66a2346235 | REVISE | Shorten the tight prompt while retaining modified notes, unsaved state, and review before saving: Notes modifiées non enregistrées. Les vérifier avant d’enregistrer ?
+FR-b515b2cce7 | PASS | Correct infinitive for reviewing notes rather than saving or discarding them.
+FR-1b7c1109b2 | PASS | Correct adjectival stopped state, not a stop command.
+FR-b78884b9dc | PASS | Polite accessibility hint preserves the two-tap edit gesture.
+FR-6f03cf06d1 | PASS | Preserves the one-time code and %d digit count with nonbreaking number spacing.
+FR-c3d767f694 | PASS | Correct resend-code infinitive.
+FR-62178af31b | PASS | Preserves the resend countdown and exact %ds token without adding a space inside it.
+FR-ea7c4c01d7 | PASS | Preserves the six digits, the delivery recipient %@, and the polite entry instruction.
+FR-b4baa8be03 | PASS | Instructional title uses the polite imperative and asks for the code.
+FR-5d5118c2e8 | PASS | Standard add infinitive.
+FR-eeaa98f369 | PASS | D’abord preserves the requirement to stop the timer before proceeding.
+FR-f98c39a88c | PASS | Correct action-oriented task composer placeholder.
+FR-9e9d00d15c | PASS | Correct new-task title with feminine agreement.
+FR-eea82c3269 | PASS | Accurately prohibits deleting the task that is in progress.
+FR-8d82acded8 | PASS | Correct editing title for an existing task.
+FR-f56ff90587 | PASS | Preserves the empty-task state, the add action, and its location below.
+FR-ced0663813 | PASS | Correct status for a task in progress.
+FR-4d8c983b97 | PASS | Preserves the marking action and feminine agreement with tâche.
+FR-363c6a5eb1 | PASS | Preserves %lld exactly and states that it is the maximum character count.
+FR-2ce2df86c4 | PASS | Natural French empty-match label.
+FR-be01709cd8 | REVISE | Fixed terminées reads incorrectly at 1 of 1; attach the plural to a generic label and preserve both positional placeholders: Tâches terminées : %1$d/%2$d
+FR-5c0b5892f9 | PASS | Correct infinitive for reopening a completed task.
+FR-d37dc513ac | PASS | Correct infinitive for changing the task order.
+FR-beb2e22937 | PASS | Standard save action.
+FR-2cd7669ad4 | PASS | Preserves the first-person possessive in the planner name.
+FR-124e747b34 | PASS | Standard account destination label.
+FR-ffa8181ae2 | PASS | Correct plural categories destination label.
+FR-575f905287 | PASS | Preserves enabling sync rather than immediately running a sync.
+FR-4007b65211 | PASS | Standard action for canceling the erase confirmation.
+FR-58cc1c8b4a | PASS | Correct destructive erase action in the infinitive.
+FR-b7511d112e | PASS | Explicitly limits erasure to local data.
+FR-e23cdbb062 | PASS | Preserves all three affected data classes, permanent local scope, and sign-out.
+FR-eb41476b4d | PASS | Local-only erase confirmation with proper nonbreaking spacing.
+FR-4baa757d07 | PASS | Preserves on-device history until sync is enabled; the longer nominal phrase remains clear.
+FR-636b8b6076 | PASS | Correct natural order for relative time while preserving %@; compact even with the length flag.
+FR-28f98c10fc | PASS | Preserves the strict less-than-one-minute threshold.
+FR-0b5e5effaf | PASS | Correct label for storage on this specific device.
+FR-2874855273 | REVISE | Remove filler in the tight footer while retaining both local data classes and optional sync: Catégories et entrées de temps stockées sur cet appareil. Synchronisation facultative.
+FR-33740fd84a | PASS | Standard reflexive infinitive for signing out.
+FR-52aba68b84 | PASS | Preserves sync failure and the polite retry instruction.
+FR-c41a48e550 | REVISE | Make the immediate one-off action explicit, as distinct from enabling sync: Synchroniser maintenant
+FR-be172b9f1e | PASS | Correct completed-sync state with explicit success.
+FR-bce716e96a | PASS | Correct synchronization progress state and typographic ellipsis.
+FR-d7ec272bbe | PASS | Standard French profile title.
+FR-fbd2b09495 | PASS | Debug is a conventional build-configuration label and is preserved.
+FR-d4f7a0706c | REVISE | Internal is a user-visible English build suffix, not a listed syntax token; use the French adjective: Interne
+FR-3d33347c9d | PASS | Correct infinitive for canceling sign-out.
+FR-c7f558a037 | PASS | Correct infinitive for canceling sync setup.
+FR-b5b9a73544 | PASS | Accurately reports cancellation of setup, not disabling an existing sync.
+FR-3d59c314f8 | PASS | Déjà en cours preserves both current progress and the duplicate-setup condition.
+FR-9b989814cb | PASS | Preserves missing on-device history as the reason there is nothing to import.
+FR-0497e899f6 | PASS | Preserves account-preparation failure and the order check connectivity, then retry.
+FR-82c8491962 | REVISE | Shorten the tight error without collapsing setup into sync itself: Configuration de la synchronisation indisponible. Réessayez.
+FR-13aff19cc5 | REVISE | Tighten the message and make the on-device qualifier apply to all three classes: L’historique, les catégories et les tâches de cet appareil sont ajoutés automatiquement à votre compte, sans supprimer ses données existantes.
+FR-00e3b48de6 | PASS | Correct setup progress label with the user's account and a true ellipsis.
+FR-9f5fbf1f84 | PASS | Infinitive correctly marks a retry action rather than an instruction sentence.
+FR-2c16744bbd | PASS | Correct title for enabling sync, not running an existing sync.
+FR-f4d8cfaf55 | PASS | Historique is the standard single-word navigation label; the length flag alone is not a defect.
+FR-f0b550260b | PASS | Analyses accurately denotes the analytics destination in a concise tab label.
+FR-7203ab8ec9 | PASS | Suivi is the compact noun for the tracking destination, not a start command.
+FR-b84a203d7a | PASS | Récents is a natural heading for the recent items list.
+FR-4ef46914a7 | PASS | Preserves %@ and the active timer state in a compact accessibility/status phrase.
+FR-6d2f60dff0 | PASS | Both stop and save are explicit in the action label.
+FR-cece4bd1ad | BLOCK | Saisissez une activité omits the concrete input required, an activity name: Saisissez un nom d’activité pour démarrer.
+FR-b384e66478 | PASS | Preserves the past-tense prompt, vouvoiement, and nonbreaking question-mark spacing.
+FR-17db988f0d | PASS | Correct accented adjective for the timer's ready state.
+FR-bb6c065a94 | PASS | Preserves that tracked activities will appear in this list.
+FR-c18fddff44 | PASS | En cours denotes the running state without reading as an action.
+FR-e6574866f9 | PASS | Correct adjectival saved state.
+FR-281d7a3082 | PASS | Correct save-in-progress label with a single-character ellipsis.
+FR-99efc85026 | PASS | Correct select infinitive and unchanged single %@ target.
+FR-31ad8bd7b7 | PASS | Standard infinitive for starting the timer.
+FR-4f7fc36f2b | PASS | Preserves confirming the start time, not immediately starting the timer.
+FR-8e6b0d7f2f | PASS | Correct heading for the start-time editor.
+FR-485edb5e9a | PASS | Retarder preserves the later direction and the exact 15-minute offset.
+FR-46ff8d8fb2 | PASS | Retarder preserves the later direction and the exact 30-minute offset.
+FR-233ad8b3c7 | PASS | Correct day label and typographic apostrophe.
+FR-64386aa075 | PASS | Exact compact label for yesterday.
+FR-7d2dfe21c9 | PASS | Natural start-time label retains %@ and nonbreaking colon spacing.
+FR-4ed0277a94 | PASS | Preserves yesterday and the single %@ time placeholder.
+FR-248b293519 | PASS | Standard infinitive for stopping the timer.
+FR-9c6b72edcf | PASS | Descriptive hint preserves stopping the timer and saving the entry as two outcomes.
+FR-ada20e4cf1 | PASS | Reprendre preserves resumption rather than a new start and retains %@.
+FR-b8c0ee465b | PASS | Correct negative adjectival selection state.
+FR-24bd6b3b3f | PASS | Correct positive adjectival selection state.
+FR-8606e4e57f | PASS | Preserves the selected state plus both %d placeholders and their current-position/total order.
+FR-23e70cacf6 | PASS | The prefix combines grammatically with both rule fragments and preserves the requirement.
+FR-be83665cfb | PASS | The infinitive fragment completes the prefix and preserves address validity.
+FR-f6a94cf648 | PASS | Composes with the prefix and preserves the inclusive maximum of 254 characters.
+FR-6da6d1a100 | PASS | Correctly reports that the email field is required.
+FR-9c97161577 | PASS | Correct modal prefix for the code requirement.
+FR-75332e4b27 | PASS | Infinitive fragment composes with the prefix and preserves exactly six digits.
+FR-c82ea0d961 | PASS | Polite imperative asks for the missing code.
+FR-976d69f979 | REVISE | Name the email channel rather than suggesting a particular email message: Continuer par e-mail
+FR-59c8832cae | PASS | Infinitive clearly preserves the option to proceed with no account.
+FR-94f6584adc | REVISE | Clarify that the account is only needed for cross-device sync, not for managing or syncing the devices themselves: Compte requis uniquement pour la synchronisation entre appareils.
+FR-550f96e3ff | REVISE | Personnel can attach to temps and imply leisure-time tracking only; describe the personal tracker directly: Votre outil de suivi du temps.

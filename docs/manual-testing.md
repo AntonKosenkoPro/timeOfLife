@@ -18,7 +18,7 @@ Real device, fresh install, no network required for guest steps (airplane mode o
 
 Fresh-install only (already-seeded account files never gain the new starter).
 
-1. [ ] **Eight starters on first seeding** — fresh install, sign in; Manage Categories lists Work, Hobby, Sport, Education, Relax, Sleep, Entertainment, Food with `briefcase`, `paintbrush`, `figure.run`, `book`, `cup.and.saucer`, `bed.double`, `tv`, `fork.knife`. Switch device language across the five supported locales on a fresh install; starter names localize, icons stay the same.
+1. [ ] **Eight starters on first seeding** — fresh install, sign in; Manage Categories lists Work, Hobby, Sport, Education, Relax, Sleep, Entertainment, Food with `briefcase`, `paintbrush`, `figure.run`, `book`, `cup.and.saucer`, `bed.double`, `tv`, `fork.knife`. Switch device language across every shipped locale on a fresh install; starter names localize, icons stay the same.
 2. [ ] **Compact sports picker** — new category → sports choices are `figure.walk`, `figure.run`, `dumbbell`, `figure.yoga`, `figure.cycling`, `figure.swimming` (no `bicycle` duplicate, no other sports); food choices include `carrot`, child choices include `stroller` and `teddybear`.
 3. [ ] **Hidden selection survives editing** — sync a category with a hidden sports icon (e.g. `figure.soccer`), open it, change only the name, save; the stored icon is unchanged and renders its original glyph, not `tag`.
 4. [ ] **No backfill** — on a device whose file seeded before this change, sign in after upgrade; no Food category appears and surviving names/icons are unchanged.
@@ -46,7 +46,7 @@ No Design/L10n changes are expected: the shipping six-digit field, 30-second res
 
 1. [ ] **Repeated login** — sign in with the review email + code on two devices/simulators; both land in the shell. Repeat after ordinary OTP TTL would have elapsed (10m); both succeed with no new request.
 2. [ ] **Resend changes nothing** — on the code screen, wait out the 30s cooldown and resend; the request returns 202, no new email arrives, and the same code still signs in.
-3. [ ] **Wrong code** — submit an incorrect code; the localized `invalid_otp` banner appears (all five locales if copy changed — none expected).
+3. [ ] **Wrong code** — submit an incorrect code; the localized `invalid_otp` banner appears (every shipped locale if copy changed — none expected).
 4. [ ] **Throttled** — exhaust the budgets (5 quick attempts); the next verify returns `429 rate_limited` with the localized message and a `Retry-After` header; the app shows the rate-limited banner.
 5. [ ] **Two-device independence** — with both devices signed in, sign out on one; the other stays signed in with working sync.
 6. [ ] **Ordinary sync/isolation** — create entries on the review account, run "Sync now"; they appear on the relay for that account only. Sign in as a different account; no cross-account data is visible.

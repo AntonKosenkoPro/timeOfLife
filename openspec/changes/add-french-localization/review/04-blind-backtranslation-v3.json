@@ -1,0 +1,50 @@
+{
+ "locale": "fr",
+ "round": "rereview-v3",
+ "instruction": "Back-translate each candidate to English. Candidate + neutral surface context only; no source, no glossary rationale, no key names. Return [{id, back_translation}].",
+ "count": 4,
+ "items": [
+  {
+   "id": "FR-1566c2fe49",
+   "surface": "Manage categories",
+   "candidate": "La catégorie %@ sera retirée de toutes les entrées. Elles seront conservées. Secouez pour annuler.",
+   "placeholders": [
+    "%@"
+   ],
+   "fixture_hint": [
+    "« Exemple »"
+   ]
+  },
+  {
+   "id": "FR-94563d999d",
+   "surface": "History",
+   "candidate": "Vérifiez la date après « %@ ». Utilisez YYYY-MM-DD, YYYY-MM-DDTHH:MM:SSZ ou HH:MM.",
+   "placeholders": [
+    "%@"
+   ],
+   "fixture_hint": [
+    "« Exemple »"
+   ]
+  },
+  {
+   "id": "FR-be01709cd8",
+   "surface": "My Day planner",
+   "candidate": "%1$d/%2$d terminées",
+   "placeholders": [
+    "%1$d",
+    "%2$d"
+   ],
+   "fixture_hint": [
+    "2",
+    "5"
+   ]
+  },
+  {
+   "id": "FR-550f96e3ff",
+   "surface": "Welcome/guest",
+   "candidate": "Votre outil personnel de suivi du temps.",
+   "placeholders": [],
+   "fixture_hint": []
+  }
+ ]
+}

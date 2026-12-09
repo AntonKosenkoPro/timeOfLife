@@ -1,0 +1,2333 @@
+{
+ "locale": "fr",
+ "instruction": "Back-translate each candidate to English. Candidate + neutral surface context only; no source, no glossary rationale, no key names. Return [{id, back_translation}].",
+ "count": 316,
+ "items": [
+  {
+   "id": "FR-47cbcebc2c",
+   "surface": "Account",
+   "candidate": "Nettoyer maintenant",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-2277641d44",
+   "surface": "Account",
+   "candidate": "Votre compte a été supprimé, mais certaines données locales n’ont pas pu être effacées. Relancez le nettoyage maintenant.",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-fd7196de29",
+   "surface": "Account",
+   "candidate": "Terminer le nettoyage du compte",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-f20b40b9a6",
+   "surface": "Account",
+   "candidate": "Supprimer le compte et les données locales",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-e77bb2f55f",
+   "surface": "Account",
+   "candidate": "Impossible de supprimer votre compte. Veuillez réessayer.",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-c49d2c1a37",
+   "surface": "Account",
+   "candidate": "Suppression du compte impossible",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-7d689d11c0",
+   "surface": "Account",
+   "candidate": "Supprimer les données locales",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-ecd1212bd1",
+   "surface": "Account",
+   "candidate": "Supprime définitivement votre compte Lifio ainsi que toutes les entrées, catégories et notes synchronisées, et retire les données de ce compte sur cet appareil. Vos autres appareils seront déconnectés.",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-b116b282f7",
+   "surface": "Account",
+   "candidate": "Vous êtes hors ligne. Connectez-vous et réessayez.",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-d327210d81",
+   "surface": "Account",
+   "candidate": "Vous êtes hors ligne",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-ae8aad7bb2",
+   "surface": "Account",
+   "candidate": "Supprimer le compte et les données locales ?",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-6ab26a989c",
+   "surface": "Account",
+   "candidate": "Suppression du compte…",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-99bfb8e417",
+   "surface": "Account",
+   "candidate": "La déconnexion conserve les données de cet appareil. Reconnectez-vous pour les retrouver.",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-8726d6d11a",
+   "surface": "Account",
+   "candidate": "Compte",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-37cfd68273",
+   "surface": "Account",
+   "candidate": "Compte supprimé. La dissociation de l’autorisation Apple est en cours et se terminera automatiquement.",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-c237936f0d",
+   "surface": "Account",
+   "candidate": "Supprime définitivement votre compte Lifio et les données synchronisées, ainsi que les données de ce compte sur cet appareil. Vos autres appareils seront déconnectés.",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-62cc633dd3",
+   "surface": "Account",
+   "candidate": "Suppression définitive",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-252a8b0f64",
+   "surface": "Account",
+   "candidate": "Vous serez déconnecté sur cet appareil. Vos données restent sur cet appareil et sur le relais.",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-e3aa432758",
+   "surface": "Account",
+   "candidate": "Se déconnecter ?",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-4c0461b938",
+   "surface": "Account",
+   "candidate": "Votre compte existe toujours. Aucune donnée n’a été supprimée.",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-0e25006860",
+   "surface": "Account",
+   "candidate": "Le compte existe toujours",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-0ec7668ed9",
+   "surface": "Account",
+   "candidate": "Supprime uniquement les données de ce compte sur cet appareil et vous déconnecte. Les données synchronisées restent sur le relais.",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-5003b277ac",
+   "surface": "Account",
+   "candidate": "Cet appareil",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-d694bcc016",
+   "surface": "Account",
+   "candidate": "Compte",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-49e1471b9c",
+   "surface": "Live Activity",
+   "candidate": "%@ enregistré",
+   "placeholders": [
+    "%@"
+   ],
+   "fixture_hint": [
+    "« Exemple »"
+   ]
+  },
+  {
+   "id": "FR-7f75361aac",
+   "surface": "App shell",
+   "candidate": "Lifio",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-7b55a60106",
+   "surface": "Sign in with Apple",
+   "candidate": "La connexion avec Apple a échoué. Veuillez réessayer.",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-0e6efe7bf6",
+   "surface": "Sign in with Apple",
+   "candidate": "Se connecter avec Apple",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-6d86e2b1eb",
+   "surface": "Auth gate",
+   "candidate": "Connectez-vous pour commencer le suivi",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-58f1e11e43",
+   "surface": "Icon a11y",
+   "candidate": "Avion",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-dbfce983b6",
+   "surface": "Icon a11y",
+   "candidate": "Lit",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-24ca825443",
+   "surface": "Icon a11y",
+   "candidate": "Vélo",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-a876746430",
+   "surface": "Icon a11y",
+   "candidate": "Oiseau",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-4ee2916629",
+   "surface": "Icon a11y",
+   "candidate": "Livre",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-53048f1e1d",
+   "surface": "Icon a11y",
+   "candidate": "Livres",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-7795422643",
+   "surface": "Icon a11y",
+   "candidate": "Cerveau",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-b56e8ddeae",
+   "surface": "Icon a11y",
+   "candidate": "Mallette",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-0a5e27aa39",
+   "surface": "Icon a11y",
+   "candidate": "Appareil photo",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-e34e35cc37",
+   "surface": "Icon a11y",
+   "candidate": "Voiture",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-e17152d036",
+   "surface": "Icon a11y",
+   "candidate": "Carotte",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-4b0144d96f",
+   "surface": "Icon a11y",
+   "candidate": "Panier",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-5de9873587",
+   "surface": "Icon a11y",
+   "candidate": "Chat",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-dc72d4336c",
+   "surface": "Icon a11y",
+   "candidate": "Horloge",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-c31a4c03c2",
+   "surface": "Icon a11y",
+   "candidate": "Tasse et soucoupe",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-f008aee361",
+   "surface": "Icon a11y",
+   "candidate": "Ordinateur de bureau",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-a68c404310",
+   "surface": "Icon a11y",
+   "candidate": "Lave-vaisselle",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-0c84dece61",
+   "surface": "Icon a11y",
+   "candidate": "Chien",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-411d46c4e2",
+   "surface": "Icon a11y",
+   "candidate": "Sèche-linge",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-2c84f74bc9",
+   "surface": "Icon a11y",
+   "candidate": "Haltère",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-32d747b182",
+   "surface": "Icon a11y",
+   "candidate": "Famille",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-c0bbe4158a",
+   "surface": "Icon a11y",
+   "candidate": "Basket",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-cb7102ab0f",
+   "surface": "Icon a11y",
+   "candidate": "Gainage",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-255f9ce2ef",
+   "surface": "Icon a11y",
+   "candidate": "Cyclisme",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-cf6ca785fd",
+   "surface": "Icon a11y",
+   "candidate": "Gymnastique",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-3e924ccba9",
+   "surface": "Icon a11y",
+   "candidate": "Corps et esprit",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-07ce032b10",
+   "surface": "Icon a11y",
+   "candidate": "Course",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-813d90b032",
+   "surface": "Icon a11y",
+   "candidate": "Football",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-7665c8634b",
+   "surface": "Icon a11y",
+   "candidate": "Musculation",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-74f12039d1",
+   "surface": "Icon a11y",
+   "candidate": "Natation",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-e59fdb2a4e",
+   "surface": "Icon a11y",
+   "candidate": "Tennis",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-80873f283c",
+   "surface": "Icon a11y",
+   "candidate": "Marche",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-559133b7e2",
+   "surface": "Icon a11y",
+   "candidate": "Yoga",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-df54207ef9",
+   "surface": "Icon a11y",
+   "candidate": "Film",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-e75ae5478b",
+   "surface": "Icon a11y",
+   "candidate": "Poisson",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-126df90545",
+   "surface": "Icon a11y",
+   "candidate": "Fourchette et couteau",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-df9ec17307",
+   "surface": "Icon a11y",
+   "candidate": "Manette de jeu",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-13f11e8a53",
+   "surface": "Icon a11y",
+   "candidate": "Toque de diplômé",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-7be283fd0f",
+   "surface": "Icon a11y",
+   "candidate": "Guitare",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-3e7c4c0f54",
+   "surface": "Icon a11y",
+   "candidate": "Marteau",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-8af4565d1c",
+   "surface": "Icon a11y",
+   "candidate": "Cœur",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-457a3bc1be",
+   "surface": "Icon a11y",
+   "candidate": "Maison",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-e4521b2b5a",
+   "surface": "Icon a11y",
+   "candidate": "Clavier",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-e53fed9ee3",
+   "surface": "Icon a11y",
+   "candidate": "Lampe de table",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-b573371a6c",
+   "surface": "Icon a11y",
+   "candidate": "Ordinateur portable",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-4296506f5c",
+   "surface": "Icon a11y",
+   "candidate": "Feuille",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-86c90a8f9d",
+   "surface": "Icon a11y",
+   "candidate": "Lune et étoiles",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-52fbfedaec",
+   "surface": "Icon a11y",
+   "candidate": "Lune endormie",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-503147a7f0",
+   "surface": "Icon a11y",
+   "candidate": "Note de musique",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-c417d714c9",
+   "surface": "Icon a11y",
+   "candidate": "Notes de musique",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-16f919defe",
+   "surface": "Icon a11y",
+   "candidate": "Pinceau",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-b526deaa11",
+   "surface": "Icon a11y",
+   "candidate": "Empreinte de patte",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-a001040b8a",
+   "surface": "Icon a11y",
+   "candidate": "Crayon et règle",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-58f6123148",
+   "surface": "Icon a11y",
+   "candidate": "Personnes",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-e277b12f81",
+   "surface": "Icon a11y",
+   "candidate": "Téléphone",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-bd887572d9",
+   "surface": "Icon a11y",
+   "candidate": "Pilule",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-d3713ae322",
+   "surface": "Icon a11y",
+   "candidate": "Réfrigérateur",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-7578b2954e",
+   "surface": "Icon a11y",
+   "candidate": "Douche",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-a730fc4b24",
+   "surface": "Icon a11y",
+   "candidate": "Canapé",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-f42b390637",
+   "surface": "Icon a11y",
+   "candidate": "Étincelles",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-068b463f00",
+   "surface": "Icon a11y",
+   "candidate": "Stéthoscope",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-45312aaeda",
+   "surface": "Icon a11y",
+   "candidate": "Poussette",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-d9a16dc49b",
+   "surface": "Icon a11y",
+   "candidate": "Étiquette",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-adfc03f718",
+   "surface": "Icon a11y",
+   "candidate": "Ourson en peluche",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-dff5f90d53",
+   "surface": "Icon a11y",
+   "candidate": "Télévision",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-8ec78732c6",
+   "surface": "Icon a11y",
+   "candidate": "Lave-linge",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-e5ce50aa1f",
+   "surface": "Category editor",
+   "candidate": "Saisissez un nom de catégorie.",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-466104129c",
+   "surface": "Category editor",
+   "candidate": "Le nom doit comporter 60 caractères au maximum.",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-77a6724cc4",
+   "surface": "Starter categories",
+   "candidate": "Études",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-cf309b4992",
+   "surface": "Starter categories",
+   "candidate": "Divertissement",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-8e23879df4",
+   "surface": "Starter categories",
+   "candidate": "Alimentation",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-3fb9d7971a",
+   "surface": "Starter categories",
+   "candidate": "Loisirs",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-47f1dabe2a",
+   "surface": "Starter categories",
+   "candidate": "Détente",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-6fc6f2cb0f",
+   "surface": "Starter categories",
+   "candidate": "Sommeil",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-4771c60262",
+   "surface": "Starter categories",
+   "candidate": "Sport",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-5ac798728f",
+   "surface": "Starter categories",
+   "candidate": "Travail",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-7c928ef6f2",
+   "surface": "Category editor",
+   "candidate": "Annuler",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-5cdaf6821e",
+   "surface": "Category editor",
+   "candidate": "Enregistrer la catégorie",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-5843cde9ba",
+   "surface": "Category editor",
+   "candidate": "Nouvelle catégorie",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-507a918be4",
+   "surface": "Category editor",
+   "candidate": "Supprimer la catégorie",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-003ed4be4f",
+   "surface": "Category editor",
+   "candidate": "Fermer",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-e13339e269",
+   "surface": "Category editor",
+   "candidate": "Modifier la catégorie",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-5ff01ff91b",
+   "surface": "Category editor",
+   "candidate": "Icône",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-10c165d528",
+   "surface": "Category editor",
+   "candidate": "Cette icône est indisponible sur cette version d’iOS et s’affiche comme une étiquette.",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-84ab28774b",
+   "surface": "Category editor",
+   "candidate": "Nom",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-dead41a883",
+   "surface": "Category editor",
+   "candidate": "p. ex. Sport",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-c3c8cc7152",
+   "surface": "Category editor",
+   "candidate": "Enregistrer",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-05d650dc73",
+   "surface": "Common",
+   "candidate": "et",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-4705e1e8be",
+   "surface": "Common",
+   "candidate": "OK",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-a40585b7da",
+   "surface": "Manage categories",
+   "candidate": "Supprimer",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-1566c2fe49",
+   "surface": "Manage categories",
+   "candidate": "%@ sera retiré de toutes les entrées. Vos entrées sont conservées. Secouez pour annuler.",
+   "placeholders": [
+    "%@"
+   ],
+   "fixture_hint": [
+    "« Exemple »"
+   ]
+  },
+  {
+   "id": "FR-4e72e60321",
+   "surface": "Manage categories",
+   "candidate": "Supprimer la catégorie ?",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-4c9fe793fd",
+   "surface": "Email entry",
+   "candidate": "E-mail",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-ed2a9ae859",
+   "surface": "Email entry",
+   "candidate": "Continuer",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-b39f8623af",
+   "surface": "Email entry",
+   "candidate": "Saisissez votre e-mail et nous vous enverrons un code à usage unique.",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-7f5fa9076e",
+   "surface": "Email entry",
+   "candidate": "Continuer avec un e-mail",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-c680777760",
+   "surface": "Entry form",
+   "candidate": "Catégories",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-5347b5b48b",
+   "surface": "Entry form",
+   "candidate": "Ajouter l’entrée",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-2474c09b54",
+   "surface": "Entry form",
+   "candidate": "Enregistrer l’entrée",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-bb8bae8a0c",
+   "surface": "Entry form",
+   "candidate": "Supprimer",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-8745068522",
+   "surface": "Entry form",
+   "candidate": "Cette entrée sera supprimée. Secouez pour annuler.",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-a2c7028ccc",
+   "surface": "Entry form",
+   "candidate": "Supprimer cette entrée ?",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-54107bee05",
+   "surface": "Entry form",
+   "candidate": "Fermer",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-0ba22b9010",
+   "surface": "Entry form",
+   "candidate": "Durée : %@",
+   "placeholders": [
+    "%@"
+   ],
+   "fixture_hint": [
+    "« Exemple »"
+   ]
+  },
+  {
+   "id": "FR-0c884ac263",
+   "surface": "Entry form",
+   "candidate": "Modifier l’entrée",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-260c3190d1",
+   "surface": "Entry form",
+   "candidate": "La fin doit être après le début",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-7ee2134267",
+   "surface": "Entry form",
+   "candidate": "Nom",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-94c0041ef7",
+   "surface": "Entry form",
+   "candidate": "p. ex. Sport",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-d00da9de0d",
+   "surface": "Entry form",
+   "candidate": "Notes",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-0018124136",
+   "surface": "Entry form",
+   "candidate": "Notes facultatives",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-2a20479629",
+   "surface": "Entry form",
+   "candidate": "Cette entrée a été modifiée ailleurs. Fermez-la, rouvrez-la, puis réessayez.",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-1458dd31b5",
+   "surface": "Server errors",
+   "candidate": "La connexion avec Apple est temporairement indisponible. Veuillez réessayer plus tard.",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-ff1d27ec25",
+   "surface": "Server errors",
+   "candidate": "Une catégorie portant ce nom existe déjà.",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-bbf767013b",
+   "surface": "Server errors",
+   "candidate": "Modifié sur un autre appareil. Affichage de la dernière version.",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-f1fc0cffd8",
+   "surface": "Server errors",
+   "candidate": "Le serveur a rencontré une erreur. Veuillez réessayer.",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-19614935a1",
+   "surface": "Server errors",
+   "candidate": "La connexion avec Apple a échoué. Veuillez réessayer.",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-985c852028",
+   "surface": "Server errors",
+   "candidate": "Veuillez vérifier votre saisie.",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-068f0b9e23",
+   "surface": "Server errors",
+   "candidate": "Code incorrect. Réessayez.",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-d90fce5cfa",
+   "surface": "Server errors",
+   "candidate": "Session expirée. Veuillez vous reconnecter.",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-3559312533",
+   "surface": "Server errors",
+   "candidate": "Informations sur l’appareil manquantes. Mettez à jour l’app et réessayez.",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-a46cd022f5",
+   "surface": "Server errors",
+   "candidate": "Enregistrement local impossible. Veuillez réessayer.",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-6e860bef78",
+   "surface": "Server errors",
+   "candidate": "Vous êtes hors ligne.",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-defff0bde3",
+   "surface": "Server errors",
+   "candidate": "Trop de tentatives. Demandez un nouveau code.",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-c0a59afa0f",
+   "surface": "Server errors",
+   "candidate": "Ce code a expiré. Demandez-en un nouveau.",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-953f4bbfc8",
+   "surface": "Server errors",
+   "candidate": "Trop de tentatives. Réessayez plus tard.",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-915bf4cf78",
+   "surface": "Server errors",
+   "candidate": "Session déjà mise à jour. Veuillez réessayer.",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-5aca5f1e67",
+   "surface": "Server errors",
+   "candidate": "Conflit de connexion. Veuillez réessayer.",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-74f377f42c",
+   "surface": "Server errors",
+   "candidate": "Session expirée. Veuillez vous reconnecter.",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-5fd636d166",
+   "surface": "Server errors",
+   "candidate": "Session invalidée pour des raisons de sécurité. Veuillez vous reconnecter.",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-8ef2bb3402",
+   "surface": "Server errors",
+   "candidate": "Session expirée. Veuillez vous reconnecter.",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-d6f59ede90",
+   "surface": "Server errors",
+   "candidate": "Une erreur s’est produite. Veuillez réessayer.",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-edc32509fb",
+   "surface": "Guest",
+   "candidate": "Supprimer les données locales",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-facf879678",
+   "surface": "Guest",
+   "candidate": "Supprime définitivement toutes les entrées de temps, tâches, catégories, brouillons et données locales en attente sur cet appareil. Aucun compte n’est associé, il n’y a donc rien à synchroniser ni à récupérer.",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-e5533b9d44",
+   "surface": "Guest",
+   "candidate": "Supprimer les données locales ?",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-cc12f347dc",
+   "surface": "History",
+   "candidate": "Aujourd’hui",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-a222b83d0b",
+   "surface": "History",
+   "candidate": "Hier",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-3907411998",
+   "surface": "History",
+   "candidate": "Vos sessions terminées formeront une chronologie ici.",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-5bffc6f583",
+   "surface": "History",
+   "candidate": "Rien ici pour le moment",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-190099e93c",
+   "surface": "History",
+   "candidate": "avec des notes",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-8f15a3eaaf",
+   "surface": "History",
+   "candidate": "En cours",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-3effa6d017",
+   "surface": "History",
+   "candidate": "Saisir du temps",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-cdd039d138",
+   "surface": "History",
+   "candidate": "correspondant",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-bba0200517",
+   "surface": "History",
+   "candidate": "Vous êtes hors ligne. Connectez-vous et réessayez.",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-b08fc87ccf",
+   "surface": "History",
+   "candidate": "Effacer la recherche",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-94563d999d",
+   "surface": "History",
+   "candidate": "Vérifiez la date après « %@ ». Utilisez AAAA-MM-JJ, AAAA-MM-JJTHH:MM:SSZ ou HH:MM.",
+   "placeholders": [
+    "%@"
+   ],
+   "fixture_hint": [
+    "« Exemple »"
+   ]
+  },
+  {
+   "id": "FR-190ab5c9e1",
+   "surface": "History",
+   "candidate": "Vérifiez la durée dans « %@ ». Utilisez les unités d/h/m/s, p. ex. 1h, 90m, 2d5h (plus grande unité d’abord).",
+   "placeholders": [
+    "%@"
+   ],
+   "fixture_hint": [
+    "« Exemple »"
+   ]
+  },
+  {
+   "id": "FR-6b0b4de8a1",
+   "surface": "History",
+   "candidate": "Valeur manquante après « %@ ».",
+   "placeholders": [
+    "%@"
+   ],
+   "fixture_hint": [
+    "« Exemple »"
+   ]
+  },
+  {
+   "id": "FR-5ba4b68789",
+   "surface": "History",
+   "candidate": "Vérifiez has:« %@ ». Utilisez has:notes ou has:category (négation avec -has:).",
+   "placeholders": [
+    "%@"
+   ],
+   "fixture_hint": [
+    "« Exemple »"
+   ]
+  },
+  {
+   "id": "FR-add4653fd2",
+   "surface": "History",
+   "candidate": "Vérifiez « %@ ». Utilisez AND/OR entre les groupes ; les parenthèses et les qualificateurs niés (sauf -has:notes et -has:category) ne sont pas pris en charge.",
+   "placeholders": [
+    "%@"
+   ],
+   "fixture_hint": [
+    "« Exemple »"
+   ]
+  },
+  {
+   "id": "FR-ecf39b6a9f",
+   "surface": "History",
+   "candidate": "Guillemet non fermé. Fermez chaque \\\" et utilisez \\\\\\\" ou \\\\\\\\ dans les expressions.",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-a07c5380da",
+   "surface": "History",
+   "candidate": "Vérifiez la plage « %@ ». Utilisez A..B, A..* ou *..B, borne la plus ancienne d’abord.",
+   "placeholders": [
+    "%@"
+   ],
+   "fixture_hint": [
+    "« Exemple »"
+   ]
+  },
+  {
+   "id": "FR-b1b1ee3189",
+   "surface": "History",
+   "candidate": "Champ inconnu « %@ ». Utilisez name, categories ou notes.",
+   "placeholders": [
+    "%@"
+   ],
+   "fixture_hint": [
+    "« Exemple »"
+   ]
+  },
+  {
+   "id": "FR-322bbec778",
+   "surface": "History",
+   "candidate": "Vérifiez l’heure dans « %@ ». Utilisez HH:MM ou HH:MM:SS (00:00–23:59).",
+   "placeholders": [
+    "%@"
+   ],
+   "fixture_hint": [
+    "« Exemple »"
+   ]
+  },
+  {
+   "id": "FR-21a955ca76",
+   "surface": "History",
+   "candidate": "Qualificateur inconnu « %@ ». Utilisez in:, started:, ended:, duration: ou has:.",
+   "placeholders": [
+    "%@"
+   ],
+   "fixture_hint": [
+    "« Exemple »"
+   ]
+  },
+  {
+   "id": "FR-230d386c5e",
+   "surface": "History",
+   "candidate": "Exemple : morning gym in:name,notes started:2026-10-01..2026-10-31 OR swim has:notes",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-c07f9d608b",
+   "surface": "History",
+   "candidate": "Aucune entrée correspondante",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-c56290cb63",
+   "surface": "History",
+   "candidate": "Essayez d’autres mots ou dates.",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-e02914a2a7",
+   "surface": "History",
+   "candidate": "Notes :",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-1162d938e5",
+   "surface": "History",
+   "candidate": "Rechercher par nom et catégorie",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-c149ce73f8",
+   "surface": "History",
+   "candidate": "Échec de la synchronisation",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-30c9592acd",
+   "surface": "History",
+   "candidate": "suivi",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-9330cc4f49",
+   "surface": "Insights",
+   "candidate": "Rien suivi aujourd’hui pour le moment.",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-5c82c14d66",
+   "surface": "Insights",
+   "candidate": "Rien suivi cette semaine pour le moment.",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-a3fd68a10e",
+   "surface": "Insights",
+   "candidate": "Des tendances apparaîtront après un peu de suivi.",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-9ffb13166c",
+   "surface": "Insights",
+   "candidate": "Rien ici pour le moment",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-c330b98e64",
+   "surface": "Insights",
+   "candidate": "Une entrée avec plusieurs catégories compte pleinement pour chacune.",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-eed5fb29d3",
+   "surface": "Insights",
+   "candidate": "Par activité",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-149c828fc2",
+   "surface": "Insights",
+   "candidate": "Par catégorie",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-2759c668c0",
+   "surface": "Insights",
+   "candidate": "Sans catégorie",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-94ff171063",
+   "surface": "Insights",
+   "candidate": "Toute la période",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-da6fd680b9",
+   "surface": "Insights",
+   "candidate": "Aujourd’hui",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-5691d67444",
+   "surface": "Insights",
+   "candidate": "Cette semaine",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-17f712ec30",
+   "surface": "Log Time sheet",
+   "candidate": "Annuler",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-ca4a7e10b0",
+   "surface": "Log Time sheet",
+   "candidate": "Fin",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-d4b6596246",
+   "surface": "Log Time sheet",
+   "candidate": "Début",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-48e9acd091",
+   "surface": "Log Time sheet",
+   "candidate": "Saisir du temps",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-2ef4474d28",
+   "surface": "Manage categories",
+   "candidate": "Ajouter une catégorie",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-cfe571b660",
+   "surface": "Manage categories",
+   "candidate": "Touchez deux fois pour modifier.",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-f15059a27d",
+   "surface": "Manage categories",
+   "candidate": "Ajoutez-en une pour étiqueter vos entrées.",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-d24bd17f3e",
+   "surface": "Manage categories",
+   "candidate": "Aucune catégorie pour le moment",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-e92f52aa69",
+   "surface": "Manage categories",
+   "candidate": "Chargement des catégories…",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-f34f3b5f6b",
+   "surface": "Manage categories",
+   "candidate": "Catégorie",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-f777dc6829",
+   "surface": "Manage categories",
+   "candidate": "Catégories",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-780e90ec5d",
+   "surface": "Name picker",
+   "candidate": "Effacer le nom",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-15490e78e9",
+   "surface": "Name picker",
+   "candidate": "Aucun résultat — OK utilisera « %@ » comme nouveau nom.",
+   "placeholders": [
+    "%@"
+   ],
+   "fixture_hint": [
+    "« Exemple »"
+   ]
+  },
+  {
+   "id": "FR-3f5db2798c",
+   "surface": "Name picker",
+   "candidate": "Choisir un nom",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-8f8a153e85",
+   "surface": "Notes",
+   "candidate": "%d/2000",
+   "placeholders": [
+    "%d"
+   ],
+   "fixture_hint": [
+    "3"
+   ]
+  },
+  {
+   "id": "FR-a0578abf6b",
+   "surface": "Notes",
+   "candidate": "Cher journal…",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-dda801e8f7",
+   "surface": "Notes",
+   "candidate": "%@ • %d/2000",
+   "placeholders": [
+    "%@",
+    "%d"
+   ],
+   "fixture_hint": [
+    "« Exemple »",
+    "3"
+   ]
+  },
+  {
+   "id": "FR-202fed19cd",
+   "surface": "Notes",
+   "candidate": "Ignorer les modifications",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-66a2346235",
+   "surface": "Notes",
+   "candidate": "Vous avez des modifications de notes non enregistrées. Les vérifier avant d’enregistrer ?",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-b515b2cce7",
+   "surface": "Notes",
+   "candidate": "Vérifier les notes",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-1b7c1109b2",
+   "surface": "Notes",
+   "candidate": "Minuteur arrêté",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-b78884b9dc",
+   "surface": "OTP entry",
+   "candidate": "Touchez deux fois pour modifier",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-6f03cf06d1",
+   "surface": "OTP entry",
+   "candidate": "Code à usage unique, %d chiffres",
+   "placeholders": [
+    "%d"
+   ],
+   "fixture_hint": [
+    "3"
+   ]
+  },
+  {
+   "id": "FR-c3d767f694",
+   "surface": "OTP entry",
+   "candidate": "Renvoyer le code",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-62178af31b",
+   "surface": "OTP entry",
+   "candidate": "Renvoyer le code dans %ds",
+   "placeholders": [
+    "%ds"
+   ],
+   "fixture_hint": [
+    "45s"
+   ]
+  },
+  {
+   "id": "FR-ea7c4c01d7",
+   "surface": "OTP entry",
+   "candidate": "Saisissez le code à 6 chiffres envoyé à %@",
+   "placeholders": [
+    "%@"
+   ],
+   "fixture_hint": [
+    "« Exemple »"
+   ]
+  },
+  {
+   "id": "FR-b4baa8be03",
+   "surface": "OTP entry",
+   "candidate": "Saisissez le code",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-5d5118c2e8",
+   "surface": "My Day planner",
+   "candidate": "Ajouter",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-eeaa98f369",
+   "surface": "My Day planner",
+   "candidate": "Arrêtez d’abord le minuteur.",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-f98c39a88c",
+   "surface": "My Day planner",
+   "candidate": "Ajouter une tâche",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-9e9d00d15c",
+   "surface": "My Day planner",
+   "candidate": "Nouvelle tâche",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-eea82c3269",
+   "surface": "My Day planner",
+   "candidate": "Impossible de supprimer la tâche en cours",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-8d82acded8",
+   "surface": "My Day planner",
+   "candidate": "Modifier la tâche",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-f56ff90587",
+   "surface": "My Day planner",
+   "candidate": "Aucune tâche pour le moment. Ajoutez-en une ci-dessous.",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-ced0663813",
+   "surface": "My Day planner",
+   "candidate": "En cours",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-4d8c983b97",
+   "surface": "My Day planner",
+   "candidate": "Marquer comme terminée",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-363c6a5eb1",
+   "surface": "My Day planner",
+   "candidate": "Le nom est trop long (%lld caractères max).",
+   "placeholders": [
+    "%lld"
+   ],
+   "fixture_hint": [
+    "72"
+   ]
+  },
+  {
+   "id": "FR-2ce2df86c4",
+   "surface": "My Day planner",
+   "candidate": "Aucun résultat",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-be01709cd8",
+   "surface": "My Day planner",
+   "candidate": "%1$d sur %2$d terminées",
+   "placeholders": [
+    "%1$d",
+    "%2$d"
+   ],
+   "fixture_hint": [
+    "2",
+    "5"
+   ]
+  },
+  {
+   "id": "FR-5c0b5892f9",
+   "surface": "My Day planner",
+   "candidate": "Rouvrir",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-d37dc513ac",
+   "surface": "My Day planner",
+   "candidate": "Réorganiser",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-beb2e22937",
+   "surface": "My Day planner",
+   "candidate": "Enregistrer",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-2cd7669ad4",
+   "surface": "My Day planner",
+   "candidate": "Ma journée",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-124e747b34",
+   "surface": "Profile",
+   "candidate": "Compte",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-ffa8181ae2",
+   "surface": "Profile",
+   "candidate": "Catégories",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-575f905287",
+   "surface": "Profile",
+   "candidate": "Activer la synchronisation",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-4007b65211",
+   "surface": "Profile",
+   "candidate": "Annuler",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-58cc1c8b4a",
+   "surface": "Profile",
+   "candidate": "Effacer",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-b7511d112e",
+   "surface": "Profile",
+   "candidate": "Effacer les données locales",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-e23cdbb062",
+   "surface": "Profile",
+   "candidate": "Supprime définitivement toutes les catégories, entrées et données de synchronisation en attente sur cet appareil, et vous déconnecte.",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-eb41476b4d",
+   "surface": "Profile",
+   "candidate": "Effacer les données locales ?",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-4baa757d07",
+   "surface": "Profile",
+   "candidate": "Votre historique reste sur cet appareil jusqu’à l’activation de la synchronisation.",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-636b8b6076",
+   "surface": "Profile",
+   "candidate": "il y a %@",
+   "placeholders": [
+    "%@"
+   ],
+   "fixture_hint": [
+    "« Exemple »"
+   ]
+  },
+  {
+   "id": "FR-28f98c10fc",
+   "surface": "Profile",
+   "candidate": "Il y a moins d’une minute",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-0b5e5effaf",
+   "surface": "Profile",
+   "candidate": "Sur cet appareil",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-2874855273",
+   "surface": "Profile",
+   "candidate": "Les catégories et les entrées de temps sont stockées sur cet appareil. La synchronisation est facultative.",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-33740fd84a",
+   "surface": "Profile",
+   "candidate": "Se déconnecter",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-52aba68b84",
+   "surface": "Profile",
+   "candidate": "Échec de la synchronisation. Réessayez.",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-c41a48e550",
+   "surface": "Profile",
+   "candidate": "Synchroniser",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-be172b9f1e",
+   "surface": "Profile",
+   "candidate": "Synchronisé avec succès",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-bce716e96a",
+   "surface": "Profile",
+   "candidate": "Synchronisation…",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-d7ec272bbe",
+   "surface": "Profile",
+   "candidate": "Profil",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-fbd2b09495",
+   "surface": "Profile",
+   "candidate": "Debug",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-d4f7a0706c",
+   "surface": "Profile",
+   "candidate": "Internal",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-3d33347c9d",
+   "surface": "Sign-out",
+   "candidate": "Annuler",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-c7f558a037",
+   "surface": "Enable-sync enrollment",
+   "candidate": "Annuler",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-b5b9a73544",
+   "surface": "Enable-sync enrollment",
+   "candidate": "La configuration de la synchronisation a été annulée.",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-3d59c314f8",
+   "surface": "Enable-sync enrollment",
+   "candidate": "La configuration de la synchronisation est déjà en cours.",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-9b989814cb",
+   "surface": "Enable-sync enrollment",
+   "candidate": "Aucun historique sur l’appareil à importer.",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-0497e899f6",
+   "surface": "Enable-sync enrollment",
+   "candidate": "Impossible de préparer votre compte. Vérifiez votre connexion et réessayez.",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-82c8491962",
+   "surface": "Enable-sync enrollment",
+   "candidate": "La configuration de la synchronisation est indisponible. Réessayez.",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-13aff19cc5",
+   "surface": "Enable-sync enrollment",
+   "candidate": "Votre historique, vos catégories et vos tâches sur l’appareil sont ajoutés automatiquement à votre compte. Les données existantes du compte sont conservées.",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-00e3b48de6",
+   "surface": "Enable-sync enrollment",
+   "candidate": "Préparation de votre compte…",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-9f5fbf1f84",
+   "surface": "Enable-sync enrollment",
+   "candidate": "Réessayer",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-2c16744bbd",
+   "surface": "Enable-sync enrollment",
+   "candidate": "Activer la synchronisation",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-f4d8cfaf55",
+   "surface": "App shell tabs",
+   "candidate": "Historique",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-f0b550260b",
+   "surface": "App shell tabs",
+   "candidate": "Analyses",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-7203ab8ec9",
+   "surface": "App shell tabs",
+   "candidate": "Suivi",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-b84a203d7a",
+   "surface": "Track timer",
+   "candidate": "Récents",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-4ef46914a7",
+   "surface": "Track timer",
+   "candidate": "%@, minuteur en cours",
+   "placeholders": [
+    "%@"
+   ],
+   "fixture_hint": [
+    "« Exemple »"
+   ]
+  },
+  {
+   "id": "FR-6d2f60dff0",
+   "surface": "Track timer",
+   "candidate": "Arrêter et enregistrer le minuteur",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-cece4bd1ad",
+   "surface": "Track timer",
+   "candidate": "Saisissez une activité pour démarrer",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-b384e66478",
+   "surface": "Track timer",
+   "candidate": "Sur quoi avez-vous travaillé ?",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-17db988f0d",
+   "surface": "Track timer",
+   "candidate": "Prêt",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-bb6c065a94",
+   "surface": "Track timer",
+   "candidate": "Les activités suivies apparaîtront ici.",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-c18fddff44",
+   "surface": "Track timer",
+   "candidate": "En cours",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-e6574866f9",
+   "surface": "Track timer",
+   "candidate": "Enregistré",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-281d7a3082",
+   "surface": "Track timer",
+   "candidate": "Enregistrement…",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-99efc85026",
+   "surface": "Track timer",
+   "candidate": "Sélectionner %@",
+   "placeholders": [
+    "%@"
+   ],
+   "fixture_hint": [
+    "« Exemple »"
+   ]
+  },
+  {
+   "id": "FR-31ad8bd7b7",
+   "surface": "Track timer",
+   "candidate": "Démarrer",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-4f7fc36f2b",
+   "surface": "Track timer",
+   "candidate": "Confirmer l’heure de début",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-8e6b0d7f2f",
+   "surface": "Track timer",
+   "candidate": "Heure de début",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-485edb5e9a",
+   "surface": "Track timer",
+   "candidate": "Retarder le début de 15 minutes",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-46ff8d8fb2",
+   "surface": "Track timer",
+   "candidate": "Retarder le début de 30 minutes",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-233ad8b3c7",
+   "surface": "Track timer",
+   "candidate": "Aujourd’hui",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-64386aa075",
+   "surface": "Track timer",
+   "candidate": "Hier",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-7d2dfe21c9",
+   "surface": "Track timer",
+   "candidate": "Début : %@",
+   "placeholders": [
+    "%@"
+   ],
+   "fixture_hint": [
+    "« Exemple »"
+   ]
+  },
+  {
+   "id": "FR-4ed0277a94",
+   "surface": "Track timer",
+   "candidate": "Début hier : %@",
+   "placeholders": [
+    "%@"
+   ],
+   "fixture_hint": [
+    "« Exemple »"
+   ]
+  },
+  {
+   "id": "FR-248b293519",
+   "surface": "Track timer",
+   "candidate": "Arrêter",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-9c6b72edcf",
+   "surface": "Track timer",
+   "candidate": "Arrête le minuteur et enregistre l’entrée",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-ada20e4cf1",
+   "surface": "App shell",
+   "candidate": "Reprendre %@",
+   "placeholders": [
+    "%@"
+   ],
+   "fixture_hint": [
+    "« Exemple »"
+   ]
+  },
+  {
+   "id": "FR-b8c0ee465b",
+   "surface": "App shell",
+   "candidate": "Non sélectionné",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-24bd6b3b3f",
+   "surface": "App shell",
+   "candidate": "Sélectionné",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-8606e4e57f",
+   "surface": "App shell",
+   "candidate": "Sélectionné, %d sur %d",
+   "placeholders": [
+    "%d",
+    "%d"
+   ],
+   "fixture_hint": [
+    "3",
+    "3"
+   ]
+  },
+  {
+   "id": "FR-23e70cacf6",
+   "surface": "Validation",
+   "candidate": "L’e-mail doit",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-be83665cfb",
+   "surface": "Validation",
+   "candidate": "être une adresse e-mail valide",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-f6a94cf648",
+   "surface": "Validation",
+   "candidate": "comporter 254 caractères au maximum",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-6da6d1a100",
+   "surface": "Validation",
+   "candidate": "L’e-mail est requis.",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-9c97161577",
+   "surface": "Validation",
+   "candidate": "Le code doit",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-75332e4b27",
+   "surface": "Validation",
+   "candidate": "être un code à 6 chiffres",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-c82ea0d961",
+   "surface": "Validation",
+   "candidate": "Saisissez le code.",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-976d69f979",
+   "surface": "Welcome/guest",
+   "candidate": "Continuer avec un e-mail",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-59c8832cae",
+   "surface": "Welcome/guest",
+   "candidate": "Continuer sans compte",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-94f6584adc",
+   "surface": "Welcome/guest",
+   "candidate": "Un compte est uniquement nécessaire pour synchroniser vos appareils.",
+   "placeholders": [],
+   "fixture_hint": []
+  },
+  {
+   "id": "FR-550f96e3ff",
+   "surface": "Welcome/guest",
+   "candidate": "Suivi du temps personnel.",
+   "placeholders": [],
+   "fixture_hint": []
+  }
+ ]
+}

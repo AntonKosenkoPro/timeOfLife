@@ -14,7 +14,7 @@ struct LocalizationTests {
     /// Every shipped locale, derived from the app bundle so a newly added
     /// `.lproj` is covered automatically. Pinned by `shippedLocales` below
     /// so a dropped locale fails loudly instead of passing vacuously.
-    private static let expectedLocales = ["de", "en", "es-419", "ja", "pt-BR", "ru", "zh-Hans"]
+    private static let expectedLocales = ["de", "en", "es-419", "fr", "ja", "pt-BR", "ru", "zh-Hans"]
 
     private static var allLocales: [String] {
         Bundle.main.localizations.filter { $0 != "Base" }.sorted()
@@ -173,13 +173,16 @@ struct LocalizationTests {
         let en = try bundle(for: "en")
         let ru = try bundle(for: "ru")
         let de = try bundle(for: "de")
+        let fr = try bundle(for: "fr")
 
         #expect(NSLocalizedString("entry.notesPlaceholder", bundle: en, comment: "") == "Optional notes")
         #expect(NSLocalizedString("entry.notesPlaceholder", bundle: ru, comment: "") == "Необязательные заметки")
         #expect(NSLocalizedString("entry.notesPlaceholder", bundle: de, comment: "") == "Optionale Notizen")
+        #expect(NSLocalizedString("entry.notesPlaceholder", bundle: fr, comment: "") == "Notes facultatives")
         #expect(NSLocalizedString("notes.editorPlaceholder", bundle: en, comment: "") == "Dear diary...")
         #expect(NSLocalizedString("notes.editorPlaceholder", bundle: ru, comment: "") == "Дорогой дневник...")
         #expect(NSLocalizedString("notes.editorPlaceholder", bundle: de, comment: "") == "Liebes Tagebuch…")
+        #expect(NSLocalizedString("notes.editorPlaceholder", bundle: fr, comment: "") == "Cher journal…")
     }
 
     // MARK: - Error codes
@@ -280,6 +283,7 @@ struct LocalizationTests {
             "es-419": "Ejemplo:",
             "pt-BR": "Exemplo:",
             "de": "Beispiel:",
+            "fr": "Exemple :",
         ]
         for locale in Self.allLocales {
             let bundle = try bundle(for: locale)
@@ -537,6 +541,129 @@ struct LocalizationTests {
         let second = try await store.seedStarterCategoriesIfNeeded(names: enNames)
         #expect(second == .alreadySeeded)
         #expect(Set(try await store.categories().map(\.name)) == Set(jaNames))
+    }
+
+    // MARK: - French locale (add-french-localization)
+
+    /// French plural rule (CLDR `fr`: `one` for 0 and 1, `other`
+    /// otherwise — no zero/few/many) through the same stringsdict path
+    /// production uses for the search summary, plus a deterministic
+    /// stringsdict assertion pinning the `one`/`other` plural keys
+    /// (`String.localizedStringWithFormat` uses the ambient process locale,
+    /// not the French bundle, so raw specimens cannot pin the French rule —
+    /// and the count-0 contract returns nil before plural selection anyway).
+    @Test("French search summary uses one/other plurals")
+    func frenchSearchSummaryPlurals() throws {
+        let fr = try bundle(for: "fr")
+        let locale = Locale(identifier: "fr_FR")
+        let one = try #require(
+            HistorySearchSummary.text(count: 1, totalSeconds: 60, locale: locale, bundle: fr)
+        )
+        #expect(one.contains("1 entrée correspondante"))
+        let many = try #require(
+            HistorySearchSummary.text(count: 5, totalSeconds: 60, locale: locale, bundle: fr)
+        )
+        #expect(many.contains("5 entrées correspondantes"))
+        #expect(
+            HistorySearchSummary.text(count: 0, totalSeconds: 0, locale: locale, bundle: fr) == nil
+        )
+        let stringsdictURL = try #require(
+            fr.url(forResource: "Localizable", withExtension: "stringsdict"),
+            "Missing fr Localizable.stringsdict"
+        )
+        let stringsdict = try #require(
+            PropertyListSerialization.propertyList(
+                from: try Data(contentsOf: stringsdictURL), format: nil
+            ) as? [String: Any],
+            "fr Localizable.stringsdict is not a dictionary plist"
+        )
+        let entry = try #require(
+            stringsdict[L10n.historySearchSummary.rawValue] as? [String: Any],
+            "Missing history.search.summary in fr stringsdict"
+        )
+        let entries = try #require(
+            entry["entries"] as? [String: Any],
+            "Missing entries variable in fr history.search.summary"
+        )
+        let pluralKeys = Set(entries.keys).subtracting(
+            ["NSStringFormatSpecTypeKey", "NSStringFormatValueTypeKey"]
+        )
+        #expect(pluralKeys == ["one", "other"], "French plural keys changed: \(pluralKeys.sorted())")
+        #expect(entries["one"] as? String == "%d entrée correspondante")
+        #expect(entries["other"] as? String == "%d entrées correspondantes")
+    }
+
+    /// France-region assumptions the `fr` product profile pins: 24-hour
+    /// clock and day-first dates under `fr_FR`.
+    @Test("France region uses 24-hour times and day-first dates")
+    func franceRegionDateTime() {
+        let timeZone = TimeZone(secondsFromGMT: 0)!
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = timeZone
+        var components = DateComponents()
+        components.year = 2026
+        components.month = 12
+        components.day = 7
+        components.hour = 14
+        components.minute = 30
+        let date = calendar.date(from: components)!
+
+        let time = DateFormatter()
+        time.locale = Locale(identifier: "fr_FR")
+        time.timeZone = timeZone
+        time.timeStyle = .short
+        #expect(time.string(from: date) == "14:30")
+
+        let day = DateFormatter()
+        day.locale = Locale(identifier: "fr_FR")
+        day.timeZone = timeZone
+        day.dateStyle = .medium
+        #expect(day.string(from: date) == "7 déc. 2026")
+    }
+
+    /// Duration unit words come from Foundation under the caller's locale.
+    /// The `fr` pins record the real contract, including the French-specific
+    /// day abbreviation (`1j` vs source `1d` — this very difference proves
+    /// locale-sensitive rendering is active for `fr`). Exact pins match
+    /// existing practice (`1 ч 40 мин`, `1h 20m`); a future OS change fails
+    /// loudly and forces a conscious update.
+    @Test("French duration units use French abbreviations")
+    func frenchDurationUnits() {
+        let locale = Locale(identifier: "fr_FR")
+        #expect(DurationFormatting.unit(1, .hour, locale) == "1h")
+        #expect(DurationFormatting.unit(1, .minute, locale) == "1min")
+        #expect(DurationFormatting.unit(1, .second, locale) == "1s")
+        #expect(DurationFormatting.unit(1, .day, locale) == "1j")
+    }
+
+    /// Natural-language intervals in the France region (History D5 grammar
+    /// through Foundation unit words): the `min` minute and `j` day
+    /// abbreviations (vs EN `m`/`d`) prove locale-sensitive rendering for
+    /// every tier.
+    @Test("French natural durations use French intervals")
+    func frenchNaturalDurations() {
+        let locale = Locale(identifier: "fr_FR")
+        #expect(DurationFormatting.natural(0, locale: locale) == "0s")
+        #expect(DurationFormatting.natural(33, locale: locale) == "33s")
+        #expect(DurationFormatting.natural(60, locale: locale) == "1min")
+        #expect(DurationFormatting.natural(80, locale: locale) == "1min 20s")
+        #expect(DurationFormatting.natural(3_320, locale: locale) == "55min 20s")
+        #expect(DurationFormatting.natural(3_600, locale: locale) == "1h")
+        #expect(DurationFormatting.natural(4_320, locale: locale) == "1h 12min")
+        #expect(DurationFormatting.natural(43_200, locale: locale) == "12h")
+        #expect(DurationFormatting.natural(86_400, locale: locale) == "1j")
+        #expect(DurationFormatting.natural(129_600, locale: locale) == "1j 12h")
+        #expect(DurationFormatting.natural(259_200, locale: locale) == "3j")
+    }
+
+    /// Sync-age quantities (Profile "Last synced" row) count in French.
+    @Test("French sync quantities use French plurals")
+    func frenchSyncQuantities() {
+        let locale = Locale(identifier: "fr_FR")
+        #expect(DurationFormatting.syncQuantity(for: .minutes(5), locale: locale) == "5 minutes")
+        #expect(DurationFormatting.syncQuantity(for: .minutes(59), locale: locale) == "59 minutes")
+        #expect(DurationFormatting.syncQuantity(for: .hours(2), locale: locale) == "2\u{a0}heures")
+        #expect(DurationFormatting.syncQuantity(for: .days(3), locale: locale) == "3\u{a0}jours")
     }
 
     // MARK: - L10n enum allCases matches strings files
