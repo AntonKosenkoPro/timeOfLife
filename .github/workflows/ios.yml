@@ -678,7 +678,11 @@ jobs:
     # Fail-open: a failed/skipped decision job or missing outputs runs the lane.
     if: always() && (github.event_name != 'pull_request' || needs.changes.outputs.tooling == 'true') && (needs.debug-decision.result != 'success' || needs.debug-decision.outputs.decision-tooling != 'reuse')
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    # Sized for the full serial stdlib suite (issue #312: the lane sat at
+    # the 10-min ceiling while tests were still passing — flat-paint
+    # optimization cut per-frame cost ~24x, but headroom stays so normal
+    # growth never fail-closes the gate again).
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with:
