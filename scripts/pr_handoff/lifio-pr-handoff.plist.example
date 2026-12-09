@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Example supervision for the durable /lifio-pr reconciler (pilot, opt-in).
+     Install: cp to ~/Library/LaunchAgents/com.lifio.pr-handoff.plist,
+     replace USER, then `launchctl load ~/Library/LaunchAgents/com.lifio.pr-handoff.plist`.
+     The job discovers pending waits from disk every 60s, so an OpenCode
+     restart or missed wakeup is reconciled on the next tick. Keep default
+     dry-run until the owner authorizes a live pilot with --deliver. -->
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>com.lifio.pr-handoff</string>
+    <key>ProgramArguments</key>
+    <array>
+        <string>/usr/bin/python3</string>
+        <string>/Users/USER/work/timeOfLife/scripts/pr_handoff/reconcile_cli.py</string>
+        <string>--observation</string>
+        <string>{"transition": true}</string>
+    </array>
+    <key>StartInterval</key>
+    <integer>60</integer>
+    <key>RunAtLoad</key>
+    <true/>
+    <key>StandardOutPath</key>
+    <string>/tmp/lifio-pr-handoff.log</string>
+    <key>StandardErrorPath</key>
+    <string>/tmp/lifio-pr-handoff.err</string>
+</dict>
+</plist>

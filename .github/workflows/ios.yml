@@ -94,7 +94,7 @@ jobs:
             else
               echo "panels=false" >> "$GITHUB_OUTPUT"
             fi
-            if printf '%s\n' "$files" | grep -Eq '^scripts/(panels|screenshots)/|ios/TimeOfLife/scripts/deny-screenshot-install|ios/TimeOfLife/TimeOfLifeTests/session_envelope_golden\.json$|ios/TimeOfLife/project\.yml$'; then
+            if printf '%s\n' "$files" | grep -Eq '^scripts/(panels|screenshots|pr_handoff)/|ios/TimeOfLife/scripts/deny-screenshot-install|ios/TimeOfLife/TimeOfLifeTests/session_envelope_golden\.json$|ios/TimeOfLife/project\.yml$'; then
               echo "tooling=true" >> "$GITHUB_OUTPUT"
             else
               echo "tooling=false" >> "$GITHUB_OUTPUT"
@@ -691,6 +691,7 @@ jobs:
       - name: Screenshot runner Python suites
         run: |
           for t in scripts/screenshots/tests/test_*.py; do python3 "$t" || exit 1; done
+          for t in scripts/pr_handoff/tests/test_*.py; do python3 "$t" || exit 1; done
 
       - name: Screenshot install guard matrix
         run: sh ios/TimeOfLife/scripts/deny-screenshot-install.test.sh
