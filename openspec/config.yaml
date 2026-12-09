@@ -40,14 +40,18 @@ rules:
     - 'Step 0 (before anything else): in the main checkout run `git fetch origin`, stash tracked dirt (`git stash push`, never `-u`), checkout `main` @ `origin/main`, verify `HEAD == origin/main` — full procedure in `docs/project-context.md` → step 0; this pointer wins over generated skill text.'
     - 'Worktree gate (before any write): create `timeOfLife.wt/<change-name>` from fresh `origin/main` (one branch `opsx/<change-name>` per worktree), move the session into it (`session_move`), and verify with `git worktree list` — THEN run `openspec new change` and write artifacts there. Planning artifacts are change-scoped writes, not read-only explore; the main checkout stays clean (reads only). Never reclassify artifact writing as exempt.'
     - Identify affected baseline capabilities and authoritative documentation; include explicit non-goals.
+    - 'Intentional omission: keep "no replacement" in scope/non-goals by default; add a requirement only when a surviving guarantee needs coverage.'
     - 'Research bundle (mandatory for every feature/bugfix): resolve + fetch current docs via `npx ctx7@latest library` → `docs` (one concept per query, max 5: topic + applicable HIG guideline + Apple API + best practice) and cite library IDs + queries; state the version pin used. Waive an inapplicable bundle item only with a one-line reason + evidence (e.g. "HIG N/A — backend-only diff"), never by silence. Known IDs: HIG `/websites/developer_apple_design_human-interface-guidelines`, SwiftUI `/websites/developer_apple_swiftui`, ActivityKit `/websites/developer_apple_activitykit`; pin pattern "iOS 18 SDK via Xcode 16+".'
   design:
     - Preserve the invariants in `docs/project-context.md` and cite decisions that constrain implementation.
     - Cite the ctx7 library IDs + queries that constrain the design (or the waiver reasons for inapplicable bundle items); do not rely on training-data API shapes.
+    - Cite the test-first red check or recorded exception and the pruning + final verification that constrain the approach.
   specs:
     - Write change-scoped deltas only; never edit baseline specs directly while proposing a change.
+    - For intentional removals, remove the retired requirement rather than adding its inverse; add coverage only for surviving guarantees.
   tasks:
     - Include relevant tests, linters, requirements checks, and documentation updates.
+    - 'Test-first by default: run a meaningful failing check (or record infeasibility/cost + substitute) before implementation; for removals, prune omission-only tests/code before handoff and rerun the applicable suites on the final tree.'
     - For bugfix changes, the first tasks reproduce the bug on the current tree (recorded steps + evidence) AND complete the ctx7 research bundle; implementation tasks come after both the repro and the research, and a final task re-runs the identical repro to verify the fix.
     - For every feature/bugfix change, include the ctx7 research bundle as the first task(s) (topic + applicable HIG + Apple API + best practice, max 5 queries); implementation tasks depend on it. For bugfix changes the repro and research tasks jointly gate implementation.
 
