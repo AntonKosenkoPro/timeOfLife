@@ -77,6 +77,7 @@ targets:
       - path: TimeOfLife/Localization/de.lproj
       - path: TimeOfLife/Localization/fr.lproj
       - path: TimeOfLife/Localization/ko.lproj
+      - path: TimeOfLife/Localization/nl.lproj
       # Live Activity contract types (live-activities change): TimerActivityAttributes,
       # TimerClock, LiveActivityStrings live in the shared LifioLiveActivityCore
       # framework linked below — a single module, so ActivityKit matches both
@@ -343,6 +344,7 @@ targets:
         buildPhase: resources
       - path: TimeOfLife/Localization/fr.lproj/Localizable.strings
       - path: TimeOfLife/Localization/ko.lproj/Localizable.strings
+      - path: TimeOfLife/Localization/nl.lproj/Localizable.strings
         type: file
         buildPhase: resources
       - path: LifioLiveActivities/Info.plist
