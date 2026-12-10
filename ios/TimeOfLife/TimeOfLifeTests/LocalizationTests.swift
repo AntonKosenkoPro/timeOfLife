@@ -14,7 +14,7 @@ struct LocalizationTests {
     /// Every shipped locale, derived from the app bundle so a newly added
     /// `.lproj` is covered automatically. Pinned by `shippedLocales` below
     /// so a dropped locale fails loudly instead of passing vacuously.
-    private static let expectedLocales = ["de", "en", "es-419", "fr", "it", "ja", "ko", "nl", "pt-BR", "ru", "zh-Hans"]
+    private static let expectedLocales = ["de", "el", "en", "es-419", "fr", "it", "ja", "ko", "nl", "pt-BR", "ru", "zh-Hans"]
 
     private static var allLocales: [String] {
         Bundle.main.localizations.filter { $0 != "Base" }.sorted()
@@ -173,6 +173,7 @@ struct LocalizationTests {
         let en = try bundle(for: "en")
         let ru = try bundle(for: "ru")
         let de = try bundle(for: "de")
+        let el = try bundle(for: "el")
         let fr = try bundle(for: "fr")
         let ko = try bundle(for: "ko")
         let nl = try bundle(for: "nl")
@@ -180,12 +181,14 @@ struct LocalizationTests {
         #expect(NSLocalizedString("entry.notesPlaceholder", bundle: en, comment: "") == "Optional notes")
         #expect(NSLocalizedString("entry.notesPlaceholder", bundle: ru, comment: "") == "Необязательные заметки")
         #expect(NSLocalizedString("entry.notesPlaceholder", bundle: de, comment: "") == "Optionale Notizen")
+        #expect(NSLocalizedString("entry.notesPlaceholder", bundle: el, comment: "") == "Προαιρετικές σημειώσεις")
         #expect(NSLocalizedString("entry.notesPlaceholder", bundle: fr, comment: "") == "Notes facultatives")
         #expect(NSLocalizedString("entry.notesPlaceholder", bundle: ko, comment: "") == "메모 입력(선택 사항)")
         #expect(NSLocalizedString("entry.notesPlaceholder", bundle: nl, comment: "") == "Optionele notities")
         #expect(NSLocalizedString("notes.editorPlaceholder", bundle: en, comment: "") == "Dear diary...")
         #expect(NSLocalizedString("notes.editorPlaceholder", bundle: ru, comment: "") == "Дорогой дневник...")
         #expect(NSLocalizedString("notes.editorPlaceholder", bundle: de, comment: "") == "Liebes Tagebuch…")
+        #expect(NSLocalizedString("notes.editorPlaceholder", bundle: el, comment: "") == "Αγαπητό ημερολόγιο...")
         #expect(NSLocalizedString("notes.editorPlaceholder", bundle: fr, comment: "") == "Cher journal…")
         #expect(NSLocalizedString("notes.editorPlaceholder", bundle: ko, comment: "") == "오늘의 기록을 적어 보세요…")
         #expect(NSLocalizedString("notes.editorPlaceholder", bundle: nl, comment: "") == "Lief dagboek...")
@@ -290,6 +293,7 @@ struct LocalizationTests {
             "it": "Esempio:",
             "pt-BR": "Exemplo:",
             "de": "Beispiel:",
+            "el": "Παράδειγμα:",
             "fr": "Exemple :",
             "ko": "예:",
             "nl": "Voorbeeld:",
@@ -550,6 +554,148 @@ struct LocalizationTests {
         let second = try await store.seedStarterCategoriesIfNeeded(names: enNames)
         #expect(second == .alreadySeeded)
         #expect(Set(try await store.categories().map(\.name)) == Set(jaNames))
+    }
+
+    // MARK: - Greek locale (add-greek-localization)
+
+    /// Greek plural rule (CLDR `el`: `one` for exactly 1, `other`
+    /// otherwise — no zero/few/many) through the same stringsdict path
+    /// production uses for the search summary, plus a deterministic
+    /// stringsdict assertion pinning the `one`/`other` plural keys
+    /// (`String.localizedStringWithFormat` uses the ambient process locale,
+    /// not the Greek bundle, so raw specimens cannot pin the Greek rule —
+    /// and `el` shares the one/other boundary with `en` for 1 vs 5 anyway).
+    @Test("Greek search summary uses one/other plurals")
+    func greekSearchSummaryPlurals() throws {
+        let el = try bundle(for: "el")
+        let locale = Locale(identifier: "el_GR")
+        let one = try #require(
+            HistorySearchSummary.text(count: 1, totalSeconds: 60, locale: locale, bundle: el)
+        )
+        #expect(one.contains("1 αντίστοιχη εγγραφή"))
+        let many = try #require(
+            HistorySearchSummary.text(count: 5, totalSeconds: 60, locale: locale, bundle: el)
+        )
+        #expect(many.contains("5 αντίστοιχες εγγραφές"))
+        #expect(
+            HistorySearchSummary.text(count: 0, totalSeconds: 0, locale: locale, bundle: el) == nil
+        )
+        let stringsdictURL = try #require(
+            el.url(forResource: "Localizable", withExtension: "stringsdict"),
+            "Missing el Localizable.stringsdict"
+        )
+        let stringsdict = try #require(
+            PropertyListSerialization.propertyList(
+                from: try Data(contentsOf: stringsdictURL), format: nil
+            ) as? [String: Any],
+            "el Localizable.stringsdict is not a dictionary plist"
+        )
+        let entry = try #require(
+            stringsdict[L10n.historySearchSummary.rawValue] as? [String: Any],
+            "Missing history.search.summary in el stringsdict"
+        )
+        let entries = try #require(
+            entry["entries"] as? [String: Any],
+            "Missing entries variable in el history.search.summary"
+        )
+        let pluralKeys = Set(entries.keys).subtracting(
+            ["NSStringFormatSpecTypeKey", "NSStringFormatValueTypeKey"]
+        )
+        #expect(pluralKeys == ["one", "other"], "Greek plural keys changed: \(pluralKeys.sorted())")
+        #expect(entries["one"] as? String == "%d αντίστοιχη εγγραφή")
+        #expect(entries["other"] as? String == "%d αντίστοιχες εγγραφές")
+    }
+
+    /// Greece-region assumptions the `el` product profile pins: 12-hour
+    /// clock with `μμ`/`πμ` dayperiod and day-first dates under `el_GR`
+    /// (unlike Germany's 24-hour clock — each profile pins its own region).
+    @Test("Greece region uses 12-hour times and day-first dates")
+    func greeceRegionDateTime() {
+        let timeZone = TimeZone(secondsFromGMT: 0)!
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = timeZone
+        var components = DateComponents()
+        components.year = 2026
+        components.month = 12
+        components.day = 7
+        components.hour = 14
+        components.minute = 30
+        let date = calendar.date(from: components)!
+
+        let time = DateFormatter()
+        time.locale = Locale(identifier: "el_GR")
+        time.timeZone = timeZone
+        time.timeStyle = .short
+        #expect(time.string(from: date) == "2:30\u{202F}μμ")
+
+        let day = DateFormatter()
+        day.locale = Locale(identifier: "el_GR")
+        day.timeZone = timeZone
+        day.dateStyle = .medium
+        #expect(day.string(from: date) == "7 Δεκ 2026")
+    }
+
+    /// Duration unit words come from Foundation under the caller's locale.
+    /// The `λ`/`ώ`/`δ`/`η` abbreviations (vs source `m`/`h`/`s`/`d`) prove
+    /// locale-sensitive rendering is active for `el`. Exact pins match
+    /// existing practice; a future OS change fails loudly and forces a
+    /// conscious update.
+    @Test("Greek duration units use Greek abbreviations")
+    func greekDurationUnits() {
+        let locale = Locale(identifier: "el_GR")
+        #expect(DurationFormatting.unit(1, .hour, locale) == "1 ώ")
+        #expect(DurationFormatting.unit(1, .minute, locale) == "1 λ")
+        #expect(DurationFormatting.unit(1, .second, locale) == "1 δ")
+        #expect(DurationFormatting.unit(1, .day, locale) == "1 η")
+    }
+
+    /// Natural-language intervals in the Greece region (History D5 grammar
+    /// through Foundation unit words): the `λ` minute abbreviation (vs
+    /// EN `m`) proves locale-sensitive rendering for every tier.
+    @Test("Greek natural durations use Greek intervals")
+    func greekNaturalDurations() {
+        let locale = Locale(identifier: "el_GR")
+        #expect(DurationFormatting.natural(0, locale: locale) == "0 δ")
+        #expect(DurationFormatting.natural(33, locale: locale) == "33 δ")
+        #expect(DurationFormatting.natural(60, locale: locale) == "1 λ")
+        #expect(DurationFormatting.natural(80, locale: locale) == "1 λ 20 δ")
+        #expect(DurationFormatting.natural(3_320, locale: locale) == "55 λ 20 δ")
+        #expect(DurationFormatting.natural(3_600, locale: locale) == "1 ώ")
+        #expect(DurationFormatting.natural(4_320, locale: locale) == "1 ώ 12 λ")
+        #expect(DurationFormatting.natural(43_200, locale: locale) == "12 ώ")
+        #expect(DurationFormatting.natural(86_400, locale: locale) == "1 η")
+        #expect(DurationFormatting.natural(129_600, locale: locale) == "1 η 12 ώ")
+        #expect(DurationFormatting.natural(259_200, locale: locale) == "3 η")
+    }
+
+    /// Sync-age quantities (Profile "Last synced" row) count in Greek.
+    @Test("Greek sync quantities use Greek plurals")
+    func greekSyncQuantities() {
+        let locale = Locale(identifier: "el_GR")
+        #expect(DurationFormatting.syncQuantity(for: .minutes(5), locale: locale) == "5 λεπτά")
+        #expect(DurationFormatting.syncQuantity(for: .minutes(59), locale: locale) == "59 λεπτά")
+        #expect(DurationFormatting.syncQuantity(for: .hours(2), locale: locale) == "2 ώρες")
+        #expect(DurationFormatting.syncQuantity(for: .days(3), locale: locale) == "3 ημέρες")
+    }
+
+    /// `el-CY` devices ship no dedicated `.lproj`, so they fall back to
+    /// the `el` bundle (same language, Greece-region profile).
+    @Test("Cyprus region falls back to the Greek bundle")
+    func cyprusRegionFallsBackToGreek() throws {
+        #expect(Bundle.main.path(forResource: "el-CY", ofType: "lproj") == nil)
+        #expect(Locale(identifier: "el_CY").language.languageCode == "el")
+        #expect(
+            Bundle.preferredLocalizations(
+                from: Self.allLocales, forPreferences: ["el-CY"]
+            ).first == "el",
+            "Preference el-CY did not resolve to el"
+        )
+        let el = try bundle(for: "el")
+        for key in ["tab.track", "history.day.today", "insights.footnote"] {
+            let value = NSLocalizedString(key, bundle: el, comment: "")
+            #expect(value != key, "Fallback bundle misses \(key)")
+            #expect(!value.isEmpty)
+        }
     }
 
     // MARK: - French locale (add-french-localization)
