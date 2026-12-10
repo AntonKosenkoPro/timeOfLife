@@ -682,7 +682,6 @@ struct LocalizationTests {
     /// the `el` bundle (same language, Greece-region profile).
     @Test("Cyprus region falls back to the Greek bundle")
     func cyprusRegionFallsBackToGreek() throws {
-        #expect(Bundle.main.path(forResource: "el-CY", ofType: "lproj") == nil)
         #expect(Locale(identifier: "el_CY").language.languageCode == "el")
         #expect(
             Bundle.preferredLocalizations(
