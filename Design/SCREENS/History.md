@@ -122,7 +122,7 @@ Russian:
 "history.hasNotes" = "есть заметки";
 ```
 
-### Search keys (history-search, all five locales)
+### Search keys (history-search, every shipped locale)
 
 ```text
 "history.matching" = "найдено";

@@ -1,0 +1,30 @@
+# Korean re-review verdicts (independent second review, packet-only)
+
+| ID | verdict | reason | corrected |
+| --- | --- | --- | --- |
+| K239 | CONFIRM | Meaning accurate; polite noun-style empty state matches Day planner context. |  |
+| K217 | CONFIRM | Functional placeholder appropriate for notes editor; polite -세요 register, no 반말. |  |
+| K026 | CONFIRM | Brand name correctly left untranslated. |  |
+| K039 | CONFIRM | Correct accessibility noun for car icon. |  |
+| K042 | CONFIRM | Correct accessibility noun for cat icon. |  |
+| K117 | OVERRIDE | Leading/trailing spaces inside a shared word cause double-spacing when composed with surrounding spaces; resource should be the bare conjunction. | 및 |
+| K118 | CONFIRM | Standard OK -> 확인 mapping. |  |
+| K135 | CONFIRM | Accurate validation message; polite -합니다 register. |  |
+| K216 | CONFIRM | Counter format placeholders preserved exactly. |  |
+| K218 | CONFIRM | Both placeholders (%@, %d) preserved with correct type/order. |  |
+| K244 | CONFIRM | Standard My Day -> 오늘 할 일 planner title mapping. |  |
+| K264 | CONFIRM | Debug token correctly left in English. |  |
+| K179 | CONFIRM | Diagnostic meaning preserved; escape sequences (\", \\\", \\\\) and quote guidance intact; polite -세요. |  |
+| K178 | CONFIRM | %@ preserved; AND/OR and -has:notes/-has:category tokens correctly kept in English; polite register consistent. |  |
+| K174 | CONFIRM | %@ preserved; date-format tokens (YYYY-MM-DD, YYYY-MM-DDTHH:MM:SSZ, HH:MM) correctly kept in English. |  |
+| K184 | CONFIRM | 예: localized; query syntax (in:name,notes, started:.., OR, has:notes) and example terms correctly kept in English so the hint stays executable. |  |
+| K305 | CONFIRM | Explicit %1$d/%2$d positional form preserves both %d types in source order; safe printf-compatible clarification. |  |
+| K240 | CONFIRM | Both placeholders preserved with correct types; %2$d-first reorder matches Korean (total-first) word order. |  |
+| K220 | CONFIRM | Unsaved-changes meaning accurate; polite -겠습니까 question form. |  |
+| K273 | CONFIRM | Sync-enrollment meaning complete (auto-add + existing data kept); polite -됩니다. |  |
+| K162 | CONFIRM | Full data-type list and no-recovery warning preserved; polite register. |  |
+| K008 | CONFIRM | Account-deletion scope (synced data, device removal, other-device sign-out) fully preserved. |  |
+| K120 | CONFIRM | %@ preserved with correct 이(가) particle alternation; undo guidance accurate. |  |
+| K214 | CONFIRM | %@ preserved with correct 을(를) alternation; Done correctly rendered as 완료. |  |
+
+Overall assessment: the subset is in strong shape — action-critical meanings (delete/sync/validation/search-error paths) are accurate so a Korean user would do the right thing, placeholders keep identity/type with only safe positional clarification (K305) and correct Korean-driven reordering (K240), search-syntax and format tokens stay in English while surrounding copy is natural polite Korean, and register is consistently 해요체/합니다체 with correct particle alternation at %@ slots; the single fix is stripping affixed whitespace from the shared conjunction K117, with no other row warranting an override on packet evidence alone.

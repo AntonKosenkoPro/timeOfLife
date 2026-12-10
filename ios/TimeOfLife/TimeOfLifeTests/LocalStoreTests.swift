@@ -895,6 +895,9 @@ struct LocalStoreSeedingTests {
     private let frNames = [
         "Travail", "Loisirs", "Sport", "Études", "Détente", "Sommeil", "Divertissement", "Alimentation",
     ]
+    private let koNames = [
+        "업무", "취미", "운동", "학습", "휴식", "수면", "여가", "음식",
+    ]
     private let seedIcons = [
         "briefcase", "paintbrush", "figure.run", "book",
         "cup.and.saucer", "bed.double", "tv", "fork.knife",
@@ -1027,6 +1030,19 @@ struct LocalStoreSeedingTests {
         #expect(seeded.map(\.icon) == seedIcons)
     }
 
+    @Test("seeding in Korean materializes Korean names")
+    func seedsLocalizedKorean() async throws {
+        let store = try makeStore()
+        let result = try await store.seedStarterCategoriesIfNeeded(names: koNames)
+
+        guard case let .seeded(seeded) = result else {
+            Issue.record("expected seeded outcome, got \(result)")
+            return
+        }
+        #expect(seeded.map(\.name) == koNames)
+        #expect(seeded.map(\.icon) == seedIcons)
+    }
+
     @Test("seeding in French resolves the fr bundle seed keys")
     func seedsFrenchBundleKeys() async throws {
         let path = try #require(
@@ -1056,6 +1072,35 @@ struct LocalStoreSeedingTests {
         #expect(seeded.map(\.name) == frNames)
     }
 
+    @Test("seeding in Korean resolves the ko bundle seed keys")
+    func seedsKoreanBundleKeys() async throws {
+        let path = try #require(
+            Bundle.main.path(forResource: "ko", ofType: "lproj"),
+            "Missing ko.lproj in main bundle"
+        )
+        let bundle = try #require(Bundle(path: path))
+        let seedKeys = [
+            L10n.categorySeedWork,
+            .categorySeedHobby,
+            .categorySeedSport,
+            .categorySeedEducation,
+            .categorySeedRelax,
+            .categorySeedSleep,
+            .categorySeedEntertainment,
+            .categorySeedFood,
+        ].map(\.rawValue)
+        let resolved = seedKeys.map { NSLocalizedString($0, bundle: bundle, comment: "") }
+        #expect(resolved == koNames)
+
+        let store = try makeStore()
+        let result = try await store.seedStarterCategoriesIfNeeded(names: resolved)
+        guard case let .seeded(seeded) = result else {
+            Issue.record("expected seeded outcome, got \(result)")
+            return
+        }
+        #expect(seeded.map(\.name) == koNames)
+    }
+
     @Test("a second seed attempt after French seeding keeps French names (language change renames nothing)")
     func frenchSeedThenEnglishIsNoop() async throws {
         let store = try makeStore()
@@ -1065,6 +1110,17 @@ struct LocalStoreSeedingTests {
         #expect(second == .alreadySeeded)
         let stored = try await store.categories()
         #expect(stored.map(\.name).sorted() == frNames.sorted())
+    }
+
+    @Test("a second seed attempt after Korean seeding keeps Korean names (language change renames nothing)")
+    func koreanSeedThenEnglishIsNoop() async throws {
+        let store = try makeStore()
+        _ = try await store.seedStarterCategoriesIfNeeded(names: koNames)
+        let second = try await store.seedStarterCategoriesIfNeeded(names: enNames)
+
+        #expect(second == .alreadySeeded)
+        let stored = try await store.categories()
+        #expect(stored.map(\.name).sorted() == koNames.sorted())
     }
 
     @Test("a second seed attempt is a no-op (retry idempotency)")

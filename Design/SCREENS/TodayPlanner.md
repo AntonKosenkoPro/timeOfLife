@@ -293,8 +293,8 @@ construction). `accessibilityIdentifier`: `PlannerProgressControl`.
   `checklist` / `checklist.checked`), resolved at runtime by test.
 - [x] Live Activity Stop uses the same store path (linked completion
   unchanged, cold open included).
-- [x] Strings in all five locales (`en`, `ru`, `zh-Hans`, `es-419`,
-  `pt-BR`) + `L10n`; `Theme` colors only; no raw `Color` literals.
+- [x] Strings in every shipped locale (`en`, `ru`, `zh-Hans`, `es-419`,
+  `pt-BR`, `de`, `ko`) + `L10n`; `Theme` colors only; no raw `Color` literals.
 - [x] `PlannerViewModelTests` (composer, suggestions, edits, moves,
   delete/undo, Start guards, inheritance) plus focus-request generations
   (successful submits bump, invalid ones don't) and `PlannerRowLayoutTests`
@@ -311,7 +311,7 @@ construction). `accessibilityIdentifier`: `PlannerProgressControl`.
 - [x] Valid submits play the success haptic and chip taps the selection
   haptic through the injected `playHaptic` seam (test double; generators
   never fire headless).
-- [x] The page title is `My Day` (all five locales + `L10n`); the
+- [x] The page title is `My Day` (every shipped locale + `L10n`); the
   composer shows a create button left of the card plus the contrasting
   `FieldCard` hairline border in both appearances (glass surface on
   iOS 26+); focusing it scrolls the list to its bottom; a downward swipe
