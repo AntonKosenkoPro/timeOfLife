@@ -165,6 +165,7 @@ struct HistorySearchSummaryTests {
             ("ru", "1 совпадение", "5 совпадений"),
             ("ja", "1件が一致", "2件が一致"),
             ("es-419", "1 resultado encontrado", "2 resultados encontrados"),
+            ("it", "1 voce corrispondente", "2 voci corrispondenti"),
             ("pt-BR", "1 resultado encontrado", "2 resultados encontrados"),
             ("zh-Hans", "1 条匹配", "2 条匹配"),
         ]
@@ -197,9 +198,10 @@ struct HistorySearchSummaryTests {
             "zh-Hans": ["other"],
             "ja": ["other"],
             "es-419": ["one", "other"],
+            "it": ["one", "other"],
             "pt-BR": ["one", "other"],
         ]
-        for locale in ["en", "ru", "zh-Hans", "ja", "es-419", "pt-BR"] {
+        for locale in ["en", "ru", "zh-Hans", "ja", "es-419", "it", "pt-BR"] {
             let lproj = try #require(Bundle.main.path(forResource: locale, ofType: "lproj"))
             let dictPath = "\(lproj)/Localizable.stringsdict"
             let data = try #require(FileManager.default.contents(atPath: dictPath))
