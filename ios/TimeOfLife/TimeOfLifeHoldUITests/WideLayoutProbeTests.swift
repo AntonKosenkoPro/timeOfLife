@@ -80,9 +80,9 @@ final class WideLayoutProbeTests: XCTestCase {
 
     // MARK: - Drivers
 
-    /// Opens Profile from the given tab and navigates back. Records the
+    /// Opens the Profile sheet and dismisses it via Close. Records the
     /// frames of persistent content elements before the push and asserts
-    /// they settle back to the same frames after the pop — a layout jump
+    /// they settle back to the same frames after the dismiss — a layout jump
     /// (issue: Profile round-trip shifts content) fails here with both
     /// values instead of a screenshot comparison.
     private func profileRoundTrip(in app: XCUIApplication, tab: Int, named: String) throws {
@@ -94,12 +94,25 @@ final class WideLayoutProbeTests: XCTestCase {
         profile.tap()
         let account = app.buttons["ProfileAccountRow"]
         guard account.waitForExistence(timeout: HoldHarnessFlow.elementTimeout) else {
-            throw HoldHarnessError.blocker("Profile did not push on tab \(tab)")
+            throw HoldHarnessError.blocker("Profile sheet did not present on tab \(tab)")
         }
         shoot(app, named: "\(named)-profile")
-        app.navigationBars.buttons.element(boundBy: 0).tap()
-        guard profile.waitForExistence(timeout: HoldHarnessFlow.elementTimeout) else {
-            throw HoldHarnessError.blocker("did not return from Profile on tab \(tab)")
+        let close = app.buttons["ProfileCloseButton"]
+        guard close.waitForExistence(timeout: HoldHarnessFlow.elementTimeout) else {
+            throw HoldHarnessError.blocker("ProfileCloseButton missing on tab \(tab)")
+        }
+        close.tap()
+        let deadline = Date().addingTimeInterval(HoldHarnessFlow.elementTimeout)
+        var gone = false
+        while Date() < deadline {
+            if !app.buttons["ProfileAccountRow"].exists {
+                gone = true
+                break
+            }
+            Thread.sleep(forTimeInterval: HoldHarnessFlow.shellPollStep)
+        }
+        guard gone else {
+            throw HoldHarnessError.blocker("Profile sheet did not dismiss on tab \(tab)")
         }
         shoot(app, named: "\(named)-back")
         assertFramesSettle(in: app, before: before, tab: tab)

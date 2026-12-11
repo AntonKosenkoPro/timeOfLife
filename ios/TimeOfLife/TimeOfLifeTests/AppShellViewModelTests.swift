@@ -33,27 +33,31 @@ struct AppShellViewModelTests {
         #expect(vm.insightsPath.isEmpty)
     }
 
-    @Test("openProfile pushes only on the selected tab")
-    func openProfilePushesSelectedTabOnly() {
+    @Test("openProfile presents the sheet without touching paths")
+    func openProfilePresentsSheetOnly() {
         let vm = makeViewModel()
         vm.selectedTab = .track
         vm.openProfile()
-        #expect(vm.trackPath == [.profile])
+        #expect(vm.isProfilePresented == true)
+        #expect(vm.trackPath.isEmpty)
         #expect(vm.historyPath.isEmpty)
         #expect(vm.insightsPath.isEmpty)
     }
 
-    @Test("profile paths stay independent across tabs")
-    func profilePathsAreIndependent() {
+    @Test("profile sheet is tab-independent")
+    func profileSheetIgnoresTabs() {
         let vm = makeViewModel()
         vm.selectedTab = .track
         vm.openProfile()
         vm.selectedTab = .history
-        // History shows its own root — Profile was never pre-pushed here.
+        // Still presented, and no tab gained a Profile push.
+        #expect(vm.isProfilePresented == true)
+        #expect(vm.trackPath.isEmpty)
         #expect(vm.historyPath.isEmpty)
+        #expect(vm.insightsPath.isEmpty)
+        vm.selectedTab = .insights
         vm.openProfile()
-        #expect(vm.trackPath == [.profile])
-        #expect(vm.historyPath == [.profile])
+        #expect(vm.isProfilePresented == true)
         #expect(vm.insightsPath.isEmpty)
     }
 
@@ -63,16 +67,23 @@ struct AppShellViewModelTests {
         vm.selectedTab = .insights
         vm.openProfile()
         #expect(vm.selectedTab == .insights)
-        #expect(vm.insightsPath == [.profile])
+        #expect(vm.isProfilePresented == true)
     }
 
-    @Test("openProfile is idempotent on the same tab")
+    @Test("openProfile is idempotent")
     func openProfileDoesNotDuplicate() {
         let vm = makeViewModel()
         vm.selectedTab = .track
         vm.openProfile()
         vm.openProfile()
-        #expect(vm.trackPath == [.profile])
+        #expect(vm.isProfilePresented == true)
+        #expect(vm.trackPath.isEmpty)
+    }
+
+    @Test("profile sheet starts dismissed")
+    func profileStartsDismissed() {
+        let vm = makeViewModel()
+        #expect(vm.isProfilePresented == false)
     }
 
     @Test("entry pushes stay on the history path only")
@@ -85,14 +96,6 @@ struct AppShellViewModelTests {
         #expect(vm.insightsPath.isEmpty)
     }
 
-    @Test("profileWasPopped fires only on the profile exit transition")
-    func profileWasPoppedTransition() {
-        #expect(AppShellViewModel.profileWasPopped(old: [.profile], new: []) == true)
-        #expect(AppShellViewModel.profileWasPopped(old: [], new: []) == false)
-        #expect(AppShellViewModel.profileWasPopped(old: [], new: [.profile]) == false)
-        #expect(AppShellViewModel.profileWasPopped(old: [.profile], new: [.profile]) == false)
-    }
-
     // MARK: - Stack-owned tab-bar visibility (fix-tab-bar-return-jump)
 
     @Test("tab bar shows at every tab root")
@@ -102,20 +105,19 @@ struct AppShellViewModelTests {
 
     @Test("any push hides the tab bar")
     func tabBarHiddenOnPush() {
-        #expect(AppShellViewModel.isTabBarHidden(path: [.profile]) == true)
         let entry = TimeEntry(id: "e1", activityText: "Gym", startedAt: Date())
         #expect(AppShellViewModel.isTabBarHidden(path: [.entry(entry)]) == true)
         #expect(AppShellViewModel.isTabBarHidden(path: [.namePicker(initialText: "Gy")]) == true)
         #expect(AppShellViewModel.isTabBarHidden(path: [.notesEditor(initialText: "n", entryName: "Gym")]) == true)
-        #expect(AppShellViewModel.isTabBarHidden(path: [.profile, .entry(entry)]) == true)
+        #expect(AppShellViewModel.isTabBarHidden(path: [.entry(entry), .notesReview]) == true)
     }
 
-    @Test("visibility follows only the owning tab's path")
-    func tabBarVisibilityIsPerTab() {
+    @Test("Profile sheet never touches tab paths")
+    func tabBarVisibilityUnaffectedByProfile() {
         let vm = makeViewModel()
         vm.selectedTab = .track
         vm.openProfile()
-        #expect(AppShellViewModel.isTabBarHidden(path: vm.trackPath) == true)
+        #expect(AppShellViewModel.isTabBarHidden(path: vm.trackPath) == false)
         #expect(AppShellViewModel.isTabBarHidden(path: vm.historyPath) == false)
         #expect(AppShellViewModel.isTabBarHidden(path: vm.insightsPath) == false)
     }
@@ -169,7 +171,7 @@ struct AppShellViewModelTests {
             hasPendingReview: false, isReviewing: false
         ) == .noEffect)
         #expect(AppShellViewModel.notesRouteEffect(
-            oldPath: [.profile], newPath: [],
+            oldPath: [.entry(TimeEntry(id: "e1", activityText: "Gym", startedAt: Date()))], newPath: [],
             hasPendingReview: true, isReviewing: true
         ) == .noEffect)
     }

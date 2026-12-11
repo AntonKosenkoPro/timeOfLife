@@ -3,19 +3,20 @@ import Combine
 
 /// One push on a tab's navigation path (per-tab-navigation-paths).
 ///
-/// `profile` opens the Profile page on the tab that pushed it; `entry`
-/// carries the tapped History entry snapshot for the pushed unified entry
-/// form (every saved entry opens EDIT); `namePicker`
+/// `entry` carries the tapped History entry snapshot for the pushed unified
+/// entry form (every saved entry opens EDIT); `namePicker`
 /// carries the Track draft snapshot for the pushed shared picker and
 /// `notesEditor` the running draft's notes snapshot for the pushed notes
 /// page (completion closures resolve at the destination from the owning
 /// tab's view model, so the route itself stays a value). `categoryEditor`
 /// carries nothing for the pushed inline category editor (create mode only;
-/// completions likewise resolve at the destination). Remaining
+/// completions likewise resolve at the destination). Profile is NOT a route:
+/// it presents as a sheet over the shell (add-wide-screen-layouts — the
+/// native tab-app convention, with no push-transition title jump). Remaining
 /// caller-local `NavigationLink`s (Manage Categories from Profile, pickers
 /// inside the entry form and sheets) always sit under a non-empty path or
 /// outside any tab bar, so every push past a tab root is path-observed.
-/// Path-driven pushes (profile, entry, the Track name picker, notes, and
+/// Path-driven pushes (entry, the Track name picker, notes, planner, and
 /// category-editor routes) hide the tab bar through the owning stack's
 /// path-driven visibility (app-shell "Tab bar hidden on pushed destinations");
 /// only destinations reached through caller-local links (Manage Categories
@@ -23,7 +24,6 @@ import Combine
 /// a non-empty path or outside any tab bar) keep their own agreeing
 /// backstop modifiers.
 enum ShellRoute: Hashable {
-    case profile
     case entry(TimeEntry)
     case namePicker(initialText: String)
     case notesEditor(initialText: String, entryName: String)
@@ -64,33 +64,24 @@ final class AppShellViewModel: ObservableObject {
     }
 
     @Published var selectedTab: Tab = .track
-    /// One independent push state per tab (per-tab-navigation-paths): opening
-    /// Profile (or a History entry) on one tab never pre-pushes it on the
-    /// others. Each tab's `NavigationStack(path:)` binds to its own path.
+    /// One independent push state per tab (per-tab-navigation-paths): pushing
+    /// a History entry on one tab never pre-pushes it on the others. Each
+    /// tab's `NavigationStack(path:)` binds to its own path. Profile never
+    /// touches a path — it presents as one sheet over the shell.
     @Published var trackPath: [ShellRoute] = []
     @Published var historyPath: [ShellRoute] = []
     @Published var insightsPath: [ShellRoute] = []
+    /// Whether the Profile sheet is presented over the shell
+    /// (add-wide-screen-layouts): one presentation for every tab — opening
+    /// Profile never touches a tab path, so there is no per-tab Profile
+    /// state and no push-transition title jump. Idempotent by nature:
+    /// re-setting true while presented is a no-op.
+    @Published var isProfilePresented = false
 
-    /// Pushes Profile onto the selected tab's own path. A no-op when Profile
-    /// is already on that path (the toolbar button is unreachable while
-    /// pushed — the tab bar hides — so this guards programmatic double-taps).
+    /// Presents the Profile sheet over the shell. Never changes the selected
+    /// tab and never touches a tab path.
     func openProfile() {
-        switch selectedTab {
-        case .track:
-            if !trackPath.contains(.profile) { trackPath.append(.profile) }
-        case .history:
-            if !historyPath.contains(.profile) { historyPath.append(.profile) }
-        case .insights:
-            if !insightsPath.contains(.profile) { insightsPath.append(.profile) }
-        }
-    }
-
-    /// Whether a path transition popped Profile (was present, now absent).
-    /// Pushes to Categories (a caller-local link, not a path value) never
-    /// touch the path, so this fires once-on-exit only — never for
-    /// Categories/editor traffic.
-    static func profileWasPopped(old: [ShellRoute], new: [ShellRoute]) -> Bool {
-        old.contains(.profile) && !new.contains(.profile)
+        isProfilePresented = true
     }
 
     /// Whether a tab's stack hides the tab bar (fix-tab-bar-return-jump):

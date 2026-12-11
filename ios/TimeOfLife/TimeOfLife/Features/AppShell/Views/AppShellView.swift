@@ -100,6 +100,24 @@ struct AppShellView: View {
                 .accessibilityIdentifier("TabInsights")
         }
         .tint(Theme.accentPrimary)
+        // The Profile sheet (add-wide-screen-layouts): one presentation over
+        // the shell for every tab — the native tab-app convention (sheet,
+        // not a push, so there is no push-transition title jump). Dismissing
+        // (swipe or Close) reloads Track data once, the sheet-era equivalent
+        // of the old per-tab Profile-exit reload. The sheet carries its own
+        // NavigationStack, so Account and Manage Categories keep pushing with
+        // system Back inside it.
+        .sheet(
+            isPresented: $vm.isProfilePresented,
+            onDismiss: { Task { await reloadTrack() } },
+            content: {
+                NavigationStack {
+                    ProfileView()
+                        .environmentObject(container)
+                        .environmentObject(container.sessionStore)
+                }
+            }
+        )
         // Post-stop notes decision (preserve-running-notes-on-live-stop):
         // retained unconfirmed running-notes text offers Review Notes
         // (non-destructive) or Discard Changes (destructive, system red).
@@ -230,8 +248,8 @@ struct AppShellView: View {
         await plannerVM.loadIfNeeded()
     }
 
-    /// Track tab: its own push state. Profile is a path value here, so
-    /// opening it on Track never pre-pushes it on History or Insights.
+    /// Track tab: its own push state. Profile never touches a path — it
+    /// presents as one sheet over the shell.
     /// The path observer lives on the stack (not the shell body): one
     /// `onChange` per expression keeps the type-checker fast on every
     /// toolchain — a single body-wide chain timed out CI's build.
@@ -309,8 +327,6 @@ struct AppShellView: View {
                 }
                 .navigationDestination(for: ShellRoute.self) { route in
                     switch route {
-                    case .profile:
-                        profileDestination
                     case .namePicker(let initialText):
                         // The shared picker for Track (dedicated-name-picker):
                         // completions resolve here from the owning tab's view
@@ -428,11 +444,7 @@ struct AppShellView: View {
         // pass instead of two. Every push past a tab root is path-observed;
         // remaining caller-local links sit under non-empty paths or sheets.
         .toolbar(AppShellViewModel.isTabBarHidden(path: vm.trackPath) ? .hidden : .automatic, for: .tabBar)
-        // Per-tab Profile-exit reload: popping Profile here reloads Track
-        // data once (the sheet's old onDismiss contract). Pushes to
-        // Categories never touch a path value, so no spurious reloads.
         .onChange(of: vm.trackPath) { old, new in
-            profilePoppedReload(old: old, new: new)
             trackNotesRoutesChanged(old: old, new: new)
         }
         // A resolved/invalidated post-stop decision owns no surface: remove
@@ -482,9 +494,6 @@ struct AppShellView: View {
                 ? .hidden : .automatic,
             for: .tabBar
         )
-        .onChange(of: vm.historyPath) { old, new in
-            profilePoppedReload(old: old, new: new)
-        }
     }
 
     /// Insights tab: its own push state, mirroring the Track tab.
@@ -501,36 +510,11 @@ struct AppShellView: View {
                 onLogTime: {},
                 onProfile: { vm.openProfile() }
             ))
-            .navigationDestination(for: ShellRoute.self) { route in
-                if route == .profile {
-                    profileDestination
-                }
-            }
         }
         // Stack-owned tab-bar visibility (fix-tab-bar-return-jump): same
         // contract as the Track stack — the bar shows iff this tab sits at
         // its root.
         .toolbar(AppShellViewModel.isTabBarHidden(path: vm.insightsPath) ? .hidden : .automatic, for: .tabBar)
-        .onChange(of: vm.insightsPath) { old, new in
-            profilePoppedReload(old: old, new: new)
-        }
-    }
-
-    /// The Profile page (app-shell spec: pushed page, system Back, no Done).
-    /// Built once here for the Track/Insights stacks; the History stack
-    /// builds its own inside `HistoryView`, next to the entry destination.
-    /// The tab bar hides on Profile through the owning stack's path-driven
-    /// visibility above — Profile itself declares nothing.
-    private var profileDestination: some View {
-        ProfileView()
-            .environmentObject(container)
-            .environmentObject(container.sessionStore)
-    }
-
-    private func profilePoppedReload(old: [ShellRoute], new: [ShellRoute]) {
-        if AppShellViewModel.profileWasPopped(old: old, new: new) {
-            Task { await reloadTrack() }
-        }
     }
 
     /// Running/review editor route lifecycle (preserve-running-notes-on-live-stop):

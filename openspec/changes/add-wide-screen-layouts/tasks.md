@@ -20,3 +20,8 @@
 - [x] 4.1 Re-run the wide Track red check on the final build. Verify both landscape directions on iPad and the fully opened Duo; phone and outer-display portrait behavior; iPad narrow-window resizing; Duo fold/unfold; large Dynamic Type, VoiceOver, and keyboard-open fallback. Cover iPadOS 18 and current iPadOS (record limitations), plus keyboard reachability on Welcome/auth and the existing entry/task editors. Attach QA evidence outside git; do not change App Store capture.
 - [x] 4.2 Recheck FURPS Common +2 and Timetracking F17 and update the affected device/layout rows, relevant `Design/SCREENS/` checklists, project context, and manual QA guide. Reuse existing localized labels or update all shipped locales and `L10n` if any new copy proves necessary.
 - [x] 4.3 Run strict OpenSpec validation, required backend and iOS linters/build/tests, and confirm the final tree has no baseline, data/API, or capture-pipeline changes. Record evidence and remove temporary omission-only checks or probes.
+
+## 5. Profile sheet presentation (owner follow-up: no pushed Profile)
+
+- [x] 5.1 Replace the per-tab Profile push with one shell-level sheet (`isProfilePresented`, own `NavigationStack`, Close + swipe dismiss reusing the sheet-dismiss label). Remove the `.profile` route, `profileWasPopped`, and the per-tab Profile-exit reload; sheet dismiss reloads Track data once.
+- [x] 5.2 Update `AppShellViewModelTests` to the sheet contract, keep the probe's frame-stability + two-pane assertions passing, and re-run strict validation, linters, and both suites with no baseline/data/API/capture changes.
