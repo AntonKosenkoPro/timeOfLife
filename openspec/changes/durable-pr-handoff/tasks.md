@@ -19,4 +19,4 @@
 ## 4. Verification
 
 - [x] 4.1 Rerun the exact 1.2 cases without user nudges and check stale HEAD and duplicate wakeup races. Run the tooling tests, affected linters, strict OpenSpec and required repo iteration checks; record actual results.
-- [ ] 4.2 Run an owner-authorized live pilot in a disposable OpenCode session/test draft: pause the agent, suppress a wakeup, restart the service, and verify recovery on green and safe escalation on failure/timeout. Do not enable by default without evidence.
+- [x] 4.2 Run an owner-authorized live pilot in a disposable OpenCode session/test draft: pause the agent, suppress a wakeup, restart the service, and verify recovery on green and safe escalation on failure/timeout. Do not enable by default without evidence.
