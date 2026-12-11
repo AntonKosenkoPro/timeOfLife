@@ -12,12 +12,17 @@ struct APIEndpoint: Equatable, Sendable {
     /// login token). When set, it wins over `accessTokenProvider` and the
     /// request never triggers the refresh-and-retry path.
     let customBearer: String?
+    /// Explicit `Accept-Language` tag for this request (nil = no explicit
+    /// hint; the transport must not invent one). Only `otp/request` sets it
+    /// (the OTP email locale hint); every other endpoint leaves it nil.
+    let acceptLanguage: String?
 
-    init(method: HTTPMethod, path: String, body: Encodable? = nil, requiresAuth: Bool = false, customBearer: String? = nil) {
+    init(method: HTTPMethod, path: String, body: Encodable? = nil, requiresAuth: Bool = false, customBearer: String? = nil, acceptLanguage: String? = nil) {
         self.method = method
         self.path = path
         self.requiresAuth = requiresAuth
         self.customBearer = customBearer
+        self.acceptLanguage = acceptLanguage
         self.body = APIEndpoint.encode(body)
     }
 

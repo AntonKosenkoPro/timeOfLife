@@ -54,6 +54,19 @@ No Design/L10n changes are expected: the shipping six-digit field, 30-second res
 8. [ ] **Rotation/disablement** — after a verifier rotation, the old code fails and the new code works. After disablement, the address restores ordinary mailed OTP (request sends an email; the old review code fails).
 9. [ ] **Refresh revocation** — run the operator `revoke` command for the review UUID; the next refresh on every device fails and each device returns to the auth gate with local data intact (lock-not-wipe).
 
+## Email OTP language + AutoFill
+
+Real iPhone + approved test mailbox (never retain codes or addresses in evidence — record locale observed, pass/fail, and device/app-language pairings only). Prerequisites: backend with the localized catalog deployed; test on a **backend-first rollout** (new backend + old app → English email still arrives and verifies, proving fallback).
+
+1. [ ] **Backend-first fallback** — old app (no language hint) requests a code; the email arrives in English and verifies. Record English-subject/body observed.
+2. [ ] **App language drives the email** — set the app language (Settings → Lifio language, or device language) to a non-English shipped locale (e.g. Russian) while the **system language stays English**; request a code. The subject and both plain-text and HTML bodies arrive in the app language. Resend (after the 30s cooldown) arrives in the same language.
+3. [ ] **Second locale spot-check** — repeat step 2 with one CJK locale (e.g. Japanese) and confirm non-ASCII subject/body render uncorrupted in Apple Mail/Gmail (no mojibake, no missing glyphs).
+4. [ ] **Manual entry** — read the 6-digit code from the localized email and type it digit-by-digit; sign-in succeeds (proves leading zeros / ASCII digits survive localization).
+5. [ ] **Paste** — request a fresh code, copy it from the email, paste into the code field; sign-in succeeds.
+6. [ ] **QuickType AutoFill** — with the code field focused, confirm the iOS QuickType/Code suggestion appears above the keyboard when the SMS/email arrives (app language differs from system language); tap it to fill and sign in. Record observed AutoFill behavior per mail client tested; an isolated code-line rendering check alone is NOT AutoFill evidence.
+7. [ ] **Unsupported caller still works** — request with no `Accept-Language` (e.g. curl without the header); `202` returns and the email is English (no new error, no rate-limit change).
+8. [ ] **Evidence hygiene** — confirm recorded evidence contains only locales observed, client names, and pass/fail per step; no OTP codes, mailbox addresses, or raw headers retained.
+
 ## My Day planner
 
 Simulator covers layout, sync convergence, and the linked Stop path; the items below need fingers, keyboards, and a real Island.

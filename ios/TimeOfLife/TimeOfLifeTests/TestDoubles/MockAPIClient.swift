@@ -16,6 +16,8 @@ final class MockAPIClient: APISending, @unchecked Sendable {
         /// Explicit Bearer token for status-scheme endpoints (nil = session
         /// token or unauthenticated).
         let customBearer: String?
+        /// Explicit `Accept-Language` tag (nil = no explicit hint).
+        let acceptLanguage: String?
     }
 
     // MARK: - State
@@ -59,7 +61,8 @@ final class MockAPIClient: APISending, @unchecked Sendable {
                 path: endpoint.path,
                 requiresAuth: endpoint.requiresAuth,
                 body: endpoint.body,
-                customBearer: endpoint.customBearer
+                customBearer: endpoint.customBearer,
+                acceptLanguage: endpoint.acceptLanguage
             )
         )
         lock.unlock()

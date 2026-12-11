@@ -44,8 +44,8 @@ func TestNewOTPMessage_RendersTextAndHTML(t *testing.T) {
 	if msg.To != "user@example.com" {
 		t.Errorf("expected To set, got %q", msg.To)
 	}
-	if msg.Subject != otpEmailSubject {
-		t.Errorf("expected subject %q, got %q", otpEmailSubject, msg.Subject)
+	if msg.Subject != "Your verification code" {
+		t.Errorf("expected English subject %q, got %q", "Your verification code", msg.Subject)
 	}
 	if !strings.Contains(msg.Text, "482103") {
 		t.Errorf("expected code in text body, got: %s", msg.Text)
@@ -304,45 +304,5 @@ func TestNewSender_SESBackendFallsBackToConsoleOnError(t *testing.T) {
 	}
 	if _, ok := s.(*ConsoleSender); !ok {
 		t.Fatalf("expected fallback *ConsoleSender, got %T", s)
-	}
-}
-
-func TestNewSender_BadTemplateFallsBackToConsole(t *testing.T) {
-	s, err := NewSender(SenderConfig{
-		Backend:              "console",
-		OTPEmailTextTemplate: "{{.Invalid", // malformed template
-		Logger:               quietLogger(),
-	})
-	if err == nil {
-		t.Fatal("expected explicit template error, got nil")
-	}
-	if _, ok := s.(*ConsoleSender); !ok {
-		t.Fatalf("expected fallback *ConsoleSender, got %T", s)
-	}
-}
-
-// Ensure parseOTPTemplate surfaces malformed overrides without touching globals.
-func TestParseOTPTemplate_MalformedOverrideReturnsError(t *testing.T) {
-	t.Parallel()
-
-	_, err := parseOTPTemplate("otp", "{{.Bad", "fallback")
-	if err == nil {
-		t.Fatal("expected error for malformed override, got nil")
-	}
-}
-
-func TestParseOTPTemplate_UsesFallbackWhenOverrideEmpty(t *testing.T) {
-	t.Parallel()
-
-	tmpl, err := parseOTPTemplate("otp", "", "Code: {{.Code}}")
-	if err != nil {
-		t.Fatalf("unexpected error: %v", err)
-	}
-	var buf bytes.Buffer
-	if err := tmpl.Execute(&buf, otpTemplateData{Code: "123456"}); err != nil {
-		t.Fatalf("execute: %v", err)
-	}
-	if !strings.Contains(buf.String(), "123456") {
-		t.Errorf("expected rendered fallback to contain code, got %s", buf.String())
 	}
 }

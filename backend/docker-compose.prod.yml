@@ -49,8 +49,6 @@ services:
       PORT: "8080"
       OTP_EXPIRY: ${OTP_EXPIRY:-10m}
       OTP_MAX_ATTEMPTS: ${OTP_MAX_ATTEMPTS:-5}
-      OTP_EMAIL_TEMPLATE: ${OTP_EMAIL_TEMPLATE:-}
-      OTP_EMAIL_HTML_TEMPLATE: ${OTP_EMAIL_HTML_TEMPLATE:-}
       # Account-status evidence secret (explicit account deletion). REQUIRED:
       # at least 32 random bytes, MUST differ from JWT_SECRET.
       ACCOUNT_STATUS_SECRET: ${ACCOUNT_STATUS_SECRET:-}

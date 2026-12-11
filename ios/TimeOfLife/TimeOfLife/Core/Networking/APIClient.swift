@@ -237,6 +237,12 @@ actor APIClient: APISending {
         request.httpMethod = endpoint.method.rawValue
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.setValue("application/json", forHTTPHeaderField: "Accept")
+        // Explicit OTP email locale hint only: endpoints that leave
+        // `acceptLanguage` nil send no explicit `Accept-Language` (any
+        // transport-added incidental value is left alone, never relied on).
+        if let tag = endpoint.acceptLanguage, !tag.isEmpty {
+            request.setValue(tag, forHTTPHeaderField: "Accept-Language")
+        }
         if let deviceId = await deviceIdProvider?(), !deviceId.isEmpty {
             request.setValue(deviceId, forHTTPHeaderField: "X-Device-Id")
         }

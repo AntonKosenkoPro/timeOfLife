@@ -3,17 +3,39 @@ import Foundation
 /// `AuthRepository` backed by an `APIClient`. Maps domain calls onto the
 /// shared contract's endpoints; does not own tokens — that's `AuthService`.
 final class RemoteAuthRepository: AuthRepository {
+    /// Resolves the active app localization tag for the OTP email hint.
+    /// Injected for deterministic tests; production uses the main bundle's
+    /// first preferred localization (same precedent as
+    /// `LiveActivityService.requestLocaleIdentifier`), never the device
+    /// formatting locale or the full preference list.
+    typealias OtpLanguageResolver = @Sendable () -> String
+
     private let client: APISending
     private let basePath = "/api/v1"
+    private let otpLanguage: OtpLanguageResolver
 
-    init(client: APISending) {
+    init(client: APISending, otpLanguage: @escaping OtpLanguageResolver = RemoteAuthRepository.defaultOtpLanguage) {
         self.client = client
+        self.otpLanguage = otpLanguage
+    }
+
+    /// Production OTP language: the main bundle's active localization,
+    /// `en` when unresolvable. No `SCREENSHOT_CAPTURE` override — the
+    /// capture build's request-only override must stay out of shipping code.
+    nonisolated static func defaultOtpLanguage() -> String {
+        Bundle.main.preferredLocalizations.first ?? "en"
     }
 
     func requestOtp(email: String) async throws {
+        // Single shared OTP request boundary: initial send, resend, and
+        // Enable Sync all flow through here, so one explicit tag covers
+        // them all. Body stays email-only; `requiresAuth` stays false.
+        let resolved = otpLanguage()
+        let tag = resolved.isEmpty ? "en" : resolved
         try await client.sendVoid(
             APIEndpoint(method: .post, path: "\(basePath)/auth/otp/request",
-                        body: OtpRequestRequest(email: email))
+                        body: OtpRequestRequest(email: email),
+                        acceptLanguage: tag)
         )
     }
 

@@ -172,6 +172,21 @@ paths:
         is missing or mismatched.
       tags:
         - Auth
+      parameters:
+        - name: Accept-Language
+          in: header
+          required: false
+          schema:
+            type: string
+          description: |
+            Optional email-language hint for the OTP message only (e.g.
+            `pt-BR`). The server case-insensitively matches it against the
+            shipped app locales, takes the highest positive quality weight
+            (default `1`, ties in header order), and ignores wildcard,
+            zero-weight, unsupported, and malformed entries — falling back to
+            English without a new error. The hint is never persisted and
+            changes nothing else: the JSON body, the `202` envelope, rate
+            limits, and verification are identical.
       requestBody:
         required: true
         content:
@@ -182,7 +197,7 @@ paths:
               email: user@example.com
       responses:
         "202":
-          description: Request accepted (email may or may not have been sent)
+          description: Request accepted (email may or may not have been sent; the subject and both bodies are localized per the Accept-Language hint, English on fallback)
           content:
             application/json:
               schema:

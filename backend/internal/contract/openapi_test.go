@@ -790,6 +790,31 @@ func TestSpec_HealthReportsBuildIdentity(t *testing.T) {
 	}
 }
 
+// OTP email localization (localize-otp-email): POST /otp/request documents
+// the optional Accept-Language delivery hint while the JSON body, the 202
+// envelope, and the 400/429 conditions stay exactly as before.
+func TestSpec_OTPRequestLanguageHintDocumented(t *testing.T) {
+	s := loadSpec(t)
+	post, ok := s.Paths["/api/v1/auth/otp/request"]["post"]
+	if !ok {
+		t.Fatal("expected POST /api/v1/auth/otp/request")
+	}
+	foundHint := false
+	for _, p := range post.Parameters {
+		if strings.EqualFold(p.Name, "Accept-Language") {
+			foundHint = true
+		}
+	}
+	if !foundHint {
+		t.Error("POST /api/v1/auth/otp/request must document the optional Accept-Language header")
+	}
+	for _, want := range []string{"202", "400", "429"} {
+		if _, ok := post.Responses[want]; !ok {
+			t.Errorf("POST /api/v1/auth/otp/request must still document %s", want)
+		}
+	}
+}
+
 // Day planner (add-day-planner): POST /planner/operations applies one
 // field-specific mutation (201 first accept, 200 lost-response replay, 404
 // unknown id, 409 live-id create collision, 410 terminal delete, 422

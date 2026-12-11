@@ -109,14 +109,12 @@ func NewDefaultDependencies(ctx context.Context, cfg *config.Config, store db.St
 	)
 
 	emailSender, err := email.NewSender(email.SenderConfig{
-		Backend:              cfg.EmailBackend,
-		AWSAccessKeyID:       cfg.AWSAccessKeyID,
-		AWSSecretAccessKey:   cfg.AWSSecretAccessKey,
-		AWSRegion:            cfg.AWSRegion,
-		SESFrom:              cfg.SESFrom,
-		OTPEmailTextTemplate: cfg.OTPEmailTemplate,
-		OTPEmailHTMLTemplate: cfg.OTPEmailHTMLTemplate,
-		Logger:               logger,
+		Backend:            cfg.EmailBackend,
+		AWSAccessKeyID:     cfg.AWSAccessKeyID,
+		AWSSecretAccessKey: cfg.AWSSecretAccessKey,
+		AWSRegion:          cfg.AWSRegion,
+		SESFrom:            cfg.SESFrom,
+		Logger:             logger,
 	})
 	if err != nil {
 		// Explicit fallback: the service stays up on console delivery, but
