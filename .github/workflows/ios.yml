@@ -244,7 +244,7 @@ jobs:
                 # outside ios/ stay covered by the POLICY map below.
                 if FILES="$(git diff --name-only "$PHEAD" "$HEAD_SHA" 2>/dev/null)"; then
                   TOUCH_D="$(printf '%s\n' "$FILES" | grep -E '^(ios/|\.github/workflows/ios\.yml)' || true)"
-                  TOUCH_T="$(printf '%s\n' "$FILES" | grep -E '^(scripts/(panels|screenshots)/|ios/TimeOfLife/scripts/deny-screenshot-install|ios/TimeOfLife/TimeOfLifeTests/session_envelope_golden\.json$|ios/TimeOfLife/project\.yml$|\.github/workflows/ios\.yml)' || true)"
+                  TOUCH_T="$(printf '%s\n' "$FILES" | grep -E '^(scripts/(panels|screenshots|pr_handoff)/|ios/TimeOfLife/scripts/deny-screenshot-install|ios/TimeOfLife/TimeOfLifeTests/session_envelope_golden\.json$|ios/TimeOfLife/project\.yml$|\.github/workflows/ios\.yml)' || true)"
                   TOUCH_P="$(printf '%s\n' "$FILES" | grep -E '^(scripts/panels/|\.github/workflows/ios\.yml)' || true)"
                 else
                   TOUCH_D=""; TOUCH_T=""; TOUCH_P=""; LOOKUP_FAILED=true

@@ -59,6 +59,34 @@ class EvidenceBindingTests(unittest.TestCase):
                                              "trigger_comment_id": 7, "check_name": "ai-review"}])
         self.assertFalse(miss["matched"])
 
+    def test_missing_trigger_marker_fails_closed(self):
+        from pr_handoff.evidence import resolve_review_run
+
+        cands = [
+            {"run_id": 1, "head_sha": "abc", "trigger_comment_id": 6, "check_name": "ai-review"},
+            {"run_id": 2, "head_sha": "abc", "trigger_comment_id": 7, "check_name": "ai-review"},
+        ]
+        self.assertFalse(resolve_review_run({"pr_head": "abc"}, cands)["matched"])
+        self.assertFalse(resolve_review_run({}, cands)["matched"])
+
+    def test_ambiguous_candidates_fail_closed(self):
+        from pr_handoff.evidence import resolve_review_run
+
+        trigger = {"pr_head": "abc", "comment_id": 7}
+        dupes = [
+            {"run_id": 1, "head_sha": "abc", "trigger_comment_id": 7, "check_name": "ai-review"},
+            {"run_id": 2, "head_sha": "abc", "trigger_comment_id": 7, "check_name": "ai-review"},
+        ]
+        self.assertFalse(resolve_review_run(trigger, dupes)["matched"])
+
+    def test_zero_counts_never_reconcile(self):
+        from pr_handoff.evidence import reconcile_review_ledger
+
+        self.assertFalse(reconcile_review_ledger(0, 0, 0, 0)["reconciled"])
+        self.assertFalse(reconcile_review_ledger(0, 0, 0, 0, partial=True)["reconciled"])
+        ok = reconcile_review_ledger(6, 5, 1, 6)
+        self.assertTrue(ok["reconciled"])
+
 
 if __name__ == "__main__":
     unittest.main()

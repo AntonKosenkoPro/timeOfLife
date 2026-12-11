@@ -88,7 +88,8 @@ def record_trigger_intent(ledger: Dict[str, Any], key: str, intent: Dict[str, An
     intents.append(dict(intent))
     rec["trigger_intents"] = intents
     # Ambiguous acceptance never counts as success: caller must reconcile externally.
-    if intent.get("accepted") not in (True, False):
+    accepted = intent.get("accepted")
+    if not isinstance(accepted, bool):
         rec["state"] = "blocked"
         rec["outcome"] = "ambiguous trigger acceptance"
     out[key] = rec

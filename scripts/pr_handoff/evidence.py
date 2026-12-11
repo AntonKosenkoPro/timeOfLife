@@ -54,15 +54,17 @@ def resolve_review_run(trigger: Dict[str, Any], candidates: list[Dict[str, Any]]
     """
     want_head = trigger.get("pr_head")
     want_comment = trigger.get("comment_id")
-    for cand in candidates:
-        if cand.get("head_sha") != want_head:
-            continue
-        if want_comment is not None and cand.get("trigger_comment_id") != want_comment:
-            continue
-        if not cand.get("check_name"):
-            continue
-        return {"matched": True, "run_id": cand.get("run_id")}
-    return {"matched": False, "reason": "no candidate binds trigger to PR head"}
+    if not want_head or want_comment is None:
+        return {"matched": False, "reason": "trigger missing PR head or comment id"}
+    matches = [
+        cand for cand in candidates
+        if cand.get("head_sha") == want_head
+        and cand.get("trigger_comment_id") == want_comment
+        and cand.get("check_name")
+    ]
+    if len(matches) != 1:
+        return {"matched": False, "reason": "review run is not uniquely bound to trigger"}
+    return {"matched": True, "run_id": matches[0].get("run_id")}
 
 
 def map_merge_commit(pr_head: str, merge_commit: str | None, check_head: str | None) -> Dict[str, Any]:
@@ -80,10 +82,11 @@ def reconcile_review_ledger(summary_count: int, inline_posted: int, listed: int,
                             computed: int, partial: bool = False) -> Dict[str, Any]:
     """Reconcile sticky-summary counts against collected findings (incl. partial fallback)."""
     if partial:
-        ok = (inline_posted + listed) == computed
+        ok = computed > 0 and (inline_posted + listed) == computed
         return {"reconciled": ok, "expected": computed,
                 "got": inline_posted + listed, "mode": "partial-fallback"}
     # All three must agree; empty results never prove a clean round.
-    ok = (summary_count == computed) and (computed == (inline_posted + listed))
+    ok = (computed > 0 and summary_count == computed
+          and computed == (inline_posted + listed))
     return {"reconciled": ok, "expected": summary_count,
             "got": inline_posted + listed, "computed": computed, "mode": "full"}

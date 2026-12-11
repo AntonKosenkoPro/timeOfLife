@@ -56,6 +56,14 @@ class ReadinessGateTests(unittest.TestCase):
                               ledger={"head": "abc", "reconciled": True})
         self.assertFalse(out["ready"])
 
+    def test_absent_resolution_flag_is_unresolved(self):
+        from pr_handoff.readiness import check_readiness
+
+        out = check_readiness(pr_head="abc", ci=_ci("abc"),
+                              threads=[{"id": "t1"}],
+                              ledger={"head": "abc", "reconciled": True})
+        self.assertFalse(out["ready"])
+
 
 if __name__ == "__main__":
     unittest.main()

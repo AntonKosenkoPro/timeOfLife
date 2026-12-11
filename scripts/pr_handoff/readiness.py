@@ -22,7 +22,10 @@ def check_readiness(pr_head: str, ci: Dict[str, Any], threads: List[Dict[str, An
         state = _norm_gate(ci.get(gate))
         if state not in ("success", "green", "passed"):
             reasons.append(f"mandatory gate not green: {gate}={state or 'missing'}")
-    unresolved = [t for t in threads if not t.get("isResolved", t.get("resolved", True))]
+    unresolved = [
+        t for t in threads
+        if not (t.get("isResolved", t.get("resolved")) is True)
+    ]
     if unresolved:
         reasons.append(f"{len(unresolved)} unresolved review threads")
     if (ledger.get("head") or ledger.get("head_sha")) != pr_head:

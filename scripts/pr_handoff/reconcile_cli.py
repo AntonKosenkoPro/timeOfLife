@@ -21,6 +21,14 @@ def _now() -> str:
     return datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds")
 
 
+def claimable_count(records: dict) -> int:
+    """Count only waits the reconciler can advance; terminal states never wake."""
+    return sum(
+        1 for rec in records.values()
+        if rec.get("state") in ("pending", "acknowledged")
+    )
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--base-dir", default=None)
@@ -41,7 +49,8 @@ def main() -> int:
         print("observation must be a JSON object", file=sys.stderr)
         return 2
     actions = watcher_mod.reconcile(records, now, observation)
-    print(json.dumps({"now": now, "pending": len(records),
+    pending = claimable_count(records)
+    print(json.dumps({"now": now, "pending": pending,
                       "actions": len(actions)}, indent=2, sort_keys=True))
     rc = 0
     for action in actions:

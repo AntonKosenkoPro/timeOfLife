@@ -73,6 +73,17 @@ class LedgerContinuationTests(unittest.TestCase):
         self.assertEqual(oct(os.stat(path).st_mode & 0o777), "0o600")
         self.assertEqual(mod.load(base_dir=tmp), records)
 
+    def test_numeric_acceptance_is_ambiguous(self):
+        from pr_handoff.ledger import enroll, record_trigger_intent
+
+        ledger = enroll({}, _rec(), watcher_available=True)
+        blocked = record_trigger_intent(ledger, "r|262|1",
+                                        {"kind": "/review", "head": "aaa", "accepted": 1})
+        self.assertEqual(blocked["r|262|1"]["state"], "blocked")
+        clean = record_trigger_intent(ledger, "r|262|1",
+                                      {"kind": "/review", "head": "aaa", "accepted": True})
+        self.assertNotEqual(clean["r|262|1"].get("state"), "blocked")
+
 
 if __name__ == "__main__":
     unittest.main()
