@@ -44,20 +44,20 @@ func NewOTPMessage(to, code string) Message {
 // re-spaced or re-digitized — alone on its own plain-text line (iOS
 // .oneTimeCode autofill) and visually distinct in HTML.
 func NewOTPMessageForLocale(to, code, locale string) Message {
-	copy, ok := lookupOTPCopy(locale)
+	entry, ok := lookupOTPCopy(locale)
 	if !ok {
-		copy = otpCatalog[defaultOTPLocale]
+		entry = otpCatalog[defaultOTPLocale]
 	}
 
 	return Message{
 		To:      to,
-		Subject: copy.Subject,
-		Text:    copy.Instruction + "\n" + code + "\n",
+		Subject: entry.Subject,
+		Text:    entry.Instruction + "\n" + code + "\n",
 		HTML: "<!DOCTYPE html>\n" +
 			"<html>\n" +
 			"<head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"></head>\n" +
 			"<body style=\"font-family:-apple-system,Helvetica,Arial,sans-serif;font-size:16px;color:#111;\">\n" +
-			"  <p>" + copy.Instruction + "</p>\n" +
+			"  <p>" + entry.Instruction + "</p>\n" +
 			"  <p style=\"font-size:32px;letter-spacing:4px;font-family:monospace;\">" + code + "</p>\n" +
 			"</body>\n" +
 			"</html>\n",
