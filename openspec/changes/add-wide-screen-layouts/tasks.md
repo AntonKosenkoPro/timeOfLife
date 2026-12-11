@@ -1,0 +1,22 @@
+## 1. Research and test-first gates
+
+- [ ] 1.1 Reconfirm the cited Apple platform, HIG, and SwiftUI research in `design.md`, including iOS/iPadOS 18 deployment compatibility and Xcode 27.2 Duo runtime support. Verify current on-device and simulated policies for iPad and both Duo displays; record what the runtime can and cannot prove.
+- [ ] 1.2 Record a red check on the current tree for the wide Track workflow: Timer and Today cannot be used side by side. Add failing fit and state-transition checks where deterministic (including keyboard or large-type fallback); record any infeasible check and substitute evidence before the fix.
+- [ ] 1.3 Validate the proposed orientation policy and the smallest usable Timer/Today layout before widening the rest of the app. Exercise the actual keyboard and a collapse with an unsaved edit; if the agreed Duo policy or full Today layout cannot be achieved without new interaction mechanics, bring the evidence back to the owner before proceeding.
+
+## 2. Shared layout and Track
+
+- [ ] 2.1 Set orientation declarations in `project.yml` and the unmanaged Debug plist, run `xcodegen generate`, and verify the built app configurations. Validate the full-screen opt-out change on iPad and Duo without changing the phone portrait policy.
+- [ ] 2.2 Compose the existing Timer and Today views in one Track layout that fits the usable window and falls back to the existing pushed Today path. Use native chrome, existing theme metrics, and the single live timer and planner state.
+- [ ] 2.3 Exercise Start on a task, ordinary Stop, and live done/total updates with both panes visible; verify one committed entry and one linked completion. Recheck drafts, staged categories, editor presentation, keyboard behavior, and navigation in both directions across a pane transition.
+
+## 3. Other destinations
+
+- [ ] 3.1 Render both Insights lenses from one period snapshot in the wide layout, preserving their existing attribution, bar scales, empty states, and shared scroll. Verify period changes, new commits, and restoration of the compact lens.
+- [ ] 3.2 Keep History and Profile single-column and readable on wide windows. Verify History row/header alignment in search and while pinned, query retention on resize, and Profile's existing per-tab push and Back behavior.
+
+## 4. Acceptance and documentation
+
+- [ ] 4.1 Re-run the wide Track red check on the final build. Verify both landscape directions on iPad and the fully opened Duo; phone and outer-display portrait behavior; iPad narrow-window resizing; Duo fold/unfold; large Dynamic Type, VoiceOver, and keyboard-open fallback. Cover iPadOS 18 and current iPadOS (record limitations), plus keyboard reachability on Welcome/auth and the existing entry/task editors. Attach QA evidence outside git; do not change App Store capture.
+- [ ] 4.2 Recheck FURPS Common +2 and Timetracking F17 and update the affected device/layout rows, relevant `Design/SCREENS/` checklists, project context, and manual QA guide. Reuse existing localized labels or update all shipped locales and `L10n` if any new copy proves necessary.
+- [ ] 4.3 Run strict OpenSpec validation, required backend and iOS linters/build/tests, and confirm the final tree has no baseline, data/API, or capture-pipeline changes. Record evidence and remove temporary omission-only checks or probes.
