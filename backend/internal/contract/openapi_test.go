@@ -84,15 +84,18 @@ type rawOperation struct {
 }
 
 type rawParameter struct {
-	Ref    string         `yaml:"$ref"`
-	Name   string         `yaml:"name"`
-	Schema rawParamSchema `yaml:"schema"`
+	Ref      string         `yaml:"$ref"`
+	Name     string         `yaml:"name"`
+	In       string         `yaml:"in"`
+	Required bool           `yaml:"required"`
+	Schema   rawParamSchema `yaml:"schema"`
 }
 
 type rawParamSchema struct {
-	Minimum *int `yaml:"minimum"`
-	Maximum *int `yaml:"maximum"`
-	Default int  `yaml:"default"`
+	Type    string `yaml:"type"`
+	Minimum *int   `yaml:"minimum"`
+	Maximum *int   `yaml:"maximum"`
+	Default int    `yaml:"default"`
 }
 
 type rawResponse struct {
@@ -803,6 +806,15 @@ func TestSpec_OTPRequestLanguageHintDocumented(t *testing.T) {
 	for _, p := range post.Parameters {
 		if strings.EqualFold(p.Name, "Accept-Language") {
 			foundHint = true
+			if !strings.EqualFold(p.In, "header") {
+				t.Errorf("Accept-Language hint must be documented as in: header, got %q", p.In)
+			}
+			if p.Required {
+				t.Error("Accept-Language hint must be optional (required: false or absent)")
+			}
+			if !strings.EqualFold(p.Schema.Type, "string") {
+				t.Errorf("Accept-Language hint schema must be type string, got %q", p.Schema.Type)
+			}
 		}
 	}
 	if !foundHint {

@@ -1,6 +1,7 @@
 package email
 
 import (
+	"math"
 	"strconv"
 	"strings"
 )
@@ -125,8 +126,12 @@ func ResolveOTPLocale(header string) string {
 }
 
 // parseLanguageRange splits one Accept-Language range ("pt-BR;q=0.9") into
-// its tag and quality weight (default 1). A malformed weight — or a
-// missing tag — yields q 0 so the entry never matches.
+// its tag and quality weight (default 1). A missing tag, a bare parameter
+// ("de;q"), a malformed weight, or a NaN/Infinity/out-of-[0,1] weight
+// yields q 0 so the entry never matches: weights outside 0..1 are not
+// valid per RFC 9110, and a bare parameter makes the whole entry malformed
+// (consistent with the documented ignore-malformed policy). Well-formed
+// non-q parameters (";level=1") are tolerated for forward compatibility.
 func parseLanguageRange(rangeStr string) (string, float64) {
 	segments := strings.Split(rangeStr, ";")
 	tag := strings.TrimSpace(segments[0])
@@ -136,13 +141,19 @@ func parseLanguageRange(rangeStr string) (string, float64) {
 	q := 1.0
 	for _, param := range segments[1:] {
 		param = strings.TrimSpace(param)
+		if param == "" {
+			continue
+		}
 		name, value, found := strings.Cut(param, "=")
-		if !found || !strings.EqualFold(strings.TrimSpace(name), "q") {
+		if !found {
+			return "", 0
+		}
+		if !strings.EqualFold(strings.TrimSpace(name), "q") {
 			continue
 		}
 		parsed, err := strconv.ParseFloat(strings.TrimSpace(value), 64)
-		if err != nil {
-			return tag, 0
+		if err != nil || math.IsNaN(parsed) || math.IsInf(parsed, 0) || parsed < 0 || parsed > 1 {
+			return "", 0
 		}
 		q = parsed
 	}
