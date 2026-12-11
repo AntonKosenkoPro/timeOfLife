@@ -113,7 +113,10 @@ def load(base_dir: str | None = None) -> Dict[str, Any]:
         return {}
     if not isinstance(data, dict):
         raise ValueError("ledger root must be an object")
-    return data.get("records", {})
+    records = data.get("records", {})
+    if not isinstance(records, dict):
+        raise ValueError("ledger records must be an object")
+    return records
 
 
 def save(records: Dict[str, Any], base_dir: str | None = None) -> str:

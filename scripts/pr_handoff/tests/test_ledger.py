@@ -73,6 +73,19 @@ class LedgerContinuationTests(unittest.TestCase):
         self.assertEqual(oct(os.stat(path).st_mode & 0o777), "0o600")
         self.assertEqual(mod.load(base_dir=tmp), records)
 
+    def test_malformed_records_fail_closed(self):
+        import json
+        import os
+        import tempfile
+        from pr_handoff import ledger as mod
+
+        tmp = tempfile.mkdtemp()
+        for bad in (None, [], "x"):
+            with open(os.path.join(tmp, "ledger.json"), "w", encoding="utf-8") as fh:
+                json.dump({"version": 1, "records": bad}, fh)
+            with self.assertRaises(ValueError):
+                mod.load(base_dir=tmp)
+
     def test_numeric_acceptance_is_ambiguous(self):
         from pr_handoff.ledger import enroll, record_trigger_intent
 
