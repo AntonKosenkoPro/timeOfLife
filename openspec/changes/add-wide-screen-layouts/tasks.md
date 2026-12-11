@@ -7,8 +7,8 @@
 ## 2. Shared layout and Track
 
 - [ ] 2.1 Set orientation declarations in `project.yml` and the unmanaged Debug plist, run `xcodegen generate`, and verify the built app configurations. Validate the full-screen opt-out change on iPad and Duo without changing the phone portrait policy.
-- [ ] 2.2 Compose the existing Timer and Today views in one Track layout that fits the usable window and falls back to the existing pushed Today path. Use native chrome, existing theme metrics, and the single live timer and planner state.
-- [ ] 2.3 Exercise Start on a task, ordinary Stop, and live done/total updates with both panes visible; verify one committed entry and one linked completion. Recheck drafts, staged categories, editor presentation, keyboard behavior, and navigation in both directions across a pane transition.
+- [ ] 2.2 Compose Today on the left and the timer on the right. Show the shared done/total count only in the Today pane header when both panes are visible; restore the toolbar control for single-column Track and the existing pushed Today path. Use native chrome, existing theme metrics, and the single live timer and planner state.
+- [ ] 2.3 Exercise Start on a task, ordinary Stop, and live done/total updates in the pane header; verify one committed entry and one linked completion. Resize to single-column Track and verify the toolbar control returns with the same count and still opens Today. Recheck drafts, staged categories, editor presentation, keyboard behavior, and navigation in both directions across a pane transition.
 
 ## 3. Other destinations
 
