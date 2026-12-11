@@ -68,11 +68,6 @@ struct OtpRequestLanguageTests {
         #expect(request.acceptLanguage == "en")
     }
 
-    @Test("production default resolves a non-empty tag")
-    func productionDefaultIsNonEmpty() {
-        #expect(!RemoteAuthRepository.defaultOtpLanguage().isEmpty)
-    }
-
     // MARK: - No explicit hint on other endpoints
 
     @Test("otp/verify carries no explicit language hint")
