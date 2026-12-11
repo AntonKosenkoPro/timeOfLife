@@ -9,4 +9,10 @@ description: "Process a PR to human-review-ready (Lifio-owned wrapper; survives 
 
 Load the `process-pr` skill (`.opencode/skills/process-pr/SKILL.md`) via the skill tool and follow it end to end.
 
+> Durable pilot (opt-in, `LIFIO_PR_DURABLE=1`): enroll each CI/review/verify wait in
+> `scripts/pr_handoff/` before yielding (ledger outside the checkout, deadline +
+> next action), resume only from reconciled head-bound evidence, and report the
+> verified head for the owner to mark ready — the pilot never runs `gh pr ready`
+> itself. See `openspec/changes/durable-pr-handoff/` and `docs/review-process.md`.
+
 $ARGUMENTS

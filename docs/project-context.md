@@ -250,6 +250,8 @@ No bugfix implementation without a recorded reproduction on the current tree:
 
 `.github/workflows/backend.yml` (Go: gofmt, go vet, golangci-lint, test + coverage) runs on pull requests that touch `backend/` and on similarly path-filtered pushes to `main`; iOS verification (xcodegen, SwiftLint, warning-as-error xcodebuild build, full Debug suite, report-only reuse decision) runs on `.github/workflows/ios.yml` on PRs touching `ios/**`, with Screenshot configuration verification moved to the weekly/manual `.github/workflows/screenshot-verify.yml` outside the PR gate; releases go out as owner-signed `internal/*` / `release/*` tags driving the tag-triggered Cloud Archive upload to TestFlight — crash symbolication is preserved — `ci_post_xcodebuild.sh` uploads the signed archive's dSYMs to the Sentry staging + release projects from Xcode Cloud shared secret env vars, all optional with graceful skip. Each is a **mandatory** PR check when triggered — a PR is not mergeable until the applicable checks are green. The iOS gate verifies the current merge inputs either afresh or (once activated; report-only by default) by verified reuse of a recent same-PR Debug success — see `docs/ci.md`.
 
+**Durable handoff pilot (opt-in):** `/lifio-pr` with `LIFIO_PR_DURABLE=1` enrolls waits in `scripts/pr_handoff/` (ledger + deadlines, launchd-supervised reconciler, head-bound evidence, deterministic readiness). The pilot reports the verified head for the owner to mark ready; see `docs/review-process.md`.
+
 ## Deployment (S4)
 
 The backend is deployed to a **Google Cloud Compute Engine VM** (`timeoflife-backend`, us-east1-b). The production stack runs via Docker Compose:

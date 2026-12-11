@@ -45,6 +45,24 @@ implement on branch
 
 Draft PRs are the sequencing mechanism; `/review` is the switch — AI sweeps the diff when you ask, so pushes mid-development stay un-reviewed.
 
+## Durable handoff pilot (opt-in, `LIFIO_PR_DURABLE=1`)
+
+`/lifio-pr` can enroll each CI/review/verify wait in `scripts/pr_handoff/` before
+yielding: ledger outside the checkout (owner-only, atomic, one writer/lease per
+repo + PR), deadline + next action, trigger intents recorded before submission.
+A launchd-supervised reconciler discovers pending work from disk every 60s and
+admits a queued session prompt on a real transition or deadline; admission is
+delivery, never advancement, with bounded redelivery and no duplicate effects.
+Evidence binds to PR head + run/attempt (`in_progress` without advancing steps is
+`unknown`; wrapper exit never overrides the verifier exit; review runs resolve
+via trigger + PR-head markers, never timestamps). The handoff gate is a fresh
+deterministic check (mandatory gates green on current HEAD, zero unresolved
+threads, reconciled ledger); stale/superseded/ambiguous evidence blocks. The
+pilot reports the verified head and asks the owner to mark the draft ready — it
+never runs `gh pr ready`, never merges, and archive still needs explicit human
+approval. Rollback: disable enrollment, stop the watcher after outstanding
+records are cancelled or handed over; never silently drop pending work.
+
 ## Supporting checks
 
 - **`openspec.yml`** — spec-integrity gate: `openspec validate --all --strict` (CLI pinned `@1.8.0`) on every PR and push to `main`. Fails broken OpenSpec structure; protects the spec-driven contract.

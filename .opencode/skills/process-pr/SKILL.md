@@ -89,6 +89,12 @@ against the wrong base; never commit secrets (no passwords/plaintext tokens).
   `ai-review` never blocks — ignore its red/skip here.
 - On timeout (> ~20 min no conclusion): report the stuck workflow
   (`gh run view <id> --log-failed`) and ask whether to keep waiting.
+- Durable pilot (opt-in, `LIFIO_PR_DURABLE=1`): before yielding, enroll the
+  wait with `scripts/pr_handoff/` (ledger + deadline + next action; trigger
+  intents recorded before any `/review` or rerun). Resume only from ledger
+  state on a queued wakeup; `in_progress` without advancing evidence is
+  `unknown`, never proof of progress. A missing/unreachable watcher is an
+  explicit blocker, not a promise to continue.
 
 ### 3. Resolve red mandatory checks (auto-fix + push)
 
@@ -191,6 +197,10 @@ validation, and a noisy one is mostly noise until proven. For EACH finding:
      summary finding count`, every finding fixed-pushed or waive-replied.
   Do NOT run `gh pr ready`, post highlights, or end the turn until all three
   hold — a premature all-clear is how findings get ignored (precedent: #130).
+- Durable pilot (opt-in): use `scripts/pr_handoff/readiness.py` for a
+  deterministic head-bound decision (fresh CI + threads + reconciled ledger;
+  stale/superseded/ambiguous evidence blocks). Report the verified head and
+  ask the owner to mark the draft ready — the pilot never runs `gh pr ready`.
 - Mark ready only when mandatory checks are green:
   `gh pr ready <PR#>` (draft → ready is the stage-1→stage-2 switch).
 - Post the highlights comment on the PR AND print it in chat:
