@@ -29,6 +29,17 @@ def claimable_count(records: dict) -> int:
     )
 
 
+def undelivered(records: dict, actions: list) -> list:
+    """Drop wakeups whose dedupe key is already recorded; delivery is not advancement."""
+    fresh = []
+    for action in actions:
+        rec = records.get(action.get("key", ""), {})
+        if action.get("dedupe_key") in (rec.get("event_ids") or []):
+            continue
+        fresh.append(action)
+    return fresh
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--base-dir", default=None)
@@ -49,10 +60,12 @@ def main() -> int:
         print("observation must be a JSON object", file=sys.stderr)
         return 2
     actions = watcher_mod.reconcile(records, now, observation)
+    actions = undelivered(records, actions)
     pending = claimable_count(records)
     print(json.dumps({"now": now, "pending": pending,
                       "actions": len(actions)}, indent=2, sort_keys=True))
     rc = 0
+    delivered_any = False
     for action in actions:
         print(json.dumps(action, sort_keys=True))
         if not args.deliver:
@@ -70,6 +83,13 @@ def main() -> int:
         except Exception as exc:  # noqa: BLE001 - report, keep tick alive
             print(f"delivery failed for {key}: {exc}", file=sys.stderr)
             rc = 1
+            continue
+        # Recording delivery is not advancement: the generation still needs
+        # a real transition or explicit completion to move.
+        records, _ = ledger_mod.apply_event(records, key, action.get("dedupe_key", ""), {})
+        delivered_any = True
+    if args.deliver and delivered_any:
+        ledger_mod.save(records, args.base_dir)
     return rc
 
 

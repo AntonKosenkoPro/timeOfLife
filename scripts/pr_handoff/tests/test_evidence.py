@@ -87,6 +87,18 @@ class EvidenceBindingTests(unittest.TestCase):
         ok = reconcile_review_ledger(6, 5, 1, 6)
         self.assertTrue(ok["reconciled"])
 
+    def test_missing_run_id_fails_closed(self):
+        from pr_handoff.evidence import resolve_review_run
+
+        trigger = {"pr_head": "abc", "comment_id": 7}
+        self.assertFalse(resolve_review_run(trigger, [
+            {"head_sha": "abc", "trigger_comment_id": 7, "check_name": "ai-review"},
+        ])["matched"])
+        self.assertFalse(resolve_review_run(trigger, [
+            {"run_id": None, "head_sha": "abc", "trigger_comment_id": 7,
+             "check_name": "ai-review"},
+        ])["matched"])
+
 
 if __name__ == "__main__":
     unittest.main()

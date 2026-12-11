@@ -19,6 +19,21 @@ class TickSummaryTests(unittest.TestCase):
         }
         self.assertEqual(claimable_count(records), 2)
 
+    def test_already_delivered_wakeups_are_skipped(self):
+        from pr_handoff import ledger as L
+        from pr_handoff.reconcile_cli import undelivered
+
+        recs = L.enroll({}, {
+            "repo": "r", "pr": 1, "head": "h", "phase": "ci", "generation": 1,
+            "session_id": "s", "deadline_at": "2030-01-01T00:00:00Z",
+            "next_action": "x", "state": "pending",
+        }, watcher_available=True)
+        key = "r|1|1"
+        actions = [{"key": key, "dedupe_key": "k|g1|h|transition"}]
+        self.assertEqual(undelivered(recs, actions), actions)
+        recs, _ = L.apply_event(recs, key, "k|g1|h|transition", {})
+        self.assertEqual(undelivered(recs, actions), [])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -61,6 +61,7 @@ def resolve_review_run(trigger: Dict[str, Any], candidates: list[Dict[str, Any]]
         if cand.get("head_sha") == want_head
         and cand.get("trigger_comment_id") == want_comment
         and cand.get("check_name")
+        and cand.get("run_id")
     ]
     if len(matches) != 1:
         return {"matched": False, "reason": "review run is not uniquely bound to trigger"}
