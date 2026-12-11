@@ -80,11 +80,6 @@ struct ProfileView: View {
             }
             versionFooter
         }
-        // Readable single column on wide windows (add-wide-screen-layouts):
-        // the pushed page and its destinations are unchanged — only the list
-        // width is capped and centered.
-        .frame(maxWidth: WideLayoutPolicy.readableColumnMaxWidth)
-        .frame(maxWidth: .infinity)
         .navigationTitle(L10n.profileTitle.text)
         .navigationBarTitleDisplayMode(.inline)
         // Pushed page (per-tab-navigation-paths): presents with system Back

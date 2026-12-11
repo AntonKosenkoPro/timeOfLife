@@ -18,8 +18,8 @@ The app SHALL remain portrait-only on regular iPhones and the iPhone Duo outer d
 
 ### Requirement: Profile remains a readable single column
 
-Profile SHALL keep one readable list column within its current pushed destination, including at wide widths. Its existing rows and destinations SHALL remain reachable with VoiceOver and Dynamic Type.
+Profile SHALL keep its native full-width list within its current pushed destination, including at wide widths — one list column and no side panes, following the platform Settings convention. Its existing rows and destinations SHALL remain reachable with VoiceOver and Dynamic Type.
 
 #### Scenario: Profile on a wide window
 - **WHEN** the user opens Profile from any tab in a wide window
-- **THEN** Profile pushes on that tab and presents one readable column with the existing Back behavior and destinations
+- **THEN** Profile pushes on that tab and presents its native full-width list with the existing Back behavior and destinations

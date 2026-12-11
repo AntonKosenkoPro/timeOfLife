@@ -109,6 +109,7 @@ targets:
         # usable window width at runtime, never by device or orientation.
         "UISupportedInterfaceOrientations~ipad":
           - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
           - UIInterfaceOrientationLandscapeLeft
           - UIInterfaceOrientationLandscapeRight
         UIRequiredDeviceCapabilities:
