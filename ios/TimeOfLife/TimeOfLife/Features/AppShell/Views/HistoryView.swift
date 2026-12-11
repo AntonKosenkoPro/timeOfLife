@@ -118,6 +118,13 @@ struct HistoryView: View {
                     )
                 } else {
                     historyList
+                        // Readable single column on wide windows
+                        // (add-wide-screen-layouts): the list keeps its
+                        // native container, pinned headers, and search — only
+                        // its width is capped and centered, so day labels
+                        // stay aligned to the entry icon column.
+                        .frame(maxWidth: WideLayoutPolicy.readableColumnMaxWidth)
+                        .frame(maxWidth: .infinity)
                 }
             }
         }

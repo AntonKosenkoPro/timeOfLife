@@ -27,6 +27,11 @@ struct PlannerView: View {
     /// Opens Track after a successful one-tap Start (the run lives there).
     /// Defaults to no-op for previews.
     var onStartActive: () -> Void = {}
+    /// Wide-track embedding (add-wide-screen-layouts): when true this view
+    /// renders as the left pane beside the timer — an inline header replaces
+    /// the navigation-bar title/reorder items, and the composer does not
+    /// steal focus on appear. Defaults to false (the existing pushed page).
+    var isEmbedded: Bool = false
     @FocusState private var composerFocused: Bool
     /// Whether the software keyboard is open: the chips line mounts only
     /// then (day-planner 8.2), pinned just above it as the last slot.
@@ -63,27 +68,32 @@ struct PlannerView: View {
                 // active run shows the row's inline red error instead
                 // (day-planner 19.1) — the nav bar carries the title only.
                 ToolbarItem(placement: .principal) {
-                    Text(L10n.plannerTitle.text)
-                        .font(.headline)
+                    if !isEmbedded {
+                        Text(L10n.plannerTitle.text)
+                            .font(.headline)
+                    }
                 }
                 ToolbarItem(placement: .navigationBarTrailing) {
-                    Button {
-                        isReordering.toggle()
-                    } label: {
-                        Label(
-                            L10n.plannerReorder.text,
-                            systemImage: isReordering ? "checkmark" : "arrow.up.arrow.down"
-                        )
+                    if !isEmbedded {
+                        Button {
+                            isReordering.toggle()
+                        } label: {
+                            Label(
+                                L10n.plannerReorder.text,
+                                systemImage: isReordering ? "checkmark" : "arrow.up.arrow.down"
+                            )
+                        }
+                        .accessibilityIdentifier("PlannerReorderButton")
                     }
-                    .accessibilityIdentifier("PlannerReorderButton")
                 }
             }
             .task { await reloadAndRegister() }
             .onAppear {
                 Task { await reloadAndRegister() }
                 // Fast repeated input: an empty composer takes focus on
-                // entry so typing starts immediately.
-                if vm.draft.isEmpty {
+                // entry so typing starts immediately. Embedded panes never
+                // steal focus — the timer stays the first responder owner.
+                if vm.draft.isEmpty, !isEmbedded {
                     composerFocused = true
                 }
             }
@@ -130,6 +140,13 @@ struct PlannerView: View {
         // the composer sitting directly above the keyboard with the chips
         // line floating between list and composer.
         VStack(spacing: 0) {
+            // Wide-track inline header (add-wide-screen-layouts): the
+            // title plus the read-only done/total count live in the pane —
+            // the toolbar progress control is hidden while both panes are
+            // visible, so progress appears exactly once.
+            if isEmbedded {
+                embeddedHeader
+            }
             if vm.snapshot.tasks.isEmpty {
                 emptyHint
             } else {
@@ -236,6 +253,44 @@ struct PlannerView: View {
             .padding(.top, Theme.spacingLarge)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             .accessibilityIdentifier("PlannerEmptyHint")
+    }
+
+    /// Inline pane header for the wide-track layout (add-wide-screen-layouts):
+    /// the title plus the read-only done/total count and the reorder toggle.
+    /// Same labels and symbols as the pushed page's toolbar so VoiceOver and
+    /// icons stay consistent; the toolbar items above are gated off while
+    /// embedded, so each control appears exactly once.
+    private var embeddedHeader: some View {
+        HStack(spacing: Theme.spacingSmall) {
+            Text(L10n.plannerTitle.text)
+                .font(.headline)
+                .foregroundStyle(Theme.textPrimary)
+            Spacer()
+            HStack(spacing: 4) {
+                Image(systemName: PlannerProgressIcon.symbol(done: vm.snapshot.done, total: vm.snapshot.total))
+                Text("\(vm.snapshot.done)/\(vm.snapshot.total)")
+                    .monospacedDigit()
+            }
+            .foregroundStyle(Theme.textSecondary)
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel(String(
+                format: L10n.plannerProgressLabel.text,
+                vm.snapshot.done,
+                vm.snapshot.total
+            ))
+            .accessibilityIdentifier("PlannerPaneProgress")
+            Button {
+                isReordering.toggle()
+            } label: {
+                Label(
+                    L10n.plannerReorder.text,
+                    systemImage: isReordering ? "checkmark" : "arrow.up.arrow.down"
+                )
+            }
+            .accessibilityIdentifier("PlannerReorderButton")
+        }
+        .padding(.horizontal, PlannerComposerMetrics.outerInset)
+        .padding(.vertical, Theme.spacingSmall)
     }
 
     // MARK: - Checklist (chips live between composer and keyboard)

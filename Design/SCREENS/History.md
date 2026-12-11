@@ -86,6 +86,7 @@ final class HistoryViewModel: ObservableObject {
 - [ ] Search field renders inline on the History root only (drawer, always visible, hides on scroll); never on pushed entry/Profile views; no suggestions, chips, scope bar, or filter panel.
 - [ ] The tab bar stays visible for a blank query (focusing the empty field changes nothing) and hides with an animated transition for any non-blank query — first keystroke hides, clearing restores; last row stays reachable with the empty-state clearance with and without a running timer.
 - [ ] No-results Clear search keeps the empty-state bottom keyboard clearance with and without a running timer.
+- [ ] Wide windows (add-wide-screen-layouts): History stays a single readable column with day labels aligned to the entry icon column in-list, pinned, and while searching; the query survives resizes.
 - [ ] Blank/whitespace-only query is pixel-identical to unfiltered History (groups, "tracked" totals, rows, empty state); no highlights or excerpts.
 - [ ] Valid non-empty queries show a scrolling summary (pluralized count + known-duration total; none for blank/invalid/zero matches), "matching" totals, one row per match, scoped highlights, and `Notes:` excerpts only for in-scope notes hits with the distinct notes treatment (glyph + italic); invalid queries show the diagnostic, no-results shows Clear search.
 - [ ] Preview exists (entries + empty).

@@ -19,6 +19,9 @@ struct InsightsView: View {
     @State private var lens: InsightsLens = .category
     /// App-owned clock (screenshot-capture seam; production `.live`).
     private let clock: AppClock
+    /// Dynamic Type for the dual-lens fit gate (add-wide-screen-layouts).
+    @Environment(\.dynamicTypeSize)
+    private var dynamicTypeSize
 
     init(store: LocalStore, clock: AppClock = .live) {
         _vm = StateObject(wrappedValue: InsightsViewModel(store: store, now: clock.now))
@@ -73,33 +76,77 @@ struct InsightsView: View {
     }
 
     private var breakdownContent: some View {
-        let breakdown = vm.breakdown(period: period, lens: lens, calendar: clock.calendar)
-        return ScrollView {
-            VStack(spacing: Theme.spacingMedium) {
-                periodPicker
-                if breakdown.rows.isEmpty, let empty = period.emptyText {
-                    Text(empty)
-                        .font(.body)
-                        .foregroundStyle(Theme.textSecondary)
-                        .multilineTextAlignment(.center)
-                        .frame(maxWidth: .infinity)
-                        .padding(.top, Theme.spacingLarge)
-                } else {
-                    hero(totalSeconds: breakdown.totalSeconds)
-                    lensPicker
-                    breakdownRows(breakdown)
-                    if lens == .category {
-                        Text(L10n.insightsFootnote.text)
-                            .font(.footnote)
+        GeometryReader { geometry in
+            // Dual-lens gate (add-wide-screen-layouts): width + text size,
+            // never device or orientation. Both columns derive from the same
+            // committed snapshot under one period picker and one hero total;
+            // the compact lens selection is retained untouched for the
+            // fallback. One outer scroll — the columns never scroll alone.
+            let dual = WideLayoutPolicy.shouldShowDualInsights(
+                width: geometry.size.width,
+                isAccessibilitySize: dynamicTypeSize.isAccessibilitySize
+            )
+            let categoryBreakdown = vm.breakdown(period: period, lens: .category, calendar: clock.calendar)
+            let activityBreakdown = vm.breakdown(period: period, lens: .activity, calendar: clock.calendar)
+            let breakdown = lens == .category ? categoryBreakdown : activityBreakdown
+            ScrollView {
+                VStack(spacing: Theme.spacingMedium) {
+                    periodPicker
+                    if breakdown.rows.isEmpty, let empty = period.emptyText {
+                        Text(empty)
+                            .font(.body)
                             .foregroundStyle(Theme.textSecondary)
                             .multilineTextAlignment(.center)
+                            .frame(maxWidth: .infinity)
+                            .padding(.top, Theme.spacingLarge)
+                    } else {
+                        hero(totalSeconds: breakdown.totalSeconds)
+                        if dual {
+                            dualColumns(category: categoryBreakdown, activity: activityBreakdown)
+                        } else {
+                            lensPicker
+                            breakdownRows(breakdown)
+                            if lens == .category {
+                                Text(L10n.insightsFootnote.text)
+                                    .font(.footnote)
+                                    .foregroundStyle(Theme.textSecondary)
+                                    .multilineTextAlignment(.center)
+                            }
+                        }
                     }
                 }
+                .padding(.horizontal, Theme.spacingMedium)
+                .padding(.vertical, Theme.spacingSmall)
             }
-            .padding(.horizontal, Theme.spacingMedium)
-            .padding(.vertical, Theme.spacingSmall)
         }
         .accessibilityIdentifier("InsightsList")
+    }
+
+    /// Both lenses side by side under the shared period and hero
+    /// (add-wide-screen-layouts): each column scales its bars within its own
+    /// lens, and the full-credit footnote stays with By category.
+    private func dualColumns(category: InsightsBreakdown, activity: InsightsBreakdown) -> some View {
+        HStack(alignment: .top, spacing: Theme.spacingLarge) {
+            VStack(alignment: .leading, spacing: Theme.spacingSmall) {
+                Text(InsightsLens.category.label)
+                    .font(.headline)
+                    .foregroundStyle(Theme.textPrimary)
+                    .accessibilityAddTraits(.isHeader)
+                breakdownRows(category)
+                Text(L10n.insightsFootnote.text)
+                    .font(.footnote)
+                    .foregroundStyle(Theme.textSecondary)
+            }
+            .frame(maxWidth: .infinity, alignment: .top)
+            VStack(alignment: .leading, spacing: Theme.spacingSmall) {
+                Text(InsightsLens.activity.label)
+                    .font(.headline)
+                    .foregroundStyle(Theme.textPrimary)
+                    .accessibilityAddTraits(.isHeader)
+                breakdownRows(activity)
+            }
+            .frame(maxWidth: .infinity, alignment: .top)
+        }
     }
 
     private var periodPicker: some View {

@@ -59,6 +59,7 @@ Profile (pushed page, top-trailing person control on every tab; works in guest a
 - [ ] All strings use `L10n.*` keys in English and Russian.
 - [ ] Tab items and Profile button have stable identifiers.
 - [ ] History and Insights render no in-app running-timer surface and reserve no timer-only space.
+- [ ] Wide screens (add-wide-screen-layouts): iPad declares portrait + both landscapes (phones stay portrait-only) with multitasking enabled; layout follows usable width and text size, keeping the tab, destination, timer, and in-progress edits across rotations, resizes, and Duo fold/unfold.
 - [ ] Profile is a pushed page, not a tab.
 - [ ] VoiceOver, Dynamic Type, Reduce Motion, light/dark, and iOS 18 are tested.
 - [ ] SwiftLint and warning-as-error builds pass.

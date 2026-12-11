@@ -350,3 +350,4 @@ construction). `accessibilityIdentifier`: `PlannerProgressControl`.
 - [ ] §27: insertion scroll fires in the same pass as the new row's
   expanding insertion (submit + create-sheet paths; no delayed second
   scroll; focus-bottom-then-insertion order and end order preserved).
+- [ ] Wide Track embedding (add-wide-screen-layouts): `isEmbedded` renders the inline pane header (title + read-only done/total + reorder) instead of the navigation-bar items, never auto-focuses the composer, and shares the shell-owned view model so drafts, staged sets, and editor sessions survive layout changes.

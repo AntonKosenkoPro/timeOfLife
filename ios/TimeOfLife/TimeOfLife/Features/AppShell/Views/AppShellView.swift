@@ -42,6 +42,10 @@ struct AppShellView: View {
     @State private var historySearchHidesTabBar = false
     /// App-owned clock (screenshot-capture seam; production `.live`).
     private let clock: AppClock
+    /// Dynamic Type for the wide-track fit gate (add-wide-screen-layouts):
+    /// accessibility sizes need the widest windows or the layout falls back.
+    @Environment(\.dynamicTypeSize)
+    private var dynamicTypeSize
 
     init(vm: AppShellViewModel, container: AppContainer, trackSnapshot: TrackSnapshot? = nil, plannerSnapshot: PlannerToday.Preloaded? = nil, clock: AppClock = .live) {
         _vm = StateObject(wrappedValue: vm)
@@ -233,20 +237,53 @@ struct AppShellView: View {
     /// toolchain — a single body-wide chain timed out CI's build.
     private var trackStack: some View {
         NavigationStack(path: $vm.trackPath) {
-            TrackView(vm: trackVM) {
-                vm.trackPath.append(.namePicker(initialText: trackVM.nameDraft))
-            } onOpenNotesEditor: {
-                // Capture the confirmed baseline before pushing: the page
-                // reports every keystroke back, so the stop path can tell an
-                // unconfirmed change (including a clear) from a revert.
-                trackVM.openRunningNotesEditor()
-                vm.trackPath.append(.notesEditor(
-                    initialText: trackVM.state.draft?.notes ?? "",
-                    entryName: trackVM.state.draft?.text ?? ""
-                ))
-            } onOpenCategoryEditor: {
-                vm.trackPath.append(.categoryEditor)
-            }
+            GeometryReader { geometry in
+                let isWide = WideLayoutPolicy.shouldShowWideTrack(
+                    width: geometry.size.width,
+                    isAccessibilitySize: dynamicTypeSize.isAccessibilitySize
+                )
+                Group {
+                    if isWide {
+                        // Wide Track (add-wide-screen-layouts): Today on the
+                        // left, the timer on the right. One live timer and
+                        // one planner snapshot — collapsing loses nothing.
+                        WideTrackView(
+                            trackVM: trackVM,
+                            plannerVM: plannerVM,
+                            onOpenNamePicker: {
+                                vm.trackPath.append(.namePicker(initialText: trackVM.nameDraft))
+                            },
+                            onOpenNotesEditor: {
+                                trackVM.openRunningNotesEditor()
+                                vm.trackPath.append(.notesEditor(
+                                    initialText: trackVM.state.draft?.notes ?? "",
+                                    entryName: trackVM.state.draft?.text ?? ""
+                                ))
+                            },
+                            onOpenCategoryEditor: {
+                                vm.trackPath.append(.categoryEditor)
+                            },
+                            onStartActive: {
+                                Task { await reloadTrack() }
+                            }
+                        )
+                    } else {
+                        TrackView(vm: trackVM) {
+                            vm.trackPath.append(.namePicker(initialText: trackVM.nameDraft))
+                        } onOpenNotesEditor: {
+                            // Capture the confirmed baseline before pushing: the page
+                            // reports every keystroke back, so the stop path can tell an
+                            // unconfirmed change (including a clear) from a revert.
+                            trackVM.openRunningNotesEditor()
+                            vm.trackPath.append(.notesEditor(
+                                initialText: trackVM.state.draft?.notes ?? "",
+                                entryName: trackVM.state.draft?.text ?? ""
+                            ))
+                        } onOpenCategoryEditor: {
+                            vm.trackPath.append(.categoryEditor)
+                        }
+                    }
+                }
                 .navigationTitle(L10n.tabTrack.text)
                 .navigationBarTitleDisplayMode(.inline)
                 .modifier(ShellToolbar(
@@ -258,11 +295,15 @@ struct AppShellView: View {
                 // toolbar entry in the navigation chrome — outside the
                 // timer's measured layout, so counts and timer state never
                 // shift the numeric readout or Start/Stop. Usable while
-                // timing and when the list is empty.
+                // timing and when the list is empty. Hidden while both
+                // panes are visible: progress appears once, in the planner
+                // pane header (add-wide-screen-layouts).
                 .toolbar {
-                    ToolbarItem(placement: .navigationBarLeading) {
-                        PlannerProgressControl(snapshot: plannerVM.snapshot) {
-                            if !vm.trackPath.contains(.planner) { vm.trackPath.append(.planner) }
+                    if !isWide {
+                        ToolbarItem(placement: .navigationBarLeading) {
+                            PlannerProgressControl(snapshot: plannerVM.snapshot) {
+                                if !vm.trackPath.contains(.planner) { vm.trackPath.append(.planner) }
+                            }
                         }
                     }
                 }
@@ -364,6 +405,22 @@ struct AppShellView: View {
                         )
                     }
                 }
+                // Wide-track presentation follow-through
+                // (add-wide-screen-layouts): expanding with a pushed Today
+                // route collapses it in place — the inline pane IS that
+                // destination, so no duplicate page. Collapsing while Today
+                // holds unsaved work (open editor, create sheet, or draft)
+                // re-opens the pushed page so it stays reachable; otherwise
+                // the timer root stands alone and the toolbar control
+                // returns as the entry point.
+                .onChange(of: isWide) { _, wide in
+                    if wide {
+                        vm.trackPath.removeAll { $0 == .planner }
+                    } else if plannerVM.editingTask != nil || plannerVM.isCreatingTask || !plannerVM.draft.isEmpty {
+                        if !vm.trackPath.contains(.planner) { vm.trackPath.append(.planner) }
+                    }
+                }
+            }
         }
         // Stack-owned tab-bar visibility (fix-tab-bar-return-jump): the bar
         // shows iff this tab sits at its root. Flipping at pop commit (not
