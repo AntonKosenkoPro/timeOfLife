@@ -432,7 +432,8 @@ struct AppShellView: View {
                 .onChange(of: isWide) { _, wide in
                     if wide {
                         vm.trackPath.removeAll { $0 == .planner }
-                    } else if plannerVM.editingTask != nil || plannerVM.isCreatingTask || !plannerVM.draft.isEmpty {
+                    } else if vm.trackPath.isEmpty,
+                        plannerVM.editingTask != nil || plannerVM.isCreatingTask || !plannerVM.draft.isEmpty {
                         if !vm.trackPath.contains(.planner) { vm.trackPath.append(.planner) }
                     }
                 }

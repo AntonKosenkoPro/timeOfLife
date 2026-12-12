@@ -28,5 +28,10 @@ struct WideTrackView: View {
             .frame(minWidth: 300, maxWidth: 460, maxHeight: .infinity)
         }
         .background(Theme.backgroundPrimary.ignoresSafeArea())
+        // Initial load (TrackView precedent): TrackContent carries no load
+        // task of its own, so a wide launch with a failed gate preload
+        // would paint an idle timer with empty recents until an unrelated
+        // refresh. Guarded/idempotent — a no-op after adopt.
+        .task { await trackVM.loadIfNeeded() }
     }
 }

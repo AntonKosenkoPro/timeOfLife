@@ -709,12 +709,16 @@ extension Notification.Name {
     /// (live-activities D8; event-driven reload owned by remove-compact-timer).
     static let timerStoppedExternally = Notification.Name("timerStoppedExternally")
 
-    /// Posted (in-process) after a linked Stop commits (day-planner 14.2):
-    /// the run started from a planner task, so the Today projection may
-    /// have changed. The planner view model observes this and reloads, so
-    /// the Track progress control refreshes in place with no navigation.
-    /// Ordinary stops carry no link and post nothing.
-    static let plannerLinkedStopCommitted = Notification.Name("plannerLinkedStopCommitted")
+    /// Posted (in-process) after any committed timer mutation — linked or
+    /// ordinary Start/Stop (day-planner 14.2, extended to unlinked runs for
+    /// the wide layout): the running draft appeared or disappeared, so the
+    /// Today projection (notably `timerActive`) may have changed. The
+    /// planner view model observes this and reloads, so the Track progress
+    /// control and the embedded Today pane refresh in place with no
+    /// navigation. In compact mode the pushed Today reloads on appear, which
+    /// is why ordinary stops historically posted nothing; the embedded
+    /// wide pane never re-appears, so it needs the event too.
+    static let plannerTimerMutationCommitted = Notification.Name("plannerTimerMutationCommitted")
 
     /// Posted (in-process) after an editor-sheet save converges a linked
     /// run's draft in the same chokepoint transaction (day-planner 15.2):

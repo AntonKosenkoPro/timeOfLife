@@ -67,6 +67,10 @@ final class TimerService: ObservableObject {
     /// it, so mid-run rewrites never detach a linked run.
     func startTimerDraft(text: String, categoryIDs: [String], notes: String = "", startedAt: Date = Date(), plannerTaskID: String? = nil) async throws {
         try await store.saveTimerDraft(activityText: text, categoryIDs: categoryIDs, startedAt: startedAt, notes: notes, plannerTaskID: plannerTaskID)
+        // Any committed Start flips the planner's `timerActive`: the
+        // embedded wide pane never re-appears, so it needs the event
+        // (linked or ordinary alike).
+        notifications.post(name: .plannerTimerMutationCommitted, object: nil)
         await liveActivities.runStarted(
             text: text,
             iconSymbol: firstIconSymbol(for: categoryIDs),
@@ -330,13 +334,12 @@ final class TimerService: ObservableObject {
         guard case let .created(saved) = mutation else {
             throw StopError.notCompleted
         }
-        // A linked Stop may have completed the planner task in the same
-        // transaction: tell the planner projection to reload so the Track
-        // progress control refreshes in place (day-planner 14.2). Ordinary
-        // stops carry no link and post nothing.
-        if plannerLink != nil {
-            notifications.post(name: .plannerLinkedStopCommitted, object: nil)
-        }
+        // Any committed Stop flips the planner's `timerActive` back: tell the
+        // planner projection to reload so the Track progress control and
+        // the embedded wide pane refresh in place (day-planner 14.2,
+        // extended to ordinary stops — the compact pushed Today reloads on
+        // appear, the embedded wide pane never re-appears).
+        notifications.post(name: .plannerTimerMutationCommitted, object: nil)
         await liveActivities.runEnded(startedAt: startedAt, durationSeconds: durationSeconds)
         BackgroundReapScheduler.cancelReapCheck()
         return StopReceipt(

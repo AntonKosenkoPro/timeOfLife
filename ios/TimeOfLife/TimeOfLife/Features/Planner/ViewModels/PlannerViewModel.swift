@@ -180,7 +180,7 @@ final class PlannerViewModel: ObservableObject {
             case .reject: Haptics.error()
             }
         }
-        observeLinkedStop()
+        observeTimerMutations()
         observeTaskConvergence()
     }
 
@@ -210,12 +210,14 @@ final class PlannerViewModel: ObservableObject {
         needsReload = true
     }
 
-    /// Event-driven reload for linked Stops (day-planner 14.2): the Stop
-    /// path completes the task behind this view model, so the posted commit
-    /// invalidates the stale projection and the guarded load republishes
-    /// the new counts. Subscribed here — not in the view — so the real
-    /// notification path is unit-testable (History precedent).
-    private var linkedStopCancellables = Set<AnyCancellable>()
+    /// Event-driven reload for committed timer mutations (day-planner 14.2,
+    /// extended to ordinary Start/Stop for the wide layout): the running
+    /// draft appeared or disappeared behind this view model, so the posted
+    /// commit invalidates the stale projection and the guarded load
+    /// republishes the new `timerActive`/counts. Subscribed here — not in
+    /// the view — so the real notification path is unit-testable (History
+    /// precedent).
+    private var timerMutationCancellables = Set<AnyCancellable>()
 
     /// Event-driven reload for Track-side convergence (day-planner 16.4):
     /// a Track retag or notes save converged the linked task behind this
@@ -223,15 +225,15 @@ final class PlannerViewModel: ObservableObject {
     /// the guarded load republishes the converged set with no navigation.
     private var taskConvergedCancellables = Set<AnyCancellable>()
 
-    private func observeLinkedStop() {
-        notifications.publisher(for: .plannerLinkedStopCommitted)
+    private func observeTimerMutations() {
+        notifications.publisher(for: .plannerTimerMutationCommitted)
             .sink { [weak self] _ in
                 Task { @MainActor [weak self] in
                     self?.invalidate()
                     await self?.loadIfNeeded()
                 }
             }
-            .store(in: &linkedStopCancellables)
+            .store(in: &timerMutationCancellables)
     }
 
     /// Subscribes the task-converged reload (day-planner 16.4): the
