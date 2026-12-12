@@ -40,6 +40,12 @@ struct AppShellView: View {
     /// Read only by the History stack's stack-owned tab-bar visibility
     /// below; no other tab reads it.
     @State private var historySearchHidesTabBar = false
+    /// Settle-gated wide-track reconciliation (split-screen dismissal fix):
+    /// `latestWide` records the newest geometry verdict synchronously (cheap,
+    /// no navigation side effects); `wideReconcileGeneration` invalidates
+    /// stale settle tasks when the divider flaps across the fit gate.
+    @State private var latestWide = false
+    @State private var wideReconcileGeneration = 0
     /// App-owned clock (screenshot-capture seam; production `.live`).
     private let clock: AppClock
     /// Dynamic Type for the wide-track fit gate (add-wide-screen-layouts):
@@ -422,18 +428,33 @@ struct AppShellView: View {
                     }
                 }
                 // Wide-track presentation follow-through
-                // (add-wide-screen-layouts): expanding with a pushed Today
-                // route collapses it in place — the inline pane IS that
-                // destination, so no duplicate page. Collapsing while Today
-                // holds unsaved work (open editor, create sheet, or draft)
-                // re-opens the pushed page so it stays reachable; otherwise
-                // the timer root stands alone and the toolbar control
-                // returns as the entry point.
+                // (add-wide-screen-layouts; split-screen dismissal fix):
+                // expanding with a pushed Today route collapses it in place
+                // — the inline pane IS that destination, so no duplicate
+                // page. Collapsing while Today holds unsaved work (open
+                // editor, create sheet, or draft) re-opens the pushed page
+                // so it stays reachable; otherwise the timer root stands
+                // alone and the toolbar control returns as the entry point.
+                // Settle-gated: mutating `trackPath` synchronously here
+                // fires mid-resize (every divider tick across the fit gate
+                // pushes/pops a route while SwiftUI animates the pane swap),
+                // which wedges the scene and gets the tile ejected a moment
+                // after composing Split View. So this records the verdict
+                // and reconciles only after 350ms of stability — after
+                // SpringBoard commits the tile — with a generation guard so
+                // flapping at the gate invalidates stale tasks.
                 .onChange(of: isWide) { _, wide in
-                    if wide {
-                        vm.trackPath.removeAll { $0 == .planner }
-                    } else if plannerVM.editingTask != nil || plannerVM.isCreatingTask || !plannerVM.draft.isEmpty {
-                        if !vm.trackPath.contains(.planner) { vm.trackPath.append(.planner) }
+                    latestWide = wide
+                    wideReconcileGeneration += 1
+                    let generation = wideReconcileGeneration
+                    Task { @MainActor in
+                        try? await Task.sleep(nanoseconds: 350_000_000)
+                        guard generation == wideReconcileGeneration, latestWide == wide else { return }
+                        if wide {
+                            vm.trackPath.removeAll { $0 == .planner }
+                        } else if plannerVM.editingTask != nil || plannerVM.isCreatingTask || !plannerVM.draft.isEmpty {
+                            if !vm.trackPath.contains(.planner) { vm.trackPath.append(.planner) }
+                        }
                     }
                 }
             }
