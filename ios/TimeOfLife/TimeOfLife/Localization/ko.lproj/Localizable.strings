@@ -179,6 +179,8 @@
 
 // Notes indicator (history-entry-list)
 "history.hasNotes" = "메모 있음";
+"history.copyName" = "이름 복사";
+"history.copyNotes" = "메모 복사";
 
 // History search (history-search)
 "history.matching" = "일치";

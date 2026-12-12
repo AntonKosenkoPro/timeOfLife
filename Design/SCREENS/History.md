@@ -28,6 +28,7 @@ The History destination answers "what did I spend time on and when?" — a chron
 - Entry rows show the entry’s own categories and timing only — no provenance labels.
 - Entry rows with non-empty notes show the small blue notes indicator on line 2, immediately left of the timeframe (`EntryRow.hasNotes`, resolved by `HistoryViewModel.hasNotes(for:)` — whitespace-only counts as empty); the glyph is presentational and VoiceOver folds the localized `historyHasNotes` segment into the row label.
 - Tapping a row pushes the unified entry form onto the History navigation stack (EDIT for every saved entry) — the push provides the system back button and edge-back gesture; there is no intermediate detail surface.
+- Long-pressing a row opens a native copy-only context menu: **Copy name** (the exact saved name) is always offered; **Copy notes** appears only when the saved notes are non-blank and copies the full stored text, not the search excerpt. The same menu applies to unfiltered rows and search results; opening or dismissing it changes nothing (no navigation, no clipboard write).
 
 ### Search
 
@@ -77,6 +78,7 @@ final class HistoryViewModel: ObservableObject {
 - [ ] List has `accessibilityIdentifier("HistoryList")`.
 - [ ] Rows use `EntryRow` with `EntryRow(<id>)` identifiers (per `COMPONENTS.md`).
 - [ ] Rows with non-empty notes show the line-2 notes indicator left of the timeframe; empty/whitespace-only notes show none.
+- [ ] Long-pressing a row opens the copy-only menu: **Copy name** always, **Copy notes** (full stored text) only for non-blank notes; same in search results, dismissing writes nothing, and no swipe/edit/delete actions appear.
 - [ ] Day-group headers use two-line `SectionHeader(title:subtitle:)` inside `HistoryListTable` header hosting (opaque page-color band, no `.bar`); label + subline never overlap at accessibility sizes.
 - [ ] Empty state preserved (`historyEmptyTitle` / `historyEmptySubtitle`).
 - [ ] History content and navigation stay fully available while a timer runs; stopping happens on Track.

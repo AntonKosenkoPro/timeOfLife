@@ -179,6 +179,8 @@
 
 // Notes indicator (history-entry-list)
 "history.hasNotes" = "есть заметки";
+"history.copyName" = "Скопировать название";
+"history.copyNotes" = "Скопировать заметки";
 
 // History search (history-search)
 "history.matching" = "найдено";

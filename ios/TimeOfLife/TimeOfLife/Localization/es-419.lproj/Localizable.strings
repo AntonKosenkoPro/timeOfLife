@@ -176,6 +176,8 @@
 
 // Notes indicator (history-entry-list)
 "history.hasNotes" = "tiene notas";
+"history.copyName" = "Copiar nombre";
+"history.copyNotes" = "Copiar notas";
 
 // History search (history-search)
 "history.matching" = "encontrado";

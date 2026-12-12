@@ -72,7 +72,7 @@ where it was opened from (History row or ActivityDetail entries list).
 ### 3. Entry delete/undo from History — remainder
 
 - Entry deletion lives on the unified entry form (bottom destructive Delete → durable undo buffer → DEFAULT system Undo confirmation, shake → prompt → confirm); there is no UndoToast.
-- Still deferred: History-row swipe-to-delete (History rows stay swipe/long-press-free) and the remaining undo work — supersession UX polish + the bulk-delete cap (`local-first-sync-architecture` tasks 3.3–3.6).
+- Still deferred: History-row swipe-to-delete (History rows stay swipe-free and offer no row-level edit/delete actions; long-press opens the copy-only menu only) and the remaining undo work — supersession UX polish + the bulk-delete cap (`local-first-sync-architecture` tasks 3.3–3.6).
 
 ## Sequencing lean (to revisit)
 
