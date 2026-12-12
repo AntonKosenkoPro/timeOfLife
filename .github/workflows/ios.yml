@@ -193,11 +193,15 @@ jobs:
               HEAD_SHA="$(git rev-parse HEAD^2 2>/dev/null || echo "")"
             fi
             # Bounded prior-run scan (newest first, same workflow + head
-            # branch + repo, excluding this run). Any lookup failure resolves
-            # to no candidates (selector fail-opens to run).
+            # branch + repo, excluding this run). Orphan prior heads
+            # (rebased-away SHAs absent from this clone) skip that candidate
+            # only; global fail-open applies when the current head itself is
+            # unknown or no scannable candidate remains.
             CAND_D="[]"; CAND_T="[]"; CAND_P="[]"
             ANCESTOR="{}"; POLICY="{}"; TOOLPOL="{}"; PANELPOL="{}"
             CHANGED=""; TCH_D="{}"; TCH_T="{}"; TCH_P="{}"; LOOKUP_FAILED=false
+            # Nothing evaluable without the current head: fail open globally.
+            if [ -z "$HEAD_SHA" ]; then LOOKUP_FAILED=true; fi
             # Policy binding from the versioned policy file (single source
             # of truth): the live pathspec for the per-candidate policy diff
             # and the current-tree policy hash for --policy-hash. Either is
@@ -223,6 +227,11 @@ jobs:
                 # A prior run without an applicable Debug lane proves nothing
                 # for any lane (lineage anchor); other lanes attach when present.
                 [ "$LANE_D" != "null" ] || continue
+                # Orphan PHEAD (rebased-away head absent from this clone): not
+                # evidence — skip this candidate only, never fail the lookup.
+                if ! git cat-file -e "$PHEAD" 2>/dev/null; then
+                  continue
+                fi
                 # Per-candidate bindings from local objects (fail-open false).
                 if git cat-file -e "$PHEAD" 2>/dev/null && [ -n "$HEAD_SHA" ] \
                    && git merge-base --is-ancestor "$PHEAD" "$HEAD_SHA" 2>/dev/null; then
@@ -247,7 +256,8 @@ jobs:
                   TOUCH_T="$(printf '%s\n' "$FILES" | grep -E '^(scripts/(panels|screenshots|pr_handoff)/|ios/TimeOfLife/scripts/deny-screenshot-install|ios/TimeOfLife/TimeOfLifeTests/session_envelope_golden\.json$|ios/TimeOfLife/project\.yml$|\.github/workflows/ios\.yml)' || true)"
                   TOUCH_P="$(printf '%s\n' "$FILES" | grep -E '^(scripts/panels/|\.github/workflows/ios\.yml)' || true)"
                 else
-                  TOUCH_D=""; TOUCH_T=""; TOUCH_P=""; LOOKUP_FAILED=true
+                  # Unverifiable incremental diff: skip this candidate only.
+                  continue
                 fi
                 # Provenance artifacts: the Debug lane uploads debug-provenance;
                 # tooling/panels/backend upload lane-provenance (minimal run
