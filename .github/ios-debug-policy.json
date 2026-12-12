@@ -5,8 +5,8 @@
   "runner_class": "macos-15",
   "tools": {
     "xcodegen": {
-      "pin": "2.49.0",
-      "sha256": "ae5598b33a19ad1e23e775d6648f97375c3529c970905f489358a21055b65e53"
+      "pin": "2.49.1",
+      "sha256": "85a9fc411a8d0c1679093bcd56f6cc4d6b360758eb8a0819cc730e10730f63b"
     },
     "swiftlint": {
       "pin": "0.65.1",

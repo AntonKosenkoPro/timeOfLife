@@ -467,7 +467,7 @@ jobs:
           # --check-signature` reports "no signature"), so the digest is the
           # only integrity control — a replaced artifact fails here instead
           # of being sudo-installed. Bump with the pin.
-          XCODEGEN_ZIP_SHA256="ae5598b33a19ad1e23e775d6648f97375c3529c970905f489358a21055b65e53"
+          XCODEGEN_ZIP_SHA256="85a9fc411a8d0c1679093bcd56f6cc4d6b360758eb8a0819cc730e10730f63b"
           SWIFTLINT_PKG_SHA256="3fb0202842701762880cc2cf04fc394398bab3f16a04dd76e000e02d07e32486"
           # -f fails on HTTP errors (no error pages written to disk);
           # --retry rides out transient CDN 5xx instead of red-laning the PR.
