@@ -56,10 +56,30 @@ final class WideLayoutProbeTests: XCTestCase {
         try switchTab(in: app, index: 2)
         try profileRoundTrip(in: app, tab: 2, named: "portrait-insights")
 
-        // Landscape: both panes at once on Track.
+        // Landscape: gate on the measured width just like launch — a narrow
+        // landscape split (or accessibility text on a narrower window)
+        // correctly renders compact even in landscape, so asserting wide
+        // from orientation alone fails against correct behavior. Settle on
+        // two consecutive identical reads before branching.
         try switchTab(in: app, index: 0)
         XCUIDevice.shared.orientation = .landscapeLeft
-        try assertWideTrack(in: app)
+        var landscapeWidth: CGFloat = 0
+        var settledWidth: CGFloat = -1
+        let landscapeDeadline = Date().addingTimeInterval(HoldHarnessFlow.elementTimeout)
+        while Date() < landscapeDeadline {
+            let w = app.windows.firstMatch.frame.width
+            if w > 0, w == settledWidth {
+                landscapeWidth = w
+                break
+            }
+            settledWidth = w
+            Thread.sleep(forTimeInterval: HoldHarnessFlow.shellPollStep)
+        }
+        if landscapeWidth >= 700 {
+            try assertWideTrack(in: app)
+        } else {
+            try assertSingleColumn(in: app, named: "landscape-track")
+        }
         shoot(app, named: "landscape-track")
         try profileRoundTrip(in: app, tab: 0, named: "landscape-track")
         try switchTab(in: app, index: 1)
