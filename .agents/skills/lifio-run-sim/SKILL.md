@@ -36,8 +36,9 @@ and wait for `Booted`.
 
 ## 2. Build the current worktree (Debug)
 
-From `ios/TimeOfLife` (run `xcodegen generate` first only when `project.yml`
-changed):
+From `ios/TimeOfLife` (run `xcodegen generate` first — required once per
+fresh checkout/worktree since `project.pbxproj` is gitignored; thereafter
+only when `project.yml` changed):
 
 ```bash
 xcodebuild build -scheme TimeOfLife -configuration Debug \

@@ -34,8 +34,9 @@ List physical devices via `xcrun devicectl list devices` or argent
 
 ## 2. Build the current worktree (Release, automatic provisioning)
 
-From `ios/TimeOfLife` (run `xcodegen generate` first only when `project.yml`
-changed):
+From `ios/TimeOfLife` (run `xcodegen generate` first — required once per
+fresh checkout/worktree since `project.pbxproj` is gitignored; thereafter
+only when `project.yml` changed):
 
 ```bash
 xcodebuild build -scheme TimeOfLife -configuration Release \
@@ -49,7 +50,13 @@ xcodebuild build -scheme TimeOfLife -configuration Release \
   simulator-only (`SUPPORTED_PLATFORMS` rejects device builds by design).
 - `-allowProvisioningUpdates` lets a first-time phone register automatically.
   Warn in the output that the first run registers the device in the Apple
-  Developer portal — a side effect of the standard install flow.
+  Developer portal — a side effect of the standard install flow (proven path:
+  issue #323 records this exact flow registering the UDID and installing).
+  If install still fails on a provisioning-profile/UDID mismatch for a
+  never-registered phone, rebuild with the concrete destination
+  `-destination 'id=<UDID>'` plus `-allowProvisioningDeviceRegistration`
+  (alongside `-allowProvisioningUpdates`), or register the phone in
+  Xcode/the portal first, then rebuild.
 - Pin `-derivedDataPath`: this machine accumulates many `TimeOfLife-*` build
   dirs with outdated plists. Never install a stale `DerivedData` artifact —
   always rebuild from the current tree (or pin the path) and install exactly
