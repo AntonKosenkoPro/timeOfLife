@@ -25,3 +25,12 @@
 
 - [x] 5.1 Replace the per-tab Profile push with one shell-level sheet (`isProfilePresented`, own `NavigationStack`, Close + swipe dismiss reusing the sheet-dismiss label). Remove the `.profile` route, `profileWasPopped`, and the per-tab Profile-exit reload; sheet dismiss reloads Track data once.
 - [x] 5.2 Update `AppShellViewModelTests` to the sheet contract, keep the probe's frame-stability + two-pane assertions passing, and re-run strict validation, linters, and both suites with no baseline/data/API/capture changes.
+
+## 6. Split-screen dismissal on iPad (owner-reported, open)
+
+Owner repro (physical iPad, branch build): entering Split View is allowed, but iOS dismisses the split a moment later. Not reproducible headless (no Simulator.app window dragging; argent has no window management).
+
+- [ ] 6.1 Confirm the on-device build first: read the Profile footer commit SHA (must be `2ef77df` or later — earlier builds still declare `UIRequiresFullScreen=true`) and the exact iPadOS version + multitasking mode (classic Split View / Slide Over / Stage Manager windowed apps).
+- [ ] 6.2 Capture the dismissal: reproduce with the device attached, pull device logs during compose-then-dismiss (`devicectl`/Console), and look for scene-resize refusal, watchdog, or a crash (a resize crash removes the tile exactly like this).
+- [ ] 6.3 Stress rotation/resize-adjacent paths that ARE automatable: extend `WideLayoutProbeTests` with a running timer + open Today/editor + open keyboard, then rotate portrait/landscape repeatedly and assert no crash and settled frames; treat any failure as the prime suspect for the split dismissal.
+- [ ] 6.4 Fix by cause, not by guess: candidates are a resize-path crash (layout/measurement code), a scene-lifecycle refusal (suspension/session gating), or an iPadOS 26 windowed-apps quirk. Do not ship orientation/plist guessing — the current plist already declares all four iPad orientations with full-screen `false` (verified in the built bundle).
