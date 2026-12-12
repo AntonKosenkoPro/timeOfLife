@@ -139,12 +139,30 @@ On regular-width (iPad) panes the pinned day group header SHALL keep the day lab
 - **WHEN** the device uses an accessibility-large Dynamic Type size
 - **THEN** the day label and the total subline do not overlap or clip
 
-### Requirement: History offers no edit, delete, swipe, or long-press actions
-History rows SHALL NOT offer edit, delete, swipe, or long-press actions. Tapping an entry row opens the unified entry form directly (see "Tapping a History entry row opens the entry form").
+### Requirement: History rows offer read-only copy actions
+Touching and holding a saved History entry row SHALL open a native context menu containing only the localized copy actions for that entry, in unfiltered History and in search results. **Copy name** SHALL copy the entry's exact stored name as plain text to the system clipboard. **Copy notes** SHALL appear only when notes contain non-whitespace text and SHALL copy the entire stored notes as plain text, preserving whitespace and line breaks rather than copying the displayed excerpt. Opening or dismissing the menu SHALL NOT write to the clipboard. Copying SHALL work offline and SHALL NOT edit an entry, navigate, clear the search, or enqueue app sync or undo work. VoiceOver users SHALL be able to invoke the same available commands from the existing single accessibility element for the row without changing its label.
 
-#### Scenario: No row actions
-- **WHEN** the user swipes or long-presses a History entry row
-- **THEN** no action is offered and nothing happens
+#### Scenario: Copy the name of the pressed row
+- **WHEN** the user touches and holds a saved History row and chooses **Copy name**
+- **THEN** the clipboard contains that row's exact saved name, including its original casing, with no categories, dates, or duration appended
+- **AND** the user remains in the same list with its current query unchanged
+
+#### Scenario: Copy full notes from a search result
+- **WHEN** the user chooses **Copy notes** on a History search result that shows a shortened excerpt of a multiline note
+- **THEN** the clipboard contains the full stored note, including line breaks and any text outside the excerpt
+
+#### Scenario: Hide the notes action for a blank note
+- **WHEN** the user opens the context menu on an entry whose notes are empty or contain only whitespace
+- **THEN** the menu offers **Copy name** and does not offer **Copy notes**
+
+#### Scenario: Dismiss without copying
+- **WHEN** the user opens the menu and dismisses it without choosing a command
+- **THEN** the clipboard remains unchanged and the editor does not open
+
+#### Scenario: Copy with VoiceOver
+- **WHEN** a VoiceOver user focuses a History row and invokes one of its available copy commands
+- **THEN** the same stored field is copied as when the corresponding context menu command is selected
+- **AND** the existing row label does not reveal the full hidden note
 
 ### Requirement: History offers manual entry creation
 The History destination SHALL offer a `[+]` action in the navigation bar that opens the Log Time sheet (`manual-entry`). The `[+]` action SHALL remain reachable at all scroll positions, alongside the inline "History" title and Profile button. Saving from the sheet SHALL refresh the list and include the new entry in its day group when the query is blank or the entry matches the active valid query. Saving SHALL NOT clear the query or force a non-matching entry into the result list.
@@ -178,7 +196,7 @@ Edits saved in the entry form SHALL appear in the History list with updated valu
 - **THEN** the entry is gone and its day group is removed when empty
 
 ### Requirement: Tapping a History entry row opens the entry form
-The History list SHALL respond to a tap on any saved entry row by opening the unified entry form in EDIT mode on the History navigation stack (see entry-editor capability). Every saved entry SHALL be editable, regardless of its creation surface or retired provenance. History SHALL NOT offer swipe actions, long-press actions, or any other row-level edit/delete actions.
+The History list SHALL respond to a tap on any saved entry row by opening the unified entry form in EDIT mode on the History navigation stack (see entry-editor capability). Every saved entry SHALL be editable, regardless of its creation surface or retired provenance. History SHALL NOT offer swipe actions or dedicated row-level edit/delete actions. The copy-only context menu is separate from the tap action.
 
 #### Scenario: Tap opens the form
 - **WHEN** the user taps a History entry row
@@ -189,8 +207,8 @@ The History list SHALL respond to a tap on any saved entry row by opening the un
 - **THEN** the same editable form opens with no imported/read-only mode
 
 #### Scenario: No other row actions
-- **WHEN** the user swipes or long-presses a History entry row
-- **THEN** no action is offered and nothing happens
+- **WHEN** the user swipes horizontally on a History entry row
+- **THEN** no row action is offered
 
 ### Requirement: History pull-to-refresh triggers sync only
 The populated History list SHALL offer a native pull-to-refresh gesture that runs a sync cycle only: it SHALL NOT perform an explicit local reload (the existing cycle-exit invalidate/reload remains the sole reload path). The empty state SHALL offer no pull gesture in this change. The native spinner SHALL tick exactly as long as the awaited cycle (fresh or joined) lasts.
