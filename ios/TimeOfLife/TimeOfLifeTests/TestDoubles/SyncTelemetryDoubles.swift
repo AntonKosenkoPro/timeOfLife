@@ -83,8 +83,12 @@ final class DistressRecorder: @unchecked Sendable {
 /// inside `post`, a second `recordSpan` must not start another POST.
 /// `shouldThrow` (default true, like `StubTransport`) selects the outcome
 /// once the gate opens, so the success/drain path is testable through the
-/// same double. The hold is bounded (~1s, well under the 5s test deadline):
-/// an unopened gate fails the test fast instead of hanging the runner.
+/// same double. The hold is bounded (~1s, well under the 10s per-phase test
+/// deadlines): an unopened gate fails the test fast instead of hanging the
+/// runner. Note the ordering the tests key off: `completedPosts` is set by
+/// the transport, strictly BEFORE the MainActor tail (`didFinishFlush`)
+/// clears `SyncTelemetry.isFlushing` — tests must wait for quiescence, not
+/// just completion, before recording the next span (#324).
 final class GatedTransport: OTLPTransport, @unchecked Sendable {
     private let lock = NSLock()
     private var storedPosts = 0
