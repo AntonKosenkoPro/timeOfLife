@@ -45,6 +45,16 @@ final class SyncTelemetry {
         consecutiveFailures
     }
 
+    /// Single-flight flush state (test observability). The flag clears in
+    /// `didFinishFlush` on the MainActor, strictly AFTER the transport
+    /// reports the POST as completed — so a test that keys its next
+    /// `recordSpan` off a transport counter must wait for this to clear
+    /// first, or the span strands (a failed flush never re-kicks and the
+    /// in-flight flag swallows the `flushSoon`).
+    var isFlushing: Bool {
+        flushing
+    }
+
     /// Buffers one finished-cycle span and flushes best-effort when export
     /// is enabled. A failed flush is silent: the spans stay buffered.
     /// Gated on export: when the exporter is off (Release default) nothing

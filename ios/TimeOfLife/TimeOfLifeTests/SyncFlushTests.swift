@@ -75,8 +75,10 @@ struct SyncFlushTests {
         await telemetry.recordSpan(makeSpan(outcome: .success, pushed: 0, pulled: 0, conflicts: 0))
         await telemetry.recordSpan(makeSpan(outcome: .success, pushed: 1, pulled: 0, conflicts: 0))
         // Poll for the single in-flight POST (detached flush runs
-        // concurrently with the test task).
-        let deadline = Date().addingTimeInterval(5)
+        // concurrently with the test task). Each phase below gets a FRESH
+        // deadline: one shared deadline lets a slow early phase starve a
+        // later one on loaded runners (#324).
+        var deadline = Date().addingTimeInterval(10)
         while transport.posts < 1, Date() < deadline {
             try await Task.sleep(nanoseconds: 10_000_000)
         }
@@ -87,15 +89,33 @@ struct SyncFlushTests {
         // POST with both spans retained (failed flushes wait for the next
         // cycle instead of re-POSTing).
         transport.open()
+        deadline = Date().addingTimeInterval(10)
         while transport.completedPosts < 1, Date() < deadline {
             try await Task.sleep(nanoseconds: 10_000_000)
         }
         #expect(transport.posts == 1)
         #expect(await buffer.bufferedCount == 2)
+        // Wait for the flush tail to release the single-flight flag BEFORE
+        // recording the next span. `completedPosts` is set by the transport,
+        // which runs strictly before the MainActor tail (`didFinishFlush`)
+        // clears `flushing` — recording in that window strands the span
+        // (the in-flight flag swallows its `flushSoon`, and a failed flush
+        // never re-kicks), which timed out the shared 5s deadline on CI
+        // at ~5.02s (#324).
+        deadline = Date().addingTimeInterval(10)
+        while telemetry.isFlushing, Date() < deadline {
+            try await Task.sleep(nanoseconds: 10_000_000)
+        }
+        #expect(!telemetry.isFlushing)
         // A later cycle drains normally through the open gate.
         transport.shouldThrow = false
         await telemetry.recordSpan(makeSpan(outcome: .success, pushed: 2, pulled: 0, conflicts: 0))
-        while transport.completedPosts < 2, Date() < deadline {
+        // `completedPosts` alone does not prove the drain: the exporter
+        // drops the prefix AFTER the transport returns. Quiescence
+        // (`!isFlushing`) proves the tail ran, so the buffer read below is
+        // stable instead of racing the drop.
+        deadline = Date().addingTimeInterval(10)
+        while transport.completedPosts < 2 || telemetry.isFlushing, Date() < deadline {
             try await Task.sleep(nanoseconds: 10_000_000)
         }
         #expect(transport.posts == 2)
@@ -122,11 +142,19 @@ struct SyncFlushTests {
         // dropped (proven removal) with 1 span remaining → exactly one
         // follow-up flush forwards it, then quiet (no re-POST loop: the
         // second flush drains everything and stops on the empty buffer).
-        let deadline = Date().addingTimeInterval(5)
+        // `posts` counts flushes STARTED, so it can read 2 while the second
+        // flush is still dropping — wait for quiescence before asserting the
+        // buffer is empty (#324).
+        var deadline = Date().addingTimeInterval(10)
         while transport.posts < 2, Date() < deadline {
             try await Task.sleep(nanoseconds: 10_000_000)
         }
         #expect(transport.posts == 2)
+        deadline = Date().addingTimeInterval(10)
+        while telemetry.isFlushing, Date() < deadline {
+            try await Task.sleep(nanoseconds: 10_000_000)
+        }
+        #expect(!telemetry.isFlushing)
         #expect(await buffer.bufferedCount == 0)
         try await Task.sleep(nanoseconds: 200_000_000)
         #expect(transport.posts == 2)
