@@ -27,7 +27,21 @@ final class WideLayoutProbeTests: XCTestCase {
         // IS wide, so portrait here means two panes, not single-column;
         // asserting compact unconditionally fails on correct behavior.
         // Compact is only expected in a <700pt window (narrow split tile).
-        let launchWide = app.windows.firstMatch.frame.width >= 700
+        // Settle first: launch() only guarantees process launch — the first
+        // window can still be absent, and a zero frame would misread a wide
+        // iPad as compact (then wait 30s for a control that correctly never
+        // appears). Poll for a non-zero window (bounded), then measure.
+        let settleDeadline = Date().addingTimeInterval(HoldHarnessFlow.elementTimeout)
+        var launchWidth: CGFloat = 0
+        while Date() < settleDeadline {
+            let w = app.windows.firstMatch.frame.width
+            if w > 0 {
+                launchWidth = w
+                break
+            }
+            Thread.sleep(forTimeInterval: HoldHarnessFlow.shellPollStep)
+        }
+        let launchWide = launchWidth >= 700
         if launchWide {
             try assertWideTrack(in: app)
         } else {

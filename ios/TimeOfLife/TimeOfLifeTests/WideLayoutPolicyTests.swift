@@ -30,4 +30,20 @@ struct WideLayoutPolicyTests {
         #expect(WideLayoutPolicy.shouldShowDualInsights(width: 1024, isAccessibilitySize: false) == true)
         #expect(WideLayoutPolicy.shouldShowDualInsights(width: 390, isAccessibilitySize: false) == false)
     }
+
+    @Test("fit gates use the documented thresholds")
+    func fitGatesUseDocumentedThresholds() {
+        #expect(WideLayoutPolicy.shouldShowWideTrack(width: 700, isAccessibilitySize: false) == true)
+        #expect(WideLayoutPolicy.shouldShowWideTrack(width: 699, isAccessibilitySize: false) == false)
+        #expect(WideLayoutPolicy.shouldShowDualInsights(width: 700, isAccessibilitySize: false) == true)
+        #expect(WideLayoutPolicy.shouldShowDualInsights(width: 699, isAccessibilitySize: false) == false)
+    }
+
+    @Test("accessibility gates use the widest threshold")
+    func accessibilityGatesUseWidestThreshold() {
+        #expect(WideLayoutPolicy.shouldShowWideTrack(width: 900, isAccessibilitySize: true) == true)
+        #expect(WideLayoutPolicy.shouldShowWideTrack(width: 899, isAccessibilitySize: true) == false)
+        #expect(WideLayoutPolicy.shouldShowDualInsights(width: 900, isAccessibilitySize: true) == true)
+        #expect(WideLayoutPolicy.shouldShowDualInsights(width: 899, isAccessibilitySize: true) == false)
+    }
 }
