@@ -2,6 +2,7 @@
 // (owns the list, search wiring, pull-to-sync, sheets, and destinations;
 // splitting the view is future work, not this change.)
 import SwiftUI
+import UIKit
 
 /// Read-only, day-grouped list of committed time entries (history-entry-list
 /// spec). Day headers are static two-line blocks (label + total subline,
@@ -357,11 +358,45 @@ struct HistoryView: View {
                         ))
                         .listRowBackground(Color.clear)
                         .listRowSeparator(.hidden)
-                        // Tap → pushed unified entry form on this tab's path
-                        // (history D6 as amended). No swipe/long-press actions.
+                        // Tap → pushed unified entry form on this tab's
+                        // History path (history D6 as amended). Long-press
+                        // opens the copy-only menu (copy name/notes; no
+                        // swipe or row-level edit/delete actions).
                         .contentShape(Rectangle())
                         .onTapGesture { shell.historyPath.append(.entry(entry)) }
                         .accessibilityAddTraits(.isButton)
+                        .contextMenu {
+                            Button(L10n.historyCopyName.text) {
+                                UIPasteboard.general.string = HistoryCopyActions.text(
+                                    for: .copyName,
+                                    entry: entry
+                                )
+                            }
+                            if HistoryCopyActions.canCopyNotes(for: entry) {
+                                Button(L10n.historyCopyNotes.text) {
+                                    UIPasteboard.general.string = HistoryCopyActions.text(
+                                        for: .copyNotes,
+                                        entry: entry
+                                    )
+                                }
+                            }
+                        }
+                        .accessibilityActions {
+                            Button(L10n.historyCopyName.text) {
+                                UIPasteboard.general.string = HistoryCopyActions.text(
+                                    for: .copyName,
+                                    entry: entry
+                                )
+                            }
+                            if HistoryCopyActions.canCopyNotes(for: entry) {
+                                Button(L10n.historyCopyNotes.text) {
+                                    UIPasteboard.general.string = HistoryCopyActions.text(
+                                        for: .copyNotes,
+                                        entry: entry
+                                    )
+                                }
+                            }
+                        }
                     }
                 } header: {
                     SectionHeader(

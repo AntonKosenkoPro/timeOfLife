@@ -176,6 +176,8 @@
 
 // Notes indicator (history-entry-list)
 "history.hasNotes" = "有备注";
+"history.copyName" = "复制名称";
+"history.copyNotes" = "复制备注";
 
 // History search (history-search)
 "history.matching" = "已匹配";

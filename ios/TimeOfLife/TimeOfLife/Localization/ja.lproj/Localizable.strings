@@ -179,6 +179,8 @@
 
 // Notes indicator (history-entry-list)
 "history.hasNotes" = "メモあり";
+"history.copyName" = "名前をコピー";
+"history.copyNotes" = "メモをコピー";
 
 // History search (history-search)
 "history.matching" = "一致";
