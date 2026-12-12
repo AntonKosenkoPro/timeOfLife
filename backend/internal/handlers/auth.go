@@ -582,6 +582,13 @@ func decodeJSON(r *http.Request, v any) error {
 	return nil
 }
 
+// acceptLanguage returns the combined Accept-Language header value for OTP
+// email localization. The raw value is only ever forwarded to the catalog
+// matcher — it is never logged, stored, or reflected in a response.
+func acceptLanguage(r *http.Request) string {
+	return strings.Join(r.Header.Values("Accept-Language"), ", ")
+}
+
 // RequestOTP handles POST /api/v1/auth/otp/request.
 // It validates the email, rate-limits per IP+email, upserts the user,
 // generates an OTP, and sends it via email. Always returns 202.
@@ -641,7 +648,7 @@ func (h *Handler) RequestOTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	msg := email.NewOTPMessage(req.Email, code)
+	msg := email.NewOTPMessageForLocale(req.Email, code, email.ResolveOTPLocale(acceptLanguage(r)))
 	if err := h.emailSender.Send(ctx, msg); err != nil {
 		h.logger.ErrorContext(r.Context(), "failed to send OTP email", "error", err)
 	}

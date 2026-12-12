@@ -3,12 +3,10 @@
 package email
 
 import (
-	"bytes"
 	"context"
 	"fmt"
 	"log/slog"
 	"strings"
-	"text/template"
 
 	"github.com/aws/aws-sdk-go-v2/credentials"
 	"github.com/aws/aws-sdk-go-v2/service/sesv2"
@@ -29,83 +27,40 @@ type Sender interface {
 	Send(ctx context.Context, msg Message) error
 }
 
-// otpTemplateData is the data passed to the OTP email templates.
-type otpTemplateData struct {
-	Code string
-}
+// otpCharset is pinned on every SES content part so non-ASCII subjects
+// and bodies survive transport uncorrupted.
+const otpCharset = "UTF-8"
 
-const otpEmailSubject = "Your verification code"
-
-// defaultOTPTemplate is the plain-text OTP body. The code MUST be on its own
-// line so iOS .oneTimeCode autofill detects it.
-const defaultOTPTextTemplate = `Your verification code is:
-{{.Code}}
-`
-
-// defaultOTPHTMLTemplate is a simple, unbranded HTML OTP body.
-const defaultOTPHTMLTemplate = `<!DOCTYPE html>
-<html>
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head>
-<body style="font-family:-apple-system,Helvetica,Arial,sans-serif;font-size:16px;color:#111;">
-  <p>Your verification code is:</p>
-  <p style="font-size:32px;letter-spacing:4px;font-family:monospace;">{{.Code}}</p>
-</body>
-</html>
-`
-
-// Package-level OTP templates. Defaults are parsed at init; NewSender applies
-// env overrides (OTP_EMAIL_TEMPLATE / OTP_EMAIL_HTML_TEMPLATE) at startup.
-var (
-	otpTextTmpl = template.Must(template.New("otp-text").Parse(defaultOTPTextTemplate))
-	otpHTMLTmpl = template.Must(template.New("otp-html").Parse(defaultOTPHTMLTemplate))
-)
-
-// parseOTPTemplate returns a parsed template, using override when non-empty
-// and the fallback otherwise. Returns an error if the override is malformed.
-func parseOTPTemplate(name, override, fallback string) (*template.Template, error) {
-	src := fallback
-	if override != "" {
-		src = override
-	}
-	return template.New(name).Parse(src)
-}
-
-// setOTPTemplates applies env-provided OTP template overrides. It is called
-// once at startup from NewSender.
-func setOTPTemplates(textOverride, htmlOverride string) error {
-	tt, err := parseOTPTemplate("otp-text", textOverride, defaultOTPTextTemplate)
-	if err != nil {
-		return fmt.Errorf("parse OTP text template: %w", err)
-	}
-	ht, err := parseOTPTemplate("otp-html", htmlOverride, defaultOTPHTMLTemplate)
-	if err != nil {
-		return fmt.Errorf("parse OTP HTML template: %w", err)
-	}
-	otpTextTmpl = tt
-	otpHTMLTmpl = ht
-	return nil
-}
-
-// NewOTPMessage renders the OTP templates into a Message ready to send.
-// Template execution against otpTemplateData cannot fail for the parsed
-// templates above (Code is a plain string), but an error is logged rather
-// than swallowed so a future template change surfaces loudly.
+// NewOTPMessage renders the shared OTP layouts in English. It stays as the
+// locale-agnostic entry point; NewOTPMessageForLocale renders a resolved
+// catalog locale.
 func NewOTPMessage(to, code string) Message {
-	data := otpTemplateData{Code: code}
+	return NewOTPMessageForLocale(to, code, defaultOTPLocale)
+}
 
-	var textBuf, htmlBuf bytes.Buffer
-	if err := otpTextTmpl.Execute(&textBuf, data); err != nil {
-		slog.Error("render OTP text template", "error", err)
-	}
-	if err := otpHTMLTmpl.Execute(&htmlBuf, data); err != nil {
-		slog.Error("render OTP HTML template", "error", err)
+// NewOTPMessageForLocale renders the shared plain-text and HTML OTP layouts
+// for a catalog locale (unknown locales fall back to English). The code is
+// an opaque six-character ASCII string — leading zeros preserved, never
+// re-spaced or re-digitized — alone on its own plain-text line (iOS
+// .oneTimeCode autofill) and visually distinct in HTML.
+func NewOTPMessageForLocale(to, code, locale string) Message {
+	entry, ok := lookupOTPCopy(locale)
+	if !ok {
+		entry = otpCatalog[defaultOTPLocale]
 	}
 
 	return Message{
 		To:      to,
-		Subject: otpEmailSubject,
-		Text:    textBuf.String(),
-		HTML:    htmlBuf.String(),
+		Subject: entry.Subject,
+		Text:    entry.Instruction + "\n" + code + "\n",
+		HTML: "<!DOCTYPE html>\n" +
+			"<html>\n" +
+			"<head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"></head>\n" +
+			"<body style=\"font-family:-apple-system,Helvetica,Arial,sans-serif;font-size:16px;color:#111;\">\n" +
+			"  <p>" + entry.Instruction + "</p>\n" +
+			"  <p style=\"font-size:32px;letter-spacing:4px;font-family:monospace;\">" + code + "</p>\n" +
+			"</body>\n" +
+			"</html>\n",
 	}
 }
 
@@ -183,8 +138,10 @@ func NewSESSender(cfg SESSenderConfig) (*SESSender, error) {
 	}, nil
 }
 
-// Send sends an email via the AWS SES v2 API.
+// Send sends an email via the AWS SES v2 API. Every content part pins
+// UTF-8 so localized subjects and bodies survive transport uncorrupted.
 func (s *SESSender) Send(ctx context.Context, msg Message) error {
+	charset := otpCharset
 	input := &sesv2.SendEmailInput{
 		FromEmailAddress: &s.from,
 		Destination: &types.Destination{
@@ -192,15 +149,15 @@ func (s *SESSender) Send(ctx context.Context, msg Message) error {
 		},
 		Content: &types.EmailContent{
 			Simple: &types.Message{
-				Subject: &types.Content{Data: &msg.Subject},
+				Subject: &types.Content{Data: &msg.Subject, Charset: &charset},
 				Body: &types.Body{
-					Text: &types.Content{Data: &msg.Text},
+					Text: &types.Content{Data: &msg.Text, Charset: &charset},
 				},
 			},
 		},
 	}
 	if msg.HTML != "" {
-		input.Content.Simple.Body.Html = &types.Content{Data: &msg.HTML}
+		input.Content.Simple.Body.Html = &types.Content{Data: &msg.HTML, Charset: &charset}
 	}
 
 	if _, err := s.client.SendEmail(ctx, input); err != nil {
@@ -215,29 +172,23 @@ func (s *SESSender) Send(ctx context.Context, msg Message) error {
 
 // SenderConfig holds configuration for selecting and constructing a Sender.
 type SenderConfig struct {
-	Backend              string // "console" (default) or "ses"
-	AWSAccessKeyID       string
-	AWSSecretAccessKey   string
-	AWSRegion            string
-	SESFrom              string
-	OTPEmailTextTemplate string
-	OTPEmailHTMLTemplate string
-	Logger               *slog.Logger
+	Backend            string // "console" (default) or "ses"
+	AWSAccessKeyID     string
+	AWSSecretAccessKey string
+	AWSRegion          string
+	SESFrom            string
+	Logger             *slog.Logger
 }
 
 // NewSender creates the appropriate Sender based on Backend. Supported values:
-// "console" (default) and "ses". Misconfiguration (malformed template
-// overrides, incomplete SES credentials) is returned as an error ALONGSIDE a
-// console fallback, so the caller must acknowledge it explicitly instead of
-// silently running without real email delivery.
+// "console" (default) and "ses". Misconfiguration (incomplete SES
+// credentials) is returned as an error ALONGSIDE a console fallback, so the
+// caller must acknowledge it explicitly instead of silently running without
+// real email delivery.
 func NewSender(cfg SenderConfig) (Sender, error) {
 	logger := cfg.Logger
 	if logger == nil {
 		logger = slog.Default()
-	}
-
-	if err := setOTPTemplates(cfg.OTPEmailTextTemplate, cfg.OTPEmailHTMLTemplate); err != nil {
-		return NewConsoleSender(logger), fmt.Errorf("new sender: %w", err)
 	}
 
 	switch strings.ToLower(cfg.Backend) {

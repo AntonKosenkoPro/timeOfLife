@@ -84,15 +84,18 @@ type rawOperation struct {
 }
 
 type rawParameter struct {
-	Ref    string         `yaml:"$ref"`
-	Name   string         `yaml:"name"`
-	Schema rawParamSchema `yaml:"schema"`
+	Ref      string         `yaml:"$ref"`
+	Name     string         `yaml:"name"`
+	In       string         `yaml:"in"`
+	Required bool           `yaml:"required"`
+	Schema   rawParamSchema `yaml:"schema"`
 }
 
 type rawParamSchema struct {
-	Minimum *int `yaml:"minimum"`
-	Maximum *int `yaml:"maximum"`
-	Default int  `yaml:"default"`
+	Type    string `yaml:"type"`
+	Minimum *int   `yaml:"minimum"`
+	Maximum *int   `yaml:"maximum"`
+	Default int    `yaml:"default"`
 }
 
 type rawResponse struct {
@@ -787,6 +790,40 @@ func TestSpec_HealthReportsBuildIdentity(t *testing.T) {
 	}
 	if mt.Schema.Type != "object" {
 		t.Errorf("GET /health schema must be type object, got %q", mt.Schema.Type)
+	}
+}
+
+// OTP email localization (localize-otp-email): POST /otp/request documents
+// the optional Accept-Language delivery hint while the JSON body, the 202
+// envelope, and the 400/429 conditions stay exactly as before.
+func TestSpec_OTPRequestLanguageHintDocumented(t *testing.T) {
+	s := loadSpec(t)
+	post, ok := s.Paths["/api/v1/auth/otp/request"]["post"]
+	if !ok {
+		t.Fatal("expected POST /api/v1/auth/otp/request")
+	}
+	foundHint := false
+	for _, p := range post.Parameters {
+		if strings.EqualFold(p.Name, "Accept-Language") {
+			foundHint = true
+			if !strings.EqualFold(p.In, "header") {
+				t.Errorf("Accept-Language hint must be documented as in: header, got %q", p.In)
+			}
+			if p.Required {
+				t.Error("Accept-Language hint must be optional (required: false or absent)")
+			}
+			if !strings.EqualFold(p.Schema.Type, "string") {
+				t.Errorf("Accept-Language hint schema must be type string, got %q", p.Schema.Type)
+			}
+		}
+	}
+	if !foundHint {
+		t.Error("POST /api/v1/auth/otp/request must document the optional Accept-Language header")
+	}
+	for _, want := range []string{"202", "400", "429"} {
+		if _, ok := post.Responses[want]; !ok {
+			t.Errorf("POST /api/v1/auth/otp/request must still document %s", want)
+		}
 	}
 }
 

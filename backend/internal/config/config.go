@@ -16,14 +16,12 @@ import (
 
 // Config holds all application configuration.
 type Config struct {
-	DatabaseURL          string
-	JWTSecret            string
-	EmailBackend         string
-	Port                 int
-	OTPExpiry            time.Duration
-	OTPMaxAttempts       int
-	OTPEmailTemplate     string
-	OTPEmailHTMLTemplate string
+	DatabaseURL    string
+	JWTSecret      string
+	EmailBackend   string
+	Port           int
+	OTPExpiry      time.Duration
+	OTPMaxAttempts int
 	// Token TTLs (unset = compiled defaults; explicit values must be positive).
 	AccessTokenTTL  time.Duration
 	RefreshTokenTTL time.Duration
@@ -172,11 +170,6 @@ func Load() (*Config, error) {
 		}
 		cfg.OTPMaxAttempts = a
 	}
-
-	// Optional: OTP_EMAIL_TEMPLATE (text body) and OTP_EMAIL_HTML_TEMPLATE (HTML body).
-	// When empty, package-level defaults are used.
-	cfg.OTPEmailTemplate = os.Getenv("OTP_EMAIL_TEMPLATE")
-	cfg.OTPEmailHTMLTemplate = os.Getenv("OTP_EMAIL_HTML_TEMPLATE")
 
 	// Optional: token TTLs (defaults 15m access / 168h refresh).
 	var err error
