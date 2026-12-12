@@ -3,8 +3,10 @@ import XCTest
 /// Wide-screen layout probe (add-wide-screen-layouts, issue #293): drives
 /// the real signed-in shell on iPad through Profile push/pop in portrait
 /// and landscape, capturing screenshots for visual review plus two
-/// deterministic layout assertions — single-column portrait shows the
-/// toolbar progress control and no pane header, while landscape shows both
+/// deterministic layout assertions driven by the measured window width
+/// (same 700pt fit as WideLayoutPolicy — full-width 13" portrait IS wide,
+/// so compact is only expected in a <700pt window, never assumed from
+/// portrait orientation), while landscape shows both
 /// the timer and the Today pane header at once.
 ///
 /// Runs in the TimeOfLife-HoldHarness scheme (opt-in, never CI): needs an
@@ -19,8 +21,19 @@ final class WideLayoutProbeTests: XCTestCase {
         continueAfterFailure = false
         let app = HoldHarnessFlow.launchApp(screen: "signedIn")
 
-        // Portrait single-column: toolbar progress visible, no pane header.
-        try assertSingleColumn(in: app, named: "portrait-track")
+        // The expected Track mode follows the same width fit as the app
+        // (WideLayoutPolicy: 700pt at standard text size — the probe sim
+        // runs standard size). A full-width 13" portrait window (1032pt)
+        // IS wide, so portrait here means two panes, not single-column;
+        // asserting compact unconditionally fails on correct behavior.
+        // Compact is only expected in a <700pt window (narrow split tile).
+        let launchWide = app.windows.firstMatch.frame.width >= 700
+        if launchWide {
+            try assertWideTrack(in: app)
+        } else {
+            // Portrait single-column: toolbar progress visible, no pane header.
+            try assertSingleColumn(in: app, named: "portrait-track")
+        }
         try profileRoundTrip(in: app, tab: 0, named: "portrait-track")
 
         // History + Insights portrait round-trips.
