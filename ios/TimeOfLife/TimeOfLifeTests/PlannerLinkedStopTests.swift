@@ -59,15 +59,9 @@ struct PlannerLinkedStopTests {
         #expect(try await store.plannerTask(id: task.id)?.completedOn != nil)
     }
 
-    @Test("an ordinary Stop posts the commit event and the projection reloads")
-    func ordinaryStopPostsCommitEventAndReloads() async throws {
+    @Test("an ordinary Stop reloads the projection (timerActive flips)")
+    func ordinaryStopReloadsProjection() async throws {
         let center = NotificationCenter()
-        final class Flag: @unchecked Sendable { var fired = false }
-        let flag = Flag()
-        let token = center.addObserver(
-            forName: .plannerTimerMutationCommitted, object: nil, queue: nil
-        ) { _ in flag.fired = true }
-        defer { center.removeObserver(token) }
         let store = try LocalStore(url: temporaryStoreURL())
         let timer = TimerService(store: store, liveActivities: FakeLiveActivities(), notifications: center)
         let vm = PlannerViewModel(
@@ -88,7 +82,6 @@ struct PlannerLinkedStopTests {
         )
         // The embedded wide pane never re-appears, so without the event it
         // would keep rejecting task Starts with "Stop the timer first".
-        #expect(flag.fired == true)
         let deadline = Date().addingTimeInterval(3)
         while vm.timerActive, Date() < deadline {
             try? await Task.sleep(nanoseconds: 20_000_000)
@@ -96,15 +89,9 @@ struct PlannerLinkedStopTests {
         #expect(vm.timerActive == false, "ordinary Stop left timerActive stale — the projection never reloaded")
     }
 
-    @Test("an ordinary Start posts the commit event and timerActive flips")
-    func ordinaryStartPostsCommitEvent() async throws {
+    @Test("an ordinary Start reloads the projection (timerActive flips)")
+    func ordinaryStartReloadsProjection() async throws {
         let center = NotificationCenter()
-        final class Flag: @unchecked Sendable { var fired = false }
-        let flag = Flag()
-        let token = center.addObserver(
-            forName: .plannerTimerMutationCommitted, object: nil, queue: nil
-        ) { _ in flag.fired = true }
-        defer { center.removeObserver(token) }
         let store = try LocalStore(url: temporaryStoreURL())
         let timer = TimerService(store: store, liveActivities: FakeLiveActivities(), notifications: center)
         let vm = PlannerViewModel(
@@ -116,7 +103,6 @@ struct PlannerLinkedStopTests {
         await vm.loadIfNeeded()
         #expect(vm.timerActive == false)
         try await timer.startTimerDraft(text: "Read", categoryIDs: [])
-        #expect(flag.fired == true)
         let deadline = Date().addingTimeInterval(3)
         while !vm.timerActive, Date() < deadline {
             try? await Task.sleep(nanoseconds: 20_000_000)

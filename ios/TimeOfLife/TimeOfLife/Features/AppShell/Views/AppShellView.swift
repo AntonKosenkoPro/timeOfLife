@@ -432,9 +432,14 @@ struct AppShellView: View {
                 .onChange(of: isWide) { _, wide in
                     if wide {
                         vm.trackPath.removeAll { $0 == .planner }
-                    } else if vm.trackPath.isEmpty,
-                        plannerVM.editingTask != nil || plannerVM.isCreatingTask || !plannerVM.draft.isEmpty {
-                        if !vm.trackPath.contains(.planner) { vm.trackPath.append(.planner) }
+                    } else if !plannerVM.draft.isEmpty || plannerVM.editingTask != nil || plannerVM.isCreatingTask {
+                        // Open sheets die with the unmounting pane, so
+                        // re-present them even above other routes. A bare
+                        // draft is VM-safe — only re-open it at the root so
+                        // collapsing never buries an unrelated pushed page.
+                        if plannerVM.editingTask != nil || plannerVM.isCreatingTask || vm.trackPath.isEmpty {
+                            if !vm.trackPath.contains(.planner) { vm.trackPath.append(.planner) }
+                        }
                     }
                 }
             }

@@ -142,7 +142,7 @@ final class WideLayoutProbeTests: XCTestCase {
             throw HoldHarnessError.blocker("Profile sheet did not dismiss on tab \(tab)")
         }
         shoot(app, named: "\(named)-back")
-        assertFramesSettle(in: app, before: before, tab: tab)
+        try assertFramesSettle(in: app, before: before, tab: tab)
     }
 
     /// Frames of every watched content element currently on screen.
@@ -161,7 +161,12 @@ final class WideLayoutProbeTests: XCTestCase {
         return out
     }
 
-    private func assertFramesSettle(in app: XCUIApplication, before: [String: String], tab: Int) {
+    private func assertFramesSettle(in app: XCUIApplication, before: [String: String], tab: Int) throws {
+        // A vacuous pass hides a broken round trip: with no baseline
+        // frames an empty post-state trivially "settles". Fail loudly.
+        guard !before.isEmpty else {
+            throw HoldHarnessError.blocker("no watched content frames captured on tab \(tab)")
+        }
         let deadline = Date().addingTimeInterval(HoldHarnessFlow.elementTimeout)
         var last: [String: String] = [:]
         while Date() < deadline {
