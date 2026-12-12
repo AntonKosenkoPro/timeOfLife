@@ -14,10 +14,15 @@ func TestOTPCatalog_CoversShippedLocales(t *testing.T) {
 
 	want := map[string]bool{}
 	for _, locale := range supportedOTPLocales() {
+		if _, ok := otpCatalog[locale]; !ok {
+			t.Fatalf("supported locale %q is missing from otpCatalog", locale)
+		}
 		want[locale] = true
 	}
-	if len(want) != 12 {
-		t.Fatalf("expected 12 shipped locales, got %d: %v", len(want), supportedOTPLocales())
+	for locale := range otpCatalog {
+		if !want[locale] {
+			t.Fatalf("otpCatalog key %q is missing from supportedOTPLocales", locale)
+		}
 	}
 
 	seenSubjects := map[string]string{}
