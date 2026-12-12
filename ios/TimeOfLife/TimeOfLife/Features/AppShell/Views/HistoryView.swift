@@ -2,6 +2,7 @@
 // (owns the list, search wiring, pull-to-sync, sheets, and destinations;
 // splitting the view is future work, not this change.)
 import SwiftUI
+import UIKit
 
 /// Read-only, day-grouped list of committed time entries (history-entry-list
 /// spec). Day headers are static two-line blocks (label + total subline,
@@ -357,11 +358,23 @@ struct HistoryView: View {
                         ))
                         .listRowBackground(Color.clear)
                         .listRowSeparator(.hidden)
-                        // Tap → pushed unified entry form on this tab's path
-                        // (history D6 as amended). No swipe/long-press actions.
+                        // Tap → pushed unified entry form on this tab's
+                        // History path (history D6 as amended). Long-press
+                        // opens the copy-only menu (copy name/notes; no
+                        // swipe or row-level edit/delete actions).
                         .contentShape(Rectangle())
                         .onTapGesture { shell.historyPath.append(.entry(entry)) }
                         .accessibilityAddTraits(.isButton)
+                        .contextMenu {
+                            ForEach(HistoryCopyActions.actions(for: entry), id: \.self) { action in
+                                copyCommand(action, for: entry)
+                            }
+                        }
+                        .accessibilityActions {
+                            ForEach(HistoryCopyActions.actions(for: entry), id: \.self) { action in
+                                copyCommand(action, for: entry)
+                            }
+                        }
                     }
                 } header: {
                     SectionHeader(
@@ -380,6 +393,21 @@ struct HistoryView: View {
             await pull.refresh()
         }
         .accessibilityIdentifier("HistoryList")
+    }
+
+    /// One row copy command: the localized label with the exact stored
+    /// field written to the clipboard on selection. Shared by the
+    /// context menu and the VoiceOver actions so both stay in sync with
+    /// `HistoryCopyActions.actions(for:)`.
+    private func copyCommand(
+        _ action: HistoryCopyActions.Action,
+        for entry: TimeEntry
+    ) -> some View {
+        Button(
+            action == .copyName ? L10n.historyCopyName.text : L10n.historyCopyNotes.text
+        ) {
+            UIPasteboard.general.string = HistoryCopyActions.text(for: action, entry: entry)
+        }
     }
 
     /// Glass tab bar on iOS 26+; opaque bar on iOS 18 so no scrolled

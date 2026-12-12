@@ -808,7 +808,7 @@ Variant H (spike-confirmed, design.md D4):
 ### Requirements
 
 - `accessibilityIdentifier("EntryRow(\(entry.id))")`.
-- Read-only: no tap action in this component (history-entry-list spec).
+- Read-only: no tap action in this component (history-entry-list spec). Row-level copy commands (**Copy name** / **Copy notes**) are owned by the caller (`HistoryView`), which also gates **Copy notes** on non-blank notes.
 - The caller (`HistoryViewModel`) resolves the icon and category names from the entry's own ordered category set (entries own their categories at write time; nothing is resolved at query time).
 
 ### Usage
