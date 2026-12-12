@@ -386,6 +386,22 @@ _rc = r.main(["--event", "pull_request", "--ios-applicable", "true",
 check("internal evaluate error exits 2, never traceback exit 1",
       _rc == 2, _rc)
 
+# --- orphan-skip (fix-ios-reuse-orphan-skip) ------------------------------------
+# A rebased-away PHEAD is absent from the fresh clone: the workflow skips
+# that candidate before entry append (no ANCESTOR/POLICY/CHANGED_MAP entry,
+# no global LOOKUP_FAILED). The selector therefore never sees the orphan;
+# it reuses the newest scannable success-proof, and fails open only when
+# nothing scannable remains.
+d, why, ev = decide(
+    base_current(prior_head_ancestor={"0": True}, policy_equal={"0": True}),
+    [cand(**{"run_id": 0})])
+check("scannable newest reuses when orphan omitted from maps",
+      d == "reuse" and ev.get("run_id") == 0, (d, why, ev))
+
+d, why, _ = decide(base_current(prior_head_ancestor={}, policy_equal={}), [])
+check("all-orphan (empty candidates) fail-opens to run",
+      d == "run" and why == "no-prior-proof", (d, why))
+
 print("---")
 print("pass=%d fail=%d" % (PASS, FAIL))
 sys.exit(1 if FAIL else 0)

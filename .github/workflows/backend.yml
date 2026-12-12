@@ -142,9 +142,13 @@ jobs:
               HEAD_SHA="$(git rev-parse HEAD^2 2>/dev/null || echo "")"
             fi
             # Bounded prior-run scan (newest first, same workflow + head
-            # branch + repo, excluding this run). Any lookup failure resolves
-            # to no candidates (selector fail-opens to run).
+            # branch + repo, excluding this run). Orphan prior heads
+            # (rebased-away SHAs absent from this clone) skip that candidate
+            # only; global fail-open applies when the current head itself is
+            # unknown or no scannable candidate remains.
             CAND_JSON=""; ANCESTOR="{}"; POLICY="{}"; TOUCH="{}"; LOOKUP_FAILED=false
+            # Nothing evaluable without the current head: fail open globally.
+            if [ -z "$HEAD_SHA" ]; then LOOKUP_FAILED=true; fi
             if RUNS="$(gh api "repos/$REPO/actions/workflows/backend.yml/runs?event=pull_request&branch=$HEAD_REF&per_page=10" 2>/dev/null)"; then
               IDS="$(printf '%s' "$RUNS" | python3 -c 'import json,sys; d=json.load(sys.stdin); print(" ".join(str(w["id"]) for w in d.get("workflow_runs",[]) if str(w.get("id")) != sys.argv[1] and (w.get("head_repository") or {}).get("full_name","")==sys.argv[2]))' "$RUN_ID" "$REPO" 2>/dev/null || true)"
               N=0
@@ -158,6 +162,11 @@ jobs:
                 JOBS="$(gh api "repos/$REPO/actions/runs/$RID/attempts/$ATTEMPT/jobs" 2>/dev/null || true)"
                 LANE="$(printf '%s' "$JOBS" | python3 -c 'import json,sys; js=json.load(sys.stdin).get("jobs",[]); l=[j for j in js if j.get("name")=="lint-and-test"]; print(json.dumps(l[0]) if l else "null")' 2>/dev/null || echo null)"
                 [ "$LANE" != "null" ] || continue
+                # Orphan PHEAD (rebased-away head absent from this clone): not
+                # evidence — skip this candidate only, never fail the lookup.
+                if ! git cat-file -e "$PHEAD" 2>/dev/null; then
+                  continue
+                fi
                 # Per-candidate bindings from local objects (fail-open false).
                 if git cat-file -e "$PHEAD" 2>/dev/null && [ -n "$HEAD_SHA" ] \
                    && git merge-base --is-ancestor "$PHEAD" "$HEAD_SHA" 2>/dev/null; then
@@ -171,7 +180,8 @@ jobs:
                 if FILES="$(git diff --name-only "$PHEAD" "$HEAD_SHA" 2>/dev/null)"; then
                   TOUCHED="$(printf '%s\n' "$FILES" | grep -E '^(backend/|\.github/workflows/backend\.yml)' || true)"
                 else
-                  TOUCHED=""; LOOKUP_FAILED=true
+                  # Unverifiable incremental diff: skip this candidate only.
+                  continue
                 fi
                 # Lane provenance (minimal run identity uploaded by the lane;
                 # absent for older runs -> base check skipped, advisory env).
