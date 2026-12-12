@@ -20,6 +20,8 @@ Current product scope:
 
 - **Today and launch follow-ups (#269)** — the inline composer keeps one line with horizontal overflow and dismisses the keyboard on a deliberate downward swipe from the field. Submitting an over-limit name shows a visible error while retaining the draft with no mutation; the blocked-Start message reads `Stop the timer first.` The blocked-Start and running-task-delete messages fade after five seconds from the latest rejection. Startup updates preserve the selected tab; each pending Live Activity link is handled once, including a link that arrived before the shell mounted.
 
+- **Wide-screen layouts (#293)** — iPad declares portrait + both landscapes (regular iPhones stay portrait-only) with multitasking enabled; layout follows usable width + Dynamic Type via `WideLayoutPolicy`, never device or orientation. Wide Track puts the full Today planner left and the timer right (progress only in the pane header); wide Insights shows both lenses under one period/total with one scroll; History/Profile stay single readable columns. One live timer and planner snapshot — rotations, resizes, and Duo fold/unfold keep the tab, destination, run, and in-progress edits.
+
 Requirements live in `Requirements/FURPS/` (the FURPS+ table) and `Requirements/Usecases/` (use-case narratives). The design system lives in `Design/` (see `Design/README.md`): all visual, component, and interaction decisions for iOS are Markdown specs so they can be implemented deterministically.
 
 ## Architecture: local-first (optional accounts)

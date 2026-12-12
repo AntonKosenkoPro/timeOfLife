@@ -118,6 +118,13 @@ struct HistoryView: View {
                     )
                 } else {
                     historyList
+                        // Readable single column on wide windows
+                        // (add-wide-screen-layouts): the list keeps its
+                        // native container, pinned headers, and search — only
+                        // its width is capped and centered, so day labels
+                        // stay aligned to the entry icon column.
+                        .frame(maxWidth: WideLayoutPolicy.readableColumnMaxWidth)
+                        .frame(maxWidth: .infinity)
                 }
             }
         }
@@ -250,18 +257,13 @@ struct HistoryView: View {
         // (per-tab-navigation-paths): every saved entry opens EDIT.
         // The push provides the system back button and the
         // leading-edge pop gesture (a full-screen cover has no back stack,
-        // which is why #50's gesture never recognized). Profile pushes on
-        // this same path from the shell toolbar — one value destination
-        // serves both, so opening Profile here never touches Track or
-        // Insights. Leaving the pushed form reloads the day groups (edits
-        // and deletes both land here) — the same invalidate/loadIfNeeded
-        // path the CREATE sheet uses.
+        // which is why #50's gesture never recognized). Profile never
+        // touches this path — it presents as one sheet over the shell
+        // (add-wide-screen-layouts). Leaving the pushed form reloads the
+        // day groups (edits and deletes both land here) — the same
+        // invalidate/loadIfNeeded path the CREATE sheet uses.
         .navigationDestination(for: ShellRoute.self) { route in
             switch route {
-            case .profile:
-                ProfileView()
-                    .environmentObject(container)
-                    .environmentObject(container.sessionStore)
             case .namePicker:
                 // Unreachable: the Track picker route lives on the Track
                 // path only. Exhaustiveness, no behavior.

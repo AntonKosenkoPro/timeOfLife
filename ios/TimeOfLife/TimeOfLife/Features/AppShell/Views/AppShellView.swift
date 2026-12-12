@@ -42,6 +42,10 @@ struct AppShellView: View {
     @State private var historySearchHidesTabBar = false
     /// App-owned clock (screenshot-capture seam; production `.live`).
     private let clock: AppClock
+    /// Dynamic Type for the wide-track fit gate (add-wide-screen-layouts):
+    /// accessibility sizes need the widest windows or the layout falls back.
+    @Environment(\.dynamicTypeSize)
+    private var dynamicTypeSize
 
     init(vm: AppShellViewModel, container: AppContainer, trackSnapshot: TrackSnapshot? = nil, plannerSnapshot: PlannerToday.Preloaded? = nil, clock: AppClock = .live) {
         _vm = StateObject(wrappedValue: vm)
@@ -96,6 +100,24 @@ struct AppShellView: View {
                 .accessibilityIdentifier("TabInsights")
         }
         .tint(Theme.accentPrimary)
+        // The Profile sheet (add-wide-screen-layouts): one presentation over
+        // the shell for every tab — the native tab-app convention (sheet,
+        // not a push, so there is no push-transition title jump). Dismissing
+        // (swipe or Close) reloads Track data once, the sheet-era equivalent
+        // of the old per-tab Profile-exit reload. The sheet carries its own
+        // NavigationStack, so Account and Manage Categories keep pushing with
+        // system Back inside it.
+        .sheet(
+            isPresented: $vm.isProfilePresented,
+            onDismiss: { Task { await reloadTrack() } },
+            content: {
+                NavigationStack {
+                    ProfileView()
+                        .environmentObject(container)
+                        .environmentObject(container.sessionStore)
+                }
+            }
+        )
         // Post-stop notes decision (preserve-running-notes-on-live-stop):
         // retained unconfirmed running-notes text offers Review Notes
         // (non-destructive) or Discard Changes (destructive, system red).
@@ -226,27 +248,60 @@ struct AppShellView: View {
         await plannerVM.loadIfNeeded()
     }
 
-    /// Track tab: its own push state. Profile is a path value here, so
-    /// opening it on Track never pre-pushes it on History or Insights.
+    /// Track tab: its own push state. Profile never touches a path — it
+    /// presents as one sheet over the shell.
     /// The path observer lives on the stack (not the shell body): one
     /// `onChange` per expression keeps the type-checker fast on every
     /// toolchain — a single body-wide chain timed out CI's build.
     private var trackStack: some View {
         NavigationStack(path: $vm.trackPath) {
-            TrackView(vm: trackVM) {
-                vm.trackPath.append(.namePicker(initialText: trackVM.nameDraft))
-            } onOpenNotesEditor: {
-                // Capture the confirmed baseline before pushing: the page
-                // reports every keystroke back, so the stop path can tell an
-                // unconfirmed change (including a clear) from a revert.
-                trackVM.openRunningNotesEditor()
-                vm.trackPath.append(.notesEditor(
-                    initialText: trackVM.state.draft?.notes ?? "",
-                    entryName: trackVM.state.draft?.text ?? ""
-                ))
-            } onOpenCategoryEditor: {
-                vm.trackPath.append(.categoryEditor)
-            }
+            GeometryReader { geometry in
+                let isWide = WideLayoutPolicy.shouldShowWideTrack(
+                    width: geometry.size.width,
+                    isAccessibilitySize: dynamicTypeSize.isAccessibilitySize
+                )
+                Group {
+                    if isWide {
+                        // Wide Track (add-wide-screen-layouts): Today on the
+                        // left, the timer on the right. One live timer and
+                        // one planner snapshot — collapsing loses nothing.
+                        WideTrackView(
+                            trackVM: trackVM,
+                            plannerVM: plannerVM,
+                            onOpenNamePicker: {
+                                vm.trackPath.append(.namePicker(initialText: trackVM.nameDraft))
+                            },
+                            onOpenNotesEditor: {
+                                trackVM.openRunningNotesEditor()
+                                vm.trackPath.append(.notesEditor(
+                                    initialText: trackVM.state.draft?.notes ?? "",
+                                    entryName: trackVM.state.draft?.text ?? ""
+                                ))
+                            },
+                            onOpenCategoryEditor: {
+                                vm.trackPath.append(.categoryEditor)
+                            },
+                            onStartActive: {
+                                Task { await reloadTrack() }
+                            }
+                        )
+                    } else {
+                        TrackView(vm: trackVM) {
+                            vm.trackPath.append(.namePicker(initialText: trackVM.nameDraft))
+                        } onOpenNotesEditor: {
+                            // Capture the confirmed baseline before pushing: the page
+                            // reports every keystroke back, so the stop path can tell an
+                            // unconfirmed change (including a clear) from a revert.
+                            trackVM.openRunningNotesEditor()
+                            vm.trackPath.append(.notesEditor(
+                                initialText: trackVM.state.draft?.notes ?? "",
+                                entryName: trackVM.state.draft?.text ?? ""
+                            ))
+                        } onOpenCategoryEditor: {
+                            vm.trackPath.append(.categoryEditor)
+                        }
+                    }
+                }
                 .navigationTitle(L10n.tabTrack.text)
                 .navigationBarTitleDisplayMode(.inline)
                 .modifier(ShellToolbar(
@@ -258,18 +313,20 @@ struct AppShellView: View {
                 // toolbar entry in the navigation chrome — outside the
                 // timer's measured layout, so counts and timer state never
                 // shift the numeric readout or Start/Stop. Usable while
-                // timing and when the list is empty.
+                // timing and when the list is empty. Hidden while both
+                // panes are visible: progress appears once, in the planner
+                // pane header (add-wide-screen-layouts).
                 .toolbar {
-                    ToolbarItem(placement: .navigationBarLeading) {
-                        PlannerProgressControl(snapshot: plannerVM.snapshot) {
-                            if !vm.trackPath.contains(.planner) { vm.trackPath.append(.planner) }
+                    if !isWide {
+                        ToolbarItem(placement: .navigationBarLeading) {
+                            PlannerProgressControl(snapshot: plannerVM.snapshot) {
+                                if !vm.trackPath.contains(.planner) { vm.trackPath.append(.planner) }
+                            }
                         }
                     }
                 }
                 .navigationDestination(for: ShellRoute.self) { route in
                     switch route {
-                    case .profile:
-                        profileDestination
                     case .namePicker(let initialText):
                         // The shared picker for Track (dedicated-name-picker):
                         // completions resolve here from the owning tab's view
@@ -364,6 +421,28 @@ struct AppShellView: View {
                         )
                     }
                 }
+                // Wide-track presentation follow-through
+                // (add-wide-screen-layouts): expanding with a pushed Today
+                // route collapses it in place — the inline pane IS that
+                // destination, so no duplicate page. Collapsing while Today
+                // holds unsaved work (open editor, create sheet, or draft)
+                // re-opens the pushed page so it stays reachable; otherwise
+                // the timer root stands alone and the toolbar control
+                // returns as the entry point.
+                .onChange(of: isWide) { _, wide in
+                    if wide {
+                        vm.trackPath.removeAll { $0 == .planner }
+                    } else if !plannerVM.draft.isEmpty || plannerVM.editingTask != nil || plannerVM.isCreatingTask {
+                        // Open sheets die with the unmounting pane, so
+                        // re-present them even above other routes. A bare
+                        // draft is VM-safe — only re-open it at the root so
+                        // collapsing never buries an unrelated pushed page.
+                        if plannerVM.editingTask != nil || plannerVM.isCreatingTask || vm.trackPath.isEmpty {
+                            if !vm.trackPath.contains(.planner) { vm.trackPath.append(.planner) }
+                        }
+                    }
+                }
+            }
         }
         // Stack-owned tab-bar visibility (fix-tab-bar-return-jump): the bar
         // shows iff this tab sits at its root. Flipping at pop commit (not
@@ -371,11 +450,7 @@ struct AppShellView: View {
         // pass instead of two. Every push past a tab root is path-observed;
         // remaining caller-local links sit under non-empty paths or sheets.
         .toolbar(AppShellViewModel.isTabBarHidden(path: vm.trackPath) ? .hidden : .automatic, for: .tabBar)
-        // Per-tab Profile-exit reload: popping Profile here reloads Track
-        // data once (the sheet's old onDismiss contract). Pushes to
-        // Categories never touch a path value, so no spurious reloads.
         .onChange(of: vm.trackPath) { old, new in
-            profilePoppedReload(old: old, new: new)
             trackNotesRoutesChanged(old: old, new: new)
         }
         // A resolved/invalidated post-stop decision owns no surface: remove
@@ -425,9 +500,6 @@ struct AppShellView: View {
                 ? .hidden : .automatic,
             for: .tabBar
         )
-        .onChange(of: vm.historyPath) { old, new in
-            profilePoppedReload(old: old, new: new)
-        }
     }
 
     /// Insights tab: its own push state, mirroring the Track tab.
@@ -444,36 +516,11 @@ struct AppShellView: View {
                 onLogTime: {},
                 onProfile: { vm.openProfile() }
             ))
-            .navigationDestination(for: ShellRoute.self) { route in
-                if route == .profile {
-                    profileDestination
-                }
-            }
         }
         // Stack-owned tab-bar visibility (fix-tab-bar-return-jump): same
         // contract as the Track stack — the bar shows iff this tab sits at
         // its root.
         .toolbar(AppShellViewModel.isTabBarHidden(path: vm.insightsPath) ? .hidden : .automatic, for: .tabBar)
-        .onChange(of: vm.insightsPath) { old, new in
-            profilePoppedReload(old: old, new: new)
-        }
-    }
-
-    /// The Profile page (app-shell spec: pushed page, system Back, no Done).
-    /// Built once here for the Track/Insights stacks; the History stack
-    /// builds its own inside `HistoryView`, next to the entry destination.
-    /// The tab bar hides on Profile through the owning stack's path-driven
-    /// visibility above — Profile itself declares nothing.
-    private var profileDestination: some View {
-        ProfileView()
-            .environmentObject(container)
-            .environmentObject(container.sessionStore)
-    }
-
-    private func profilePoppedReload(old: [ShellRoute], new: [ShellRoute]) {
-        if AppShellViewModel.profileWasPopped(old: old, new: new) {
-            Task { await reloadTrack() }
-        }
     }
 
     /// Running/review editor route lifecycle (preserve-running-notes-on-live-stop):

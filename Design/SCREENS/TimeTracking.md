@@ -302,6 +302,7 @@ per-record state).
 - [ ] A dirty running-notes Stop offers Review Notes / Discard Changes after success (Discard is destructive/system-red with native HIG placement); Review binds the exact completed entry, never moves the end time, and retains text across saved reset, backgrounding, and failed-write retry.
 - [ ] No Start-disable state is added for the post-stop flow: Start inaccessibility relies on the existing alert modality and notes navigation; Saved timing and Start enablement are unchanged.
 - [ ] Return to Track to stop: History and Insights render no in-app running-timer surface and no replacement indicator; the saved entry appears after Stop through the normal reload flows.
+- [ ] Wide Track (add-wide-screen-layouts): when the fit gate passes, Today sits on the left and the timer on the right with progress only in the planner pane header; otherwise single-column Track keeps the toolbar progress control and the pushed Today page, and collapsing preserves the run, drafts, and staged sets.
 - [x] VoiceOver, Dynamic Type, Reduce Motion, light/dark, and iOS 18 are tested.
 - [ ] SwiftLint and warning-as-error builds pass.
 

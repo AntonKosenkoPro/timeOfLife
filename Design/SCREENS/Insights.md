@@ -33,4 +33,5 @@ Implements the `insights-breakdown` capability: a read-only, mirror-only breakdo
 - [ ] Period/lens pickers have stable identifiers.
 - [ ] Rows non-tappable, no percentages/targets/comparisons.
 - [ ] Insights content stays fully available while a timer runs; stopping happens on Track.
+- [ ] Wide Insights (add-wide-screen-layouts): when the fit gate passes, By category and By text share one period picker, one hero total, and one scroll with per-lens bar scales; otherwise the lens toggle selects a single column and the selection survives resizes.
 - [ ] Previews exist (breakdown + empty).

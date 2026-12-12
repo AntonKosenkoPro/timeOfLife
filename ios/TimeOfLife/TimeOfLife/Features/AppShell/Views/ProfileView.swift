@@ -7,11 +7,14 @@ import SwiftUI
 /// (guest) → the Enable sync enrollment section plus the guest-only Delete
 /// local data danger row, with no account identity or account-only
 /// controls (optional-account-sync). No activity management
-/// exists (no activity catalog — remove-activities-layer). Profile is a
-/// pushed page (back navigation, no Done): it renders inside the presenting
-/// tab's NavigationStack, and Account + Manage Categories push from here
-/// the same way.
+/// exists (no activity catalog — remove-activities-layer). Profile presents
+/// as one sheet over the shell (add-wide-screen-layouts — the native tab-app
+/// convention, no push-transition title jump): the sheet carries its own
+/// NavigationStack, and Account + Manage Categories push inside it the same
+/// way. Swipe or Close dismisses.
 struct ProfileView: View {
+    @Environment(\.dismiss)
+    private var dismiss
     @EnvironmentObject var container: AppContainer
     /// The signed-in session (Profile renders only behind the launch gate):
     /// supplies the `userId` the sync same-account guard checks against.
@@ -82,13 +85,17 @@ struct ProfileView: View {
         }
         .navigationTitle(L10n.profileTitle.text)
         .navigationBarTitleDisplayMode(.inline)
-        // Pushed page (per-tab-navigation-paths): presents with system Back
-        // and no tab-switch path. The tab bar hides through the owning
-        // stack's path-driven visibility (fix-tab-bar-return-jump) — this
-        // view declares nothing, so pop restores the bar in the same pass.
-        // Account pushes from here on the same tab path (caller-local link,
-        // like Manage Categories), so it inherits the hidden tab bar and
-        // system Back for free.
+        // Sheet root (add-wide-screen-layouts): an explicit Close control —
+        // swipe alone is undiscoverable and VoiceOver-unfriendly. The reused
+        // sheet-dismiss label keeps this copy-free (no new locales).
+        .toolbar {
+            ToolbarItem(placement: .confirmationAction) {
+                Button(L10n.entryDismissLabel.text) { dismiss() }
+                    .accessibilityIdentifier("ProfileCloseButton")
+            }
+        }
+        // Account pushes inside the sheet's own NavigationStack (caller-local
+        // link), so it inherits system Back for free.
         .accessibilityIdentifier("Profile")
         .sheet(isPresented: $showEnableSync) {
             NavigationStack {

@@ -103,6 +103,15 @@ targets:
           UIColorName: BackgroundPrimary
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
+        # Wide screens (add-wide-screen-layouts): iPad supports both
+        # landscape directions alongside portrait; regular iPhones stay
+        # portrait-only via the base key above. Layout fit is decided by
+        # usable window width at runtime, never by device or orientation.
+        "UISupportedInterfaceOrientations~ipad":
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
         UIRequiredDeviceCapabilities:
           - arm64
         # No NSAppTransportSecurity here: the 127.0.0.1 insecure-HTTP
@@ -110,7 +119,11 @@ targets:
         # backend over plain HTTP; Release talks HTTPS and ships without
         # the exception). See settings.configs.Debug.INFOPLIST_FILE below.
         UIUserInterfaceStyle: Automatic
-        UIRequiresFullScreen: true
+        # Wide screens (add-wide-screen-layouts): multitasking and window
+        # resizing stay enabled so iPad and the opened Duo can use the
+        # two-pane layouts. Portrait-only phones are enforced by the
+        # orientation keys above, not by this flag.
+        UIRequiresFullScreen: false
         ITSAppUsesNonExemptEncryption: false
         # Live Activities (live-activities change): the app must opt in to
         # allow ActivityKit requests, and the Island/banner tap deep-links

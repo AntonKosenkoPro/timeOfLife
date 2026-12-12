@@ -9,15 +9,15 @@ TabView (Track | History | Insights)
   ├─ Track      — capture: name push row + shared picker + Recents chips + numeric timer (SCREENS/TimeTracking.md, SCREENS/NamePicker.md)
   ├─ History    — retrospective review (SCREENS/History.md; entry-form push, Log Time sheet, pull-to-refresh)
   └─ Insights   — analysis: period breakdown with hero total (SCREENS/Insights.md)
-Profile (pushed page, top-trailing person control on every tab; works in guest and signed-in use)
-  ├─ Account >          (signed-in only; pushed page on the same tab path: read-only email, Sign out, Delete local data, Delete account and local data — full spec: SCREENS/Account.md)
+Profile (sheet over the shell, top-trailing person control on every tab; works in guest and signed-in use)
+  ├─ Account >          (signed-in only; pushed page inside the sheet's own stack: read-only email, Sign out, Delete local data, Delete account and local data — full spec: SCREENS/Account.md)
   ├─ Sync status / Sync now   (signed-in only; stays directly on Profile — convenient, no Account entry needed)
   ├─ Enable sync >       (guest only: sheet with up-front automatic-import copy + email/Apple sign-in — SCREENS/Auth.md)
   ├─ Categories >             (Manage Categories — stays on Profile, either dataset)
   └─ Version                  (trailing diagnostic footer — stays on Profile)
 ```
 
-- Each tab owns its own `NavigationStack` path (`trackPath` / `historyPath` / `insightsPath`, per-tab-navigation-paths): entry taps append to the History path only, Profile pushes per-tab — opening Profile on one tab never pre-pushes it on another. Destinations live next to their stack (History's entry-form + Profile destinations render inside `HistoryView`).
+- Each tab owns its own `NavigationStack` path (`trackPath` / `historyPath` / `insightsPath`, per-tab-navigation-paths): entry taps append to the History path only, Profile never touches a tab path — one `isProfilePresented` sheet over the shell for every tab. Entry-form destinations render inside `HistoryView`.
 - Track is the initially selected destination and the only place that starts or stops a timer.
 - Profile is opened from a consistent top-trailing person control and is **not** a fourth tab.
 - The hierarchy maps to a future macOS sidebar without changing meaning: Track, History, Insights become primary sidebar destinations; profile-owned features remain secondary.
@@ -34,7 +34,7 @@ Profile (pushed page, top-trailing person control on every tab; works in guest a
    - Track — `Label(L10n.tabTrack, systemImage: "timer")`, `accessibilityIdentifier("TabTrack")`.
    - History — `Label(L10n.tabHistory, systemImage: "clock.arrow.circlepath")`, `accessibilityIdentifier("TabHistory")`.
    - Insights — `Label(L10n.tabInsights, systemImage: "chart.line.uptrend.xyaxis")`, `accessibilityIdentifier("TabInsights")`.
-2. Each tab root carries the top-trailing person control (`ProfileButton`) pushing the Profile page.
+2. Each tab root carries the top-trailing person control (`ProfileButton`) presenting the Profile sheet.
 3. History and Insights render no in-app running-timer surface and reserve no space for one: while a timer runs, its only in-app surface is Track's full numeric timer. Select Track to inspect or stop the run. Tab navigation never stops, restarts, or alters the running timer.
 4. There is no global offline banner. Offline surfaces via the History pull-to-refresh inline notice and the Profile sync status.
 
@@ -44,7 +44,7 @@ Profile (pushed page, top-trailing person control on every tab; works in guest a
 - The app launches into Welcome when signed out with no guest dataset (auth or Continue without an account), into the guest shell (Track) when local-only, and into the account shell (Track) when signed in; Enable sync enrollment keeps the guest shell mounted while adoption runs.
 - After the shell appears, startup and sync updates preserve the selected tab. A Live Activity link may select Track once when handled; later view updates do not repeat it.
 - Insights shows a mirror-only breakdown of committed time (full spec: `SCREENS/Insights.md`): a `Today | This week | All time` period switch (default `This week`), a hero period total, a `By category | By text` lens toggle (default `By category`), and proportional rows with max-scaled bars. Category rows attribute the full duration to every attached category (rows may sum above the hero) with a one-line footnote naming the rule; rows are not tappable; empty periods show a one-line sentence, and the true-zero state keeps the honest placeholder.
-- Profile shows sync state plus navigation when signed in and the Enable sync enrollment section when local-only. Dismissing Profile restores the previously selected destination and its state. Profile owns NO destructive actions directly: Sign out, Delete local data (renamed from "Erase local data"), and Delete account and local data live only in Account — no duplicates on Profile, no placeholder rows (full spec: `SCREENS/Account.md`).
+- Profile shows sync state plus navigation when signed in and the Enable sync enrollment section when local-only. Dismissing the Profile sheet returns to the current tab with its state intact and reloads Track data once. Profile owns NO destructive actions directly: Sign out, Delete local data (renamed from "Erase local data"), and Delete account and local data live only in Account — no duplicates on Profile, no placeholder rows (full spec: `SCREENS/Account.md`).
 - To inspect or stop a running timer, select Track: it shows the same run with its original start anchor and the existing Stop action. History and Insights offer no return-to-Track target, Stop action, running badge, or preference to restore one.
 
 ### Accessibility
@@ -59,6 +59,7 @@ Profile (pushed page, top-trailing person control on every tab; works in guest a
 - [ ] All strings use `L10n.*` keys in English and Russian.
 - [ ] Tab items and Profile button have stable identifiers.
 - [ ] History and Insights render no in-app running-timer surface and reserve no timer-only space.
-- [ ] Profile is a pushed page, not a tab.
+- [ ] Wide screens (add-wide-screen-layouts): iPad declares portrait + both landscapes (phones stay portrait-only) with multitasking enabled; layout follows usable width and text size, keeping the tab, destination, timer, and in-progress edits across rotations, resizes, and Duo fold/unfold.
+- [ ] Profile is a sheet over the shell (Close + swipe dismiss), not a tab and not a push.
 - [ ] VoiceOver, Dynamic Type, Reduce Motion, light/dark, and iOS 18 are tested.
 - [ ] SwiftLint and warning-as-error builds pass.

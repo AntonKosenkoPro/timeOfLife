@@ -59,25 +59,55 @@ struct PlannerLinkedStopTests {
         #expect(try await store.plannerTask(id: task.id)?.completedOn != nil)
     }
 
-    @Test("an ordinary Stop posts no planner event")
-    func ordinaryStopPostsNothing() async throws {
+    @Test("an ordinary Stop reloads the projection (timerActive flips)")
+    func ordinaryStopReloadsProjection() async throws {
         let center = NotificationCenter()
-        final class Flag: @unchecked Sendable { var fired = false }
-        let flag = Flag()
-        let token = center.addObserver(
-            forName: .plannerLinkedStopCommitted, object: nil, queue: nil
-        ) { _ in flag.fired = true }
-        defer { center.removeObserver(token) }
         let store = try LocalStore(url: temporaryStoreURL())
         let timer = TimerService(store: store, liveActivities: FakeLiveActivities(), notifications: center)
+        let vm = PlannerViewModel(
+            store: store,
+            undoBuffer: UndoBufferStore(store: store),
+            timer: timer,
+            notifications: center
+        )
         _ = try await store.claimTimerDraft(
             activityText: "Read", categoryIDs: [], startedAt: Date().addingTimeInterval(-60)
         )
+        vm.invalidate()
+        await vm.loadIfNeeded()
+        #expect(vm.timerActive == true)
         _ = try await timer.stopTimerDraft(
             text: "Read", categoryIDs: [],
             startedAt: Date().addingTimeInterval(-60), endedAt: Date()
         )
-        #expect(flag.fired == false)
+        // The embedded wide pane never re-appears, so without the event it
+        // would keep rejecting task Starts with "Stop the timer first".
+        let deadline = Date().addingTimeInterval(3)
+        while vm.timerActive, Date() < deadline {
+            try? await Task.sleep(nanoseconds: 20_000_000)
+        }
+        #expect(vm.timerActive == false, "ordinary Stop left timerActive stale — the projection never reloaded")
+    }
+
+    @Test("an ordinary Start reloads the projection (timerActive flips)")
+    func ordinaryStartReloadsProjection() async throws {
+        let center = NotificationCenter()
+        let store = try LocalStore(url: temporaryStoreURL())
+        let timer = TimerService(store: store, liveActivities: FakeLiveActivities(), notifications: center)
+        let vm = PlannerViewModel(
+            store: store,
+            undoBuffer: UndoBufferStore(store: store),
+            timer: timer,
+            notifications: center
+        )
+        await vm.loadIfNeeded()
+        #expect(vm.timerActive == false)
+        try await timer.startTimerDraft(text: "Read", categoryIDs: [])
+        let deadline = Date().addingTimeInterval(3)
+        while !vm.timerActive, Date() < deadline {
+            try? await Task.sleep(nanoseconds: 20_000_000)
+        }
+        #expect(vm.timerActive == true, "ordinary Start left timerActive stale — the projection never reloaded")
     }
 
     private func temporaryStoreURL() -> URL {
