@@ -11,6 +11,7 @@ import Foundation
 /// write themselves are not unit-assertable, so these tests pin the
 /// helpers the view consumes; the menu presentation is covered by the
 /// manual simulator checklist in `docs/manual-testing.md`.
+@MainActor
 @Suite("History copy actions")
 struct HistoryCopyTests {
 
@@ -42,12 +43,18 @@ struct HistoryCopyTests {
         )
     }
 
-    @Test("notes eligibility mirrors the row indicator rule")
-    func notesEligibilityMatchesHasNotes() {
+    @Test("menu eligibility matches the row indicator rule")
+    func menuEligibilityMatchesIndicator() throws {
+        let store = try LocalStore(url: URL(fileURLWithPath: NSTemporaryDirectory())
+            .appendingPathComponent(UUID().uuidString)
+            .appendingPathComponent(LocalStore.databaseFileName(userID: "u1")))
+        let vm = HistoryViewModel(store: store, undoBuffer: UndoBufferStore(store: store))
         for notes in ["", "   ", "\n  \n", "leg day", "  padded  "] {
-            let flagged = HistoryCopyActions.canCopyNotes(for: entry(notes: notes))
-            let indicator = !notes.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-            #expect(flagged == indicator, "notes: \(notes.debugDescription)")
+            let source = entry(notes: notes)
+            #expect(
+                HistoryCopyActions.canCopyNotes(for: source) == vm.hasNotes(for: source),
+                "notes: \(notes.debugDescription)"
+            )
         }
     }
 
@@ -64,8 +71,8 @@ struct HistoryCopyTests {
         #expect(HistoryCopyActions.text(for: .copyNotes, entry: source) == full)
     }
 
-    @Test("commands act on the pressed row when several rows exist")
-    func commandsArePerRow() {
+    @Test("payload mapping is per entry")
+    func payloadMappingIsPerEntry() {
         let first = entry(id: "e1", name: "First", notes: "first notes")
         let second = entry(id: "e2", name: "Second", notes: "")
         #expect(HistoryCopyActions.text(for: .copyName, entry: second) == "Second")
