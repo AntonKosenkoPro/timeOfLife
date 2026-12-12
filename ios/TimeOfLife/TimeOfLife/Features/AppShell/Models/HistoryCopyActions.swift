@@ -10,7 +10,7 @@ import Foundation
 /// (trimmed non-empty); both must stay in sync.
 enum HistoryCopyActions {
     /// The single-field copy commands a History row offers.
-    enum Action: Equatable, Sendable {
+    enum Action: Equatable, Hashable, Sendable {
         case copyName
         case copyNotes
     }

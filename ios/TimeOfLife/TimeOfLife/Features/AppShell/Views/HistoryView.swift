@@ -366,35 +366,13 @@ struct HistoryView: View {
                         .onTapGesture { shell.historyPath.append(.entry(entry)) }
                         .accessibilityAddTraits(.isButton)
                         .contextMenu {
-                            Button(L10n.historyCopyName.text) {
-                                UIPasteboard.general.string = HistoryCopyActions.text(
-                                    for: .copyName,
-                                    entry: entry
-                                )
-                            }
-                            if HistoryCopyActions.canCopyNotes(for: entry) {
-                                Button(L10n.historyCopyNotes.text) {
-                                    UIPasteboard.general.string = HistoryCopyActions.text(
-                                        for: .copyNotes,
-                                        entry: entry
-                                    )
-                                }
+                            ForEach(HistoryCopyActions.actions(for: entry), id: \.self) { action in
+                                copyCommand(action, for: entry)
                             }
                         }
                         .accessibilityActions {
-                            Button(L10n.historyCopyName.text) {
-                                UIPasteboard.general.string = HistoryCopyActions.text(
-                                    for: .copyName,
-                                    entry: entry
-                                )
-                            }
-                            if HistoryCopyActions.canCopyNotes(for: entry) {
-                                Button(L10n.historyCopyNotes.text) {
-                                    UIPasteboard.general.string = HistoryCopyActions.text(
-                                        for: .copyNotes,
-                                        entry: entry
-                                    )
-                                }
+                            ForEach(HistoryCopyActions.actions(for: entry), id: \.self) { action in
+                                copyCommand(action, for: entry)
                             }
                         }
                     }
@@ -415,6 +393,21 @@ struct HistoryView: View {
             await pull.refresh()
         }
         .accessibilityIdentifier("HistoryList")
+    }
+
+    /// One row copy command: the localized label with the exact stored
+    /// field written to the clipboard on selection. Shared by the
+    /// context menu and the VoiceOver actions so both stay in sync with
+    /// `HistoryCopyActions.actions(for:)`.
+    private func copyCommand(
+        _ action: HistoryCopyActions.Action,
+        for entry: TimeEntry
+    ) -> some View {
+        Button(
+            action == .copyName ? L10n.historyCopyName.text : L10n.historyCopyNotes.text
+        ) {
+            UIPasteboard.general.string = HistoryCopyActions.text(for: action, entry: entry)
+        }
     }
 
     /// Glass tab bar on iOS 26+; opaque bar on iOS 18 so no scrolled
