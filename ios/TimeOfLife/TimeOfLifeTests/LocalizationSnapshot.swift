@@ -86,6 +86,8 @@ enum LocalizationSnapshot {
         "guest.deleteLocalData",
         "guest.deleteLocalDataConfirmMessage",
         "guest.deleteLocalDataConfirmTitle",
+        "history.copyName",
+        "history.copyNotes",
         "history.day.today",
         "history.day.yesterday",
         "history.emptySubtitle",

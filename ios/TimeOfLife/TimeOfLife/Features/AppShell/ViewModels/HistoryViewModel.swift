@@ -448,9 +448,11 @@ final class HistoryViewModel: ObservableObject {
 
     /// Whether the entry's row shows the notes indicator: true when notes
     /// are non-empty. Whitespace-only notes count as empty
-    /// (history-entry-list notes indicator).
+    /// (history-entry-list notes indicator). Single shared rule with the
+    /// row copy menu (`HistoryCopyActions.canCopyNotes`): the indicator
+    /// and the menu can never disagree.
     func hasNotes(for entry: TimeEntry) -> Bool {
-        !entry.notes.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        HistoryCopyActions.canCopyNotes(for: entry)
     }
 
     /// Short-time caption ("14:00") in the view model's calendar

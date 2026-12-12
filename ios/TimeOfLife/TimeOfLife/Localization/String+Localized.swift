@@ -120,6 +120,8 @@ enum L10n: String, CaseIterable {
     case historyTracked = "history.tracked"
     case historyHasNotes = "history.hasNotes"
     case historyMatching = "history.matching"
+    case historyCopyName = "history.copyName"
+    case historyCopyNotes = "history.copyNotes"
 
     // History search (history-search spec)
     case historySearchPrompt = "history.search.prompt"
