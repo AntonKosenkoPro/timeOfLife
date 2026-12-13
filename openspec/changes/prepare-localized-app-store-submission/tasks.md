@@ -1,9 +1,9 @@
 ## 1. Research, release baseline, and scope
 
-- [ ] 1.1 Reconfirm the Context7 App Store Connect research and Apple Duo guidance cited in `design.md`, including field limits, new-localization requirements, screenshot slots, and current SDK/date gates. Record actual Xcode/runtime versions and applicability of the HIG and app SDK waivers.
+- [x] 1.1 Reconfirm the Context7 App Store Connect research and Apple Duo guidance cited in `design.md`, including field limits, new-localization requirements, screenshot slots, and current SDK/date gates. Record actual Xcode/runtime versions and applicability of the HIG and app SDK waivers.
 - [ ] 1.2 Confirm the App Store version/build/commit and prior live release with the owner. Verify the app-to-store locale map and exact existing copy from App Store Connect or an authorized export; record missing values rather than using fallback text.
 - [ ] 1.3 Agree on the screenshot locale/device/display/orientation/frame matrix and ordering with the owner before expanding capture. Reconcile #285 with the portrait-only regular iPhone and Duo outer policy, exclude deferred Arabic (#291) from the matrix and release gates, record Traditional Chinese separately as out of scope, and identify the staging operator and required approval.
-- [ ] 1.4 Before capture-tool edits, record targeted red checks for accepting a new locale and supported landscape/Duo targets; verify existing rejects and define wrong-display/orientation, locale fallback, and artwork mismatch regressions. For non-automatable gates, record the reason and the substitute runtime/owner verification.
+- [x] 1.4 Before capture-tool edits, record targeted red checks for accepting a new locale and supported landscape/Duo targets; verify existing rejects and define wrong-display/orientation, locale fallback, and artwork mismatch regressions. For non-automatable gates, record the reason and the substitute runtime/owner verification.
 
 ## 2. Listing copy and repository snapshot
 
