@@ -136,4 +136,10 @@ struct RunningStartTimeResolverTests {
         #expect(calendar.component(.hour, from: resolved!) == 8)
         #expect(calendar.component(.minute, from: resolved!) == 5)
     }
+
+    @Test("preset steppers include the five-minute step by the divider")
+    func presetOffsetsIncludeFiveMinuteSteps() {
+        #expect(RunningStartTimeResolver.backPresetOffsetsMinutes == [30, 15, 5])
+        #expect(RunningStartTimeResolver.forwardPresetOffsetsMinutes == [5, 15, 30])
+    }
 }

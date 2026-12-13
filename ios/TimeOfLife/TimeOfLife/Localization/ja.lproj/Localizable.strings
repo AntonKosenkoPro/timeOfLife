@@ -127,6 +127,8 @@
 "timer.startToday" = "今日";
 "timer.startYesterday" = "昨日";
 "timer.startConfirm" = "開始時刻を確定";
+"timer.startBack5" = "開始を5分早める";
+"timer.startForward5" = "開始を5分遅らせる";
 "timer.startForward15" = "開始を15分遅らせる";
 "timer.startForward30" = "開始を30分遅らせる";
 

@@ -58,12 +58,15 @@ Top-to-bottom order:
      while running it shows the tappable `Started HH:MM` caption
      (`Started yesterday HH:MM` for overnight runs, localized `en`+`ru`)
      opening the start editor sheet (`RunningStartEditor`: nav-bar title,
-     backdate presets `-5/-10/-15/-30` meaning "I started N minutes ago" plus an
-     hourAndMinute wheel with checkmark Done). Presets apply at once and
-     dismiss; the wheel applies on Done. Gate `newStart <= now` (future
-     rejected, no error text); overlap allowed; text, categories, and
-     notes untouched; draft-local (no outbox — Stop enqueues the single
-     entry create).
+     bidirectional preset steppers `−30 −15 −5 | +5 +15 +30` that move the
+     wheel from its current position without applying (cumulative taps
+     accumulate; forward steps clamp at now; one row when it fits,
+     minus-above-plus otherwise) plus an explicit Today | Yesterday
+     segment and an hourAndMinute wheel with checkmark Done). Everything
+     applies on Done through the single gated confirm path. Gate
+     `newStart <= now` (future rejected, no error text); overlap allowed;
+     text, categories, and notes untouched; draft-local (no outbox — Stop
+     enqueues the single entry create).
 6. Reserved non-field-error region, immediately above the central separator:
    - Preserves its reserved height when no error is shown, without exposing
      an empty accessibility element.

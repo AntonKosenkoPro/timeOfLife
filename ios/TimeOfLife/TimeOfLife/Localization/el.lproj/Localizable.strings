@@ -127,6 +127,8 @@
 "timer.startToday" = "Σήμερα";
 "timer.startYesterday" = "Χθες";
 "timer.startConfirm" = "Επιβεβαίωση ώρας έναρξης";
+"timer.startBack5" = "Μετακίνηση έναρξης 5 λεπτά νωρίτερα";
+"timer.startForward5" = "Μετακίνηση έναρξης 5 λεπτά αργότερα";
 "timer.startForward15" = "Μετακίνηση έναρξης 15 λεπτά αργότερα";
 "timer.startForward30" = "Μετακίνηση έναρξης 30 λεπτά αργότερα";
 

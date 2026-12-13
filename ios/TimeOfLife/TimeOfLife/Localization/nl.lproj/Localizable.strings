@@ -127,6 +127,8 @@
 "timer.startToday" = "Vandaag";
 "timer.startYesterday" = "Gisteren";
 "timer.startConfirm" = "Starttijd bevestigen";
+"timer.startBack5" = "Start 5 minuten eerder zetten";
+"timer.startForward5" = "Start 5 minuten later zetten";
 "timer.startForward15" = "Start 15 minuten later zetten";
 "timer.startForward30" = "Start 30 minuten later zetten";
 

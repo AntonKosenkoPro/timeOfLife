@@ -6,11 +6,13 @@ import Foundation
 /// `TimerService`/`TrackViewModel`, which own the validity gate.
 enum RunningStartTimeResolver {
     /// Backdate preset offsets, minutes (the "started a while ago" band).
-    static let backPresetOffsetsMinutes = [30, 15]
+    /// Ordered outer to inner so the five-minute step sits by the divider.
+    static let backPresetOffsetsMinutes = [30, 15, 5]
     /// Forward preset offsets, minutes (nudge the start later, e.g. after
     /// overshooting with a back preset). Always clamped at now — a start
-    /// can never be in the future.
-    static let forwardPresetOffsetsMinutes = [15, 30]
+    /// can never be in the future. Ordered inner to outer so the
+    /// five-minute step sits by the divider.
+    static let forwardPresetOffsetsMinutes = [5, 15, 30]
 
     /// Resolves a picked time to the new draft start: floors to the minute
     /// and folds future times to yesterday (the wheel is time-only, so a
