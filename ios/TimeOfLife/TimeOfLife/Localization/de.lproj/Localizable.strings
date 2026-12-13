@@ -127,6 +127,8 @@
 "timer.startToday" = "Heute";
 "timer.startYesterday" = "Gestern";
 "timer.startConfirm" = "Startzeit bestätigen";
+"timer.startBack5" = "Start um 5 Minuten nach vorne verschieben";
+"timer.startForward5" = "Start um 5 Minuten nach hinten verschieben";
 "timer.startForward15" = "Start um 15 Minuten nach hinten verschieben";
 "timer.startForward30" = "Start um 30 Minuten nach hinten verschieben";
 

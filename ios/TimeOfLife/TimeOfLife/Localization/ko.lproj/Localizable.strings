@@ -127,6 +127,8 @@
 "timer.startToday" = "오늘";
 "timer.startYesterday" = "어제";
 "timer.startConfirm" = "시작 시간 확인";
+"timer.startBack5" = "시작 시간을 5분 앞당기기";
+"timer.startForward5" = "시작 시간을 5분 늦추기";
 "timer.startForward15" = "시작 시간을 15분 늦추기";
 "timer.startForward30" = "시작 시간을 30분 늦추기";
 

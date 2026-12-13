@@ -75,6 +75,8 @@ enum L10n: String, CaseIterable {
     case timerStartToday = "timer.startToday"
     case timerStartYesterday = "timer.startYesterday"
     case timerStartConfirm = "timer.startConfirm"
+    case timerStartBack5 = "timer.startBack5"
+    case timerStartForward5 = "timer.startForward5"
     case timerStartForward15 = "timer.startForward15"
     case timerStartForward30 = "timer.startForward30"
 

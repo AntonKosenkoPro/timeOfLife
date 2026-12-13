@@ -127,6 +127,8 @@
 "timer.startToday" = "今天";
 "timer.startYesterday" = "昨天";
 "timer.startConfirm" = "确认开始时间";
+"timer.startBack5" = "开始时间提前 5 分钟";
+"timer.startForward5" = "开始时间推后 5 分钟";
 "timer.startForward15" = "开始时间推后 15 分钟";
 "timer.startForward30" = "开始时间推后 30 分钟";
 

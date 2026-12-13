@@ -7,12 +7,23 @@ import SwiftUI
 /// the caller resolves the offset against its own reference time, so the
 /// row stays a pure function of the tap. The user confirms with Done, so
 /// presets and wheel share the single gated confirm path. Accessibility
-/// labels use the system relative formatter for back presets (free Russian
-/// plurals) and explicit localized strings for forward ones.
+/// labels use the system relative formatter for the legacy back presets
+/// (free Russian plurals) and explicit localized strings for the
+/// five-minute steps (direction without implying an offset from now) and
+/// the forward presets.
 private struct StartPresetRow: View {
     let onPreset: (Int) -> Void
 
     var body: some View {
+        ViewThatFits(in: .horizontal) {
+            singleRow
+            doubleRow
+        }
+    }
+
+    /// Six pills in one row (`−30 −15 −5 | +5 +15 +30`); preferred when it
+    /// fits without crowding the picker.
+    private var singleRow: some View {
         HStack(spacing: Theme.spacingSmall) {
             ForEach(RunningStartTimeResolver.backPresetOffsetsMinutes, id: \.self) { minutes in
                 presetButton(text: "−\(minutes)", minutes: -minutes)
@@ -28,6 +39,24 @@ private struct StartPresetRow: View {
         }
     }
 
+    /// Fallback for narrow widths and large text: the minus group above the
+    /// plus group, preserving tap and VoiceOver order without shrinking
+    /// targets, truncating amounts, or hiding shortcuts behind scrolling.
+    private var doubleRow: some View {
+        VStack(spacing: Theme.spacingSmall) {
+            HStack(spacing: Theme.spacingSmall) {
+                ForEach(RunningStartTimeResolver.backPresetOffsetsMinutes, id: \.self) { minutes in
+                    presetButton(text: "−\(minutes)", minutes: -minutes)
+                }
+            }
+            HStack(spacing: Theme.spacingSmall) {
+                ForEach(RunningStartTimeResolver.forwardPresetOffsetsMinutes, id: \.self) { minutes in
+                    presetButton(text: "+\(minutes)", minutes: minutes)
+                }
+            }
+        }
+    }
+
     private func presetButton(text: String, minutes: Int) -> some View {
         Button {
             onPreset(minutes)
@@ -36,7 +65,7 @@ private struct StartPresetRow: View {
                 .font(.callout.weight(.semibold))
                 .padding(.horizontal, Theme.spacingSmall + 4)
                 .padding(.vertical, Theme.spacingSmall - 2)
-                .frame(minHeight: 48)
+                .frame(minWidth: 44, minHeight: 48)
                 .contentShape(Capsule())
                 .foregroundStyle(Theme.textPrimary)
                 .background(Theme.backgroundSecondary)
@@ -47,6 +76,14 @@ private struct StartPresetRow: View {
     }
 
     private static func presetLabel(minutes: Int) -> String {
+        switch minutes {
+        case -5:
+            return L10n.timerStartBack5.text
+        case 5:
+            return L10n.timerStartForward5.text
+        default:
+            break
+        }
         if minutes < 0 {
             let formatter = RelativeDateTimeFormatter()
             formatter.unitsStyle = .full
