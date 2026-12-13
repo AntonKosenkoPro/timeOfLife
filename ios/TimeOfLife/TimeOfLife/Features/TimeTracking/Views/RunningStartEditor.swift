@@ -3,7 +3,8 @@ import SwiftUI
 /// Shared preset row: bidirectional minute steppers that move the wheel
 /// from its current position (cumulative taps accumulate) without
 /// applying. Back presets go earlier; forward presets go later, clamped
-/// at now so the wheel never strands Done disabled. The row owns no clock:
+/// at now so the wheel never strands Done disabled. Every pill expands to
+/// one equal width per row. The row owns no clock:
 /// the caller resolves the offset against its own reference time, so the
 /// row stays a pure function of the tap. The user confirms with Done, so
 /// presets and wheel share the single gated confirm path. Accessibility
@@ -65,7 +66,7 @@ private struct StartPresetRow: View {
                 .font(.callout.weight(.semibold))
                 .padding(.horizontal, Theme.spacingSmall + 4)
                 .padding(.vertical, Theme.spacingSmall - 2)
-                .frame(minWidth: 44, minHeight: 48)
+                .frame(minWidth: 44, maxWidth: .infinity, minHeight: 48)
                 .contentShape(Capsule())
                 .foregroundStyle(Theme.textPrimary)
                 .background(Theme.backgroundSecondary)
@@ -214,7 +215,10 @@ private struct RunningStartSheetContent: View {
                         // never be in the future, so Done is never stranded
                         // disabled). The day follows the result (past
                         // midnight lands on Yesterday) so the wheel and the
-                        // segment never disagree.
+                        // segment never disagree. The selection haptic
+                        // acknowledges every tap (recents-chip/Start
+                        // precedent — the non-motion channel, so it fires
+                        // under Reduce Motion too).
                         let base = min(draft ?? startedAt, referenceNow)
                         let target = RunningStartTimeResolver.floorToMinute(
                             min(base.addingTimeInterval(Double(minutes * 60)), referenceNow),
@@ -222,6 +226,7 @@ private struct RunningStartSheetContent: View {
                         )
                         draft = target
                         picksYesterday = RunningStartTimeResolver.isYesterday(target, now: referenceNow, calendar: calendar)
+                        Haptics.selection()
                     }
                     .accessibilityIdentifier("RunningStartPresets")
                     // Explicit day instead of a silent fold: Today rejects
