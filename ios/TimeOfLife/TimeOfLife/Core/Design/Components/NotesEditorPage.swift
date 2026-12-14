@@ -92,11 +92,7 @@ struct NotesEditorPage: View {
     private var isOverLimit: Bool { NotesCounter.isOverLimit(draft) }
 
     var body: some View {
-        TextEditor(text: $draft)
-            .focused($fieldFocused)
-            .font(.body)
-            .foregroundStyle(Theme.textPrimary)
-            .scrollContentBackground(.hidden)
+        NotesEditorTextView(text: $draft, isInputDisabled: isInputDisabled, focused: $fieldFocused)
             .background(Theme.transparent)
             .disabled(isInputDisabled)
             .onChange(of: draft) { _, newValue in onTextChange?(newValue) }

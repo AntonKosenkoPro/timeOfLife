@@ -117,6 +117,16 @@ Simulator or device, signed-in or guest (offline works). Seed entries with exact
 5. [ ] **Tap and gestures unchanged** — tapping any row still pushes the entry form; scrolling, pull-to-refresh, and the search query survive the menu; swiping a row reveals no action.
 6. [ ] **VoiceOver** — with VoiceOver on, focus a row; both applicable copy commands are invocable without opening the editor, and the row label still never reads the full hidden note.
 
+## Notes Scan Text (add-notes-scan-text)
+
+Real iPhone with camera (the simulator hides the shortcut when iOS reports the action unavailable). No new permission prompt is added by the app; record the first-use system experience only.
+
+1. [ ] **One-tap open** — open any Notes editor (Log Time, History EDIT, Today task editor, Track running notes); with the keyboard up, a leading Scan Text button sits above the keyboard while the counter and X/✓ stay in the navigation area. One tap opens the native Scan Text input directly.
+2. [ ] **Insert and cancel** — scan printed text and Insert: it lands at the caret (or replaces the selection) with the counter updated and the editor still open; cancel after a preview leaves the draft and count unchanged. Undo restores the pre-scan text.
+3. [ ] **Limits and save** — scan past 2000 runes and confirm: the existing over-limit shake/haptic blocks saving with the draft intact. ✓/X behave exactly as with typed text afterwards.
+4. [ ] **Unavailable and disabled** — where iOS offers no Scan Text, the button is absent and typing/pasting are unchanged; on the frozen review surface the field stays locked with X live.
+5. [ ] **Stop during preview** — with a scan preview open (nothing inserted), Stop: the saved entry keeps the confirmed notes and end time with no review created by the preview; earlier unconfirmed typed edits still offer the existing Review/Discard flow.
+
 ## Live Activities
 
 Live Activities need a real device with Dynamic Island (the simulator shows the Lock Screen banner only) and a signed-in account with at least one category. The "compact"/"minimal" faces below are system Live Activity presentations — unrelated to the removed in-app compact timer (History/Insights render no in-app timer surface since `remove-compact-timer`).

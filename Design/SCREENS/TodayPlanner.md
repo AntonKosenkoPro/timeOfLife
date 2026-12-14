@@ -163,7 +163,7 @@ actions, announced through the name control's combined label.
   Start and End cards omitted (the shared `EntryNameCard` push row into
   `NamePicker`, the same Categories card with the shared `TagSelector`,
   the same Notes presenter pushing the shared `NotesEditorPage` with
-  copy-on-open X/✓ semantics; same order, same validation, same save
+  copy-on-open X/✓ semantics, including its Scan Text input; same order, same validation, same save
   gate). The running task's Name is read-only — a locked label in the
   same card chrome (no chevron, no push) — while its Categories and
   Notes stay editable and converge live. Completed taps are a no-op — a
