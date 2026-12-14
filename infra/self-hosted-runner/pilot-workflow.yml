@@ -1,0 +1,105 @@
+# LIFIO PRIVATE PILOT WORKFLOW TEMPLATE — READ THIS HEADER FIRST
+#
+# This file lives at infra/self-hosted-runner/pilot-workflow.yml inside the
+# PUBLIC Lifio repository BY DESIGN. It is NOT under .github/workflows/ and
+# MUST NEVER be moved there: public ios.yml, its filters, ios-gate, other
+# required checks, and rulesets stay byte-for-byte unchanged, and PRs must
+# never be able to alter or trigger this pilot workflow.
+#
+# Reviewed setup flow (requires explicit owner approval, design Decision 1):
+# an approved setup copies a PINNED revision of this template to the private,
+# owner-controlled pilot repository's protected default branch
+# (suggested: AntonKosenkoPro/lifio-runner-pilot), verifies repository
+# visibility/access and the template hash before use, and rejects drift.
+# Runners are registered ONLY in that private repository, never in public
+# Lifio. Pilot results are advisory and can never satisfy required checks.
+#
+# Dispatch is owner-only workflow_dispatch on the trusted control branch. The
+# private repository has no public forks, external collaborators, PR triggers,
+# deploy environments, or production secrets; owner-only dispatch is enforced
+# by private-repo access control PLUS host-side actor allowlisting in
+# preflight.sh / run-session.sh (GitHub has no native owner-only dispatch,
+# so the host independently verifies repository, actor, event, control
+# revision, target SHA, queue state, and labels before registering).
+#
+# Inputs are untrusted data: validated as data (40-hex SHA, unique label),
+# never interpolated into shell. The guest checks out the FIXED public Lifio
+# repository at the exact SHA with persist-credentials disabled and verifies
+# HEAD equals the requested SHA before running anything.
+
+name: lifio-pilot
+
+on:
+  # Manual owner dispatch only. No PR/push triggers by design.
+  workflow_dispatch:
+    inputs:
+      lifio_sha:
+        description: "Reviewed immutable Lifio commit SHA (full 40-hex) to verify"
+        required: true
+        type: string
+      session_label:
+        description: "Unique runner label for this single-job session (e.g. lifio-pilot-<run-id>)"
+        required: true
+        type: string
+
+# Read-only job token. No production secrets, no environments.
+permissions:
+  contents: read
+
+jobs:
+  pilot:
+    name: pilot (single disposable guest job)
+    # Unique per-session label pairs this job with the one JIT runner the
+    # host registers for this dispatch. Labels prevent accidental assignment,
+    # NOT malicious-workflow authorization — the private repository boundary
+    # plus host-side verification is the scheduling control.
+    runs-on: [self-hosted, "${{ inputs.session_label }}"]
+    # Host session budget is 75 min; the guest job must finish first (60).
+    timeout-minutes: 60
+    steps:
+      - name: Hosted preflight (input + run-metadata validation)
+        # Runs from the TRUSTED template revision, not from the Lifio SHA
+        # under test. PR-controlled text must never execute on the host.
+        env:
+          LIFIO_SHA: ${{ inputs.lifio_sha }}
+          SESSION_LABEL: ${{ inputs.session_label }}
+          RUN_REPO: ${{ github.repository }}
+          RUN_ACTOR: ${{ github.triggering_actor }}
+          RUN_EVENT: ${{ github.event_name }}
+          CONTROL_REV: ${{ github.sha }}
+        run: |
+          sh "$GITHUB_WORKSPACE/preflight.sh" \
+            --sha "$LIFIO_SHA" \
+            --label "$SESSION_LABEL" \
+            --repo "$RUN_REPO" \
+            --actor "$RUN_ACTOR" \
+            --event "$RUN_EVENT" \
+            --control-rev "$CONTROL_REV"
+
+      - name: Checkout fixed Lifio repo at exact SHA
+        uses: actions/checkout@v4
+        with:
+          repository: AntonKosenkoPro/timeOfLife
+          ref: ${{ inputs.lifio_sha }}
+          fetch-depth: 0 # full history + tags: stamp harness needs HEAD~1 and tag enumeration
+          persist-credentials: false # no management credentials in the guest
+
+      - name: Verify checkout HEAD equals requested SHA
+        # Distinguishes the actual hosted checkout SHA from PR head/merge SHAs
+        # when pairing hosted/pilot evidence. Inputs pass via env — never
+        # interpolated into shell (crafted input must not break out).
+        env:
+          WANT_SHA: ${{ inputs.lifio_sha }}
+        run: |
+          GOT_SHA="$(git rev-parse HEAD)"
+          if [ "$GOT_SHA" != "$WANT_SHA" ]; then
+            echo "::error::checkout HEAD $GOT_SHA != requested $WANT_SHA"
+            exit 1
+          fi
+          echo "checkout verified at $GOT_SHA"
+
+      - name: Guest verification (full quality bar)
+        # Executes the Lifio SHA under test — that is the point of the pilot.
+        # Serial steps; see guest-verify.sh for the ios.yml step mapping.
+        run: |
+          sh "$GITHUB_WORKSPACE/infra/self-hosted-runner/guest-verify.sh"

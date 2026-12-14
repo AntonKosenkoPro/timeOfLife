@@ -121,6 +121,33 @@ make test:pg       # Optional PostgreSQL parity    (needs Docker; not currently 
 make test:cover    # coverage + per-function report
 ```
 
+## Self-hosted iOS pilot (advisory; proposal #257, not a required check)
+
+An opt-in experiment: run the iOS quality bar in a disposable Tart macOS VM
+on the owner's laptop (clean stopped image → per-job clone → repo-scoped JIT
+runner → one job → destruction), instead of `macos-15`. Motivation: GitHub
+macos-15 minutes bill at 10× and the free-quota burn is the cost control
+problem; the pilot measures wall minutes and resource use before any claim.
+
+- **Scheduling boundary is a private pilot repository** (public PR workflows
+  must never reach the laptop runner — labels/`if:` guards are not an access
+  boundary). Owner-only `workflow_dispatch` of a reviewed Lifio SHA; public
+  `ios.yml`, `ios-gate`, rulesets, and default routing stay byte-for-byte
+  unchanged, so pilot results are advisory and never satisfy required checks.
+- **Versioned tooling** lives in `infra/self-hosted-runner/` (image recipe +
+  lock schema, host lifecycle driver, private workflow template, guest
+  verification mapping to the current `ios.yml` + `screenshot-verify.yml`
+  steps, fake-harness tests). Guest runs Debug + Screenshot builds/suites
+  unconditionally — stricter than the path-gated public lanes.
+- **Isolation is tested, not assumed**: pinned Softnet default-deny policy,
+  credential-free host/LAN/IPv6 canary gates before any JIT registration, no
+  host mounts/clipboard/SSH-agent forwarding, no signing identities, no
+  management credentials in the guest. A VM is risk reduction, not a sandbox
+  guarantee.
+- Host runbook: `infra/self-hosted-runner/RUNBOOK.md`. No host installation,
+  credential, repository, or runner registration happens without explicit
+  owner approval; see `openspec/changes/self-hosted-ios-runner/design.md`.
+
 ## App Store screenshots (local-only; CI capture retired by owner decision —
 slow, unreliable, expensive)
 

@@ -256,6 +256,8 @@ No bugfix implementation without a recorded reproduction on the current tree:
 
 **Durable handoff pilot (opt-in):** `/lifio-pr` with `LIFIO_PR_DURABLE=1` enrolls waits in `scripts/pr_handoff/` (ledger + deadlines, launchd-supervised reconciler, head-bound evidence, deterministic readiness). The pilot reports the verified head for the owner to mark ready; see `docs/review-process.md`.
 
+**Self-hosted iOS pilot (advisory, proposal #257):** disposable Tart macOS VM per job, scheduled only from a private owner-controlled repository; public `ios.yml`/`ios-gate`/rulesets unchanged. Tooling + runbook: `infra/self-hosted-runner/`; policy: `docs/ci.md`.
+
 ## Deployment (S4)
 
 The backend is deployed to a **Google Cloud Compute Engine VM** (`timeoflife-backend`, us-east1-b). The production stack runs via Docker Compose:

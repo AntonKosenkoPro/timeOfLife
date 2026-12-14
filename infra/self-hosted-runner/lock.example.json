@@ -1,0 +1,23 @@
+{
+  "schemaVersion": "1.0",
+  "recipeRevision": "1",
+  "source": {
+    "ipsw": {"path": "/owner/provided/macOS.ipsw", "osVersion": "27.2.1", "build": null, "sha256": null},
+    "xcodeArchive": {"path": "/owner/provided/Xcode_27.2.xip", "version": "27.2", "build": "27B52", "sha256": null}
+  },
+  "simulator": {"runtime": "iOS 27.0", "build": null},
+  "tools": {
+    "tart": {"version": "2.42.0", "sha256": null},
+    "softnet": {"version": "0.26.0", "sha256": null},
+    "runner": {"version": "2.338.2", "platform": "osx-arm64", "sha256": "25a065af409ffa317ad4d5b3b614dd15fc9c40f2172bc1b35a1b1258e919a388"},
+    "xcodegen": {"version": "2.49.1", "sha256": "85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b"},
+    "swiftlint": {"version": "0.65.1", "sha256": "3fb0202842701762880cc2cf04fc394398bab3f16a04dd76e000e02d07e32486"},
+    "python": {"version": null},
+    "xcpretty": {"version": null},
+    "pillow": {"version": "13.0.0"}
+  },
+  "image": {"baseName": "lifio-pilot-r1", "identity": null},
+  "recordedAt": "pre-build example — replaced by image validation (task 2.4)",
+  "recordedBy": "lock.example.json",
+  "note": "Null digests/builds/identity are recorded post-build from owner inputs and observed tooling; re-verify the runner digest before use. Contains no credentials."
+}
