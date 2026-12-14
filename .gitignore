@@ -66,6 +66,7 @@ Packages/
 ### Agent tooling (local-only session state)
 .argent/recordings/
 .argent/secrets.env
+/ios/TimeOfLife/.vibe2phone/
 
 ### Change worktrees (local-only; one branch per worktree, created from origin/main)
 timeOfLife.wt/
