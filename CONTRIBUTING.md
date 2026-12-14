@@ -35,6 +35,7 @@ xcodebuild -scheme TimeOfLife -destination 'generic/platform=iOS Simulator' buil
 ## 3. Working with agents
 
 - **Config files**: `opencode.json` defines the agent roles (`explore` = read-only research, `build`/`general` = implement, `plan` = no device access) and model; `AGENTS.md` is their entrypoint; `.opencodereview/rule.json` scopes the AI reviewer; `skills-lock.json` pins agent skills.
+- **Run the iOS app from OpenCode**: `/run-sim` for a simulator, `/run-device` for a paired iPhone, or [`/run-remote`](.agents/skills/lifio-run-remote/SKILL.md) for a private vibe2phone install link. Start with `/run-remote --check` if the build Mac or iPhone hasn't been set up.
 - **What to expect**: agents work in an isolated worktree (`timeOfLife.wt/<change>`, one branch per worktree — your checkout stays clean), rebase twice on `origin/main`, and verify with linters + both test suites. Backend and iOS verification run on separate agents in parallel; only one `xcodebuild` runs at a time.
 - **Reviews**: comment `/review` on a PR for the advisory stage-1 AI review (never blocking); stage 2 is your self-review against the PR-template checklist. Details: [`docs/review-process.md`](docs/review-process.md).
 - **External docs first**: agents must fetch current library/SDK docs via `npx ctx7@latest library` → `docs` before implementing (procedure in `docs/project-context.md`). If a command fails with a quota error, run `npx ctx7@latest login` or set `CONTEXT7_API_KEY` — never let them silently fall back to training data.

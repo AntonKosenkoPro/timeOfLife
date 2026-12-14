@@ -192,6 +192,8 @@ xcodebuild -scheme TimeOfLife \
 
 Agents running the iOS suite: follow `docs/ios-test-loop.md` (booted-sim-by-ID destination, `-only-testing` filters, one `xcodebuild` at a time, log-file polling instead of `| tail`).
 
+For OpenCode commands to run a worktree on a simulator, paired iPhone, or remote iPhone, see [Working with agents](../CONTRIBUTING.md#3-working-with-agents).
+
 ## API contract (`/api/v1`)
 
 [`backend/api/openapi.yaml`](../backend/api/openapi.yaml) is the sole authoritative endpoint and schema reference (OpenAPI 3.0, S10). Do not duplicate its endpoint table in project documentation.
