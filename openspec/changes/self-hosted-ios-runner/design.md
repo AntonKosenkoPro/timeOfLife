@@ -34,7 +34,7 @@ Versioned `infra/self-hosted-runner/` contains the image recipe, lock manifest, 
 
 Initial targets: guest macOS 27.2.1, Xcode **27.2 (27B52)**, iOS **27.0** simulator runtime, Tart **2.42.0**, Softnet **0.26.0**, runner **2.338.2** (`osx-arm64`). OS/runtime availability and compatibility must pass the image smoke gate; any necessary pin change is reviewed and recorded before publishing the lock. These are pilot pins, not changes to the public hosted image or local capture pipeline.
 
-Keep XcodeGen **2.46.0** and SwiftLint **0.65.1**, deriving versions from the existing Cloud scripts and comparing release SHA-256 values with `ios.yml`. Preserve XcodeGen's `share/xcodegen` presets and explicit `/usr/local/bin` precedence. The lock also records actual Python, `xcpretty`, Pillow **13.0.0**, runtime identifiers/builds, and source/archive digests. Resolve missing exact auxiliary-tool pins during image preparation; no floating `latest` in a ready image.
+Keep XcodeGen **2.49.1** and SwiftLint **0.65.1**, deriving versions from the existing Cloud scripts and comparing release SHA-256 values with `ios.yml`. Preserve XcodeGen's `share/xcodegen` presets and explicit `/usr/local/bin` precedence. The lock also records actual Python, `xcpretty`, Pillow **13.0.0**, runtime identifiers/builds, and source/archive digests. Resolve missing exact auxiliary-tool pins during image preparation; no floating `latest` in a ready image.
 
 Runner archive metadata currently reports SHA-256 `25a065af409ffa317ab4d5a3b614dd15fc9c40f2172bc1b35a1b1258e919a388`; re-download/verify before use, not merely trust this proposal. All other archive digests are populated and verified during implementation. Record image identity + recipe revision after a successful build.
 
@@ -115,21 +115,35 @@ Rollback: stop/reconcile the owned session, revoke the private management creden
 
 ## Research and Evidence Limits
 
-Fetched 2026-11-23. Exactly three Context7 commands: resolve `Tart` using query `ephemeral macOS virtual machines GitHub Actions runners on Apple Silicon using Tart clone isolation networking`; select `/openai/tart` (official repository, high-reputation result); then:
+Baseline fetched 2026-11-23; refreshed 2026-12-14. Each round used exactly three Context7 commands: resolve `Tart` via a `library` query, select the official `/openai/tart` result (high-reputation; now lists versions through 2.43.0), then at most two `docs` queries. Baseline queries covered the ephemeral-clone lifecycle topic and the isolation/resource topic (APFS clones, CLI resource controls, explicit host sharing, Softnet IPv4 policy options, paravirtualized Mac graphics). Refresh queries:
 
-- Topic/lifecycle query: `Ephemeral GitHub Actions runners using a fresh macOS VM clone for each job with Tart: VM isolation, networking, cleanup, licensing, and running iOS Simulators`.
-- Related isolation/resource query: `macOS guest iOS Simulator Metal graphics support Tart VM resource sizing golden image APFS clones shared folders network isolation --net-softnet --net-softnet-block`.
+- Ephemeral per-job macOS VM lifecycle/cleanup (`tart clone`/`run`/`delete` per GitHub job): returned mostly Orchard orchestration material — no change to the host-driven clone-per-job lifecycle in Decision 4.
+- Softnet network isolation policy (`--net-softnet` block/allow rules for runner guests): source-grounded deltas below; directly strengthens Decision 3.
 
-Results establish APFS clones, CLI resource controls, explicit host sharing, Softnet IPv4 policy options, and paravirtualized Mac graphics, not a working Lifio runner.
+Live release metadata, verified read-only via `gh api` (nothing installed: `which tart` confirms Tart is absent on this host, and no VM/state-changing command was run):
+
+- Tart **2.43.0** (released 2026-12-10) supersedes the 2.42.0 design pin; Softnet still **0.26.0** (2026-11-17) — unchanged; runner **v2.339.0** (released 2026-12-10) supersedes the 2.338.2 design pin.
+- Pinned runner 2.338.2 `osx-arm64` asset digest reconfirmed via the release API: `sha256:25a065af409ffa317ab4d5a3b614dd15fc9c40f2172bc1b35a1b1258e919a388` — identical to the baseline value. These are observed metadata, not installed/verified executables.
+- Repo pins: `XCODEGEN_PIN` is **2.49.1** (`ci_post_clone.sh`; `XCODEGEN_ZIP_SHA256=85a9fc41…30f63b` in `ios.yml`, which reads the pin from the script; `docs/ci.md` pin table agrees) — the "2.46.0" in Decision 2 is stale and image prep (task 2.x) must adopt the repo's 2.49.1. SwiftLint remains **0.65.1** (`SWIFTLINT_PKG_SHA256=3fb02028…000e02d0`), unchanged. No floating inputs either way.
+
+Behavior deltas affecting the design (all reinforce, none overturn, so Decisions 1–5 still hold):
+
+- `tart run --net-softnet-block` is **IPv4-only — no IPv6 handling exists in `Run.swift`** (source-confirmed). The "disable or block IPv6 bypass" requirement in Decision 3 is therefore load-bearing, not precautionary; keep the credential-free IPv6 canary gate.
+- Documented default-deny pattern: `--net-softnet-block=0.0.0.0/0` relaxed with `--net-softnet-allow`; longest-prefix match wins, block wins ties; the flag implies `--net-softnet`. Adopt this pattern when writing the explicit policy (task 2.3).
+- Network flags (`--net-bridged`, `--net-softnet`, `--net-host`, `--net-fd`) are mutually exclusive, and there is no networking-off switch — consistent with the tested-policy approach.
+- Tart FAQ now states host access is possible only with default NAT and **not possible under `--net-softnet`**. This narrows but does not close the gateway-reachability question: keep the credential-free gateway/canary plus SSH-return test before JIT registration, and never silently fall back to NAT.
+- Tart 2.43.0's changelog is OCI/registry/prune/`exec` fixes with no clone/run/softnet flag breakage listed; notably "Report why Softnet's socket setup fails (#1443)" improves diagnostics for exactly the SSH-return failure mode Decision 3 guards. Still reconfirm pinned-binary behavior at implementation — these docs read from `main`.
+- Runner v2.339.0 notes include "remove bundled node20". The guest job is shell/`xcodebuild`/Python with no runner-bundled Node dependency, so no design change; flag it during image prep in case any private-template action assumes bundled Node.
+
+Runner support status: no deprecation/EOS notice for the 2.33x line observed in the v2.339.0 release notes; pinned 2.338.2 is one minor release behind latest. Per Decision 2 and the risk table, re-check current runner support at provisioning time and prefer the reviewed newer pin — do not freeze indefinitely on 2.338.2 without a fresh check.
 
 Primary references also fetched directly (not inferred from training):
 
-- [Tart quick start](https://github.com/openai/tart/blob/main/docs/quick-start.md), [FAQ](https://github.com/openai/tart/blob/main/docs/faq.md), [run implementation](https://github.com/openai/tart/blob/main/Sources/tart/Commands/Run.swift), [license](https://github.com/openai/tart/blob/main/LICENSE): IPSW/manual setup, NAT host reachability, Keychain requirement, flags, and license conditions. Reconfirm behavior against pinned 2.42.0 before implementation; `main` can contain unreleased behavior.
+- [Tart quick start](https://github.com/openai/tart/blob/main/docs/quick-start.md), [FAQ](https://github.com/openai/tart/blob/main/docs/faq.md), [run implementation](https://github.com/openai/tart/blob/main/Sources/tart/Commands/Run.swift), [license](https://github.com/openai/tart/blob/main/LICENSE): IPSW/manual setup, NAT host reachability, Keychain requirement, flags, and license conditions. Reconfirm behavior against the reviewed pin (2.42.0 baseline, 2.43.0 current) before implementation; `main` can contain unreleased behavior.
 - [Softnet README](https://github.com/openai/softnet/blob/main/README.md): gateway exception, privileged setup, filtering; reconfirm against pinned 0.26.0, especially SSH return traffic and IPv6.
 - [GitHub self-hosted reference](https://docs.github.com/en/actions/reference/runners/self-hosted-runners): one-job ephemerality, queue behavior, outbound access, log retention and software updates.
 - [GitHub runner REST API](https://docs.github.com/en/rest/actions/self-hosted-runners): repository JIT endpoint, labels/group/work-folder fields, encoded config and registration management. Current docs specify API version `2026-03-10`; confirm supported API/permissions during setup.
 - [GitHub secure use](https://docs.github.com/en/actions/reference/security/secure-use): public-repo warning, JIT one-job semantics, privileged-trigger hazards; primary justification for private control plane.
-- GitHub release APIs returned [Tart 2.42.0](https://github.com/openai/tart/releases/tag/2.42.0), [Softnet 0.26.0](https://github.com/openai/softnet/releases/tag/0.26.0), [runner 2.338.2](https://github.com/actions/runner/releases/tag/v2.338.2) and runner asset digest. These are observed metadata, not installed/verified executables.
 - [Apple SLA index](https://www.apple.com/legal/sla/): applicable installed-product agreements must be reviewed by owner; index alone is not a virtualization-license conclusion.
 
-HIG waiver: no UI/design changes. Native Apple API documentation waiver: tooling invokes Tart/Xcode CLIs; no Swift/Virtualization SDK code is introduced, so applicable framework limitations are researched through Tart's implementation/FAQ, with real simulator smoke required. Additional GitHub/Apple Context7 resolves waived to respect the three-command limit; current primary documentation was fetched directly instead. Reconfirm external behavior at apply time.
+HIG waiver: no UI/design changes. Native Apple API documentation waiver: tooling invokes Tart/Xcode CLIs; no Swift/Virtualization SDK code is introduced, so applicable framework limitations are researched through Tart's implementation/FAQ/source, with real simulator smoke required. Additional GitHub/Apple Context7 resolves waived to respect the three-command limit; current primary documentation was fetched directly instead. Reconfirm external behavior at apply time.

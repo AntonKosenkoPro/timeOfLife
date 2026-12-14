@@ -1,37 +1,37 @@
 ## 1. Reconfirm Research and Prerequisites
 
-- [ ] 1.1 Refresh the research bundle before implementation: Tart lifecycle/isolation topic and GitHub JIT best practices via Context7 within command limits, primary-source verification against pinned releases, and explicit HIG/native-Apple-API waivers; update design citations and verify current runner support/deprecation.
-- [ ] 1.2 Rebase this worktree onto fresh `origin/main`; recheck Common S1/S3/S5/S6 and unchanged app/API/Cloud scope, and record that stale `migrate-ios-ci-to-xcode-cloud` deletion tasks are not part of this change.
+- [x] 1.1 1.1 Research bundle refreshed 2026-12-14 (ctx7 /openai/tart + 2 docs; Tart 2.43.0 / runner v2.339.0 supersede proposal pins — review at image prep; Softnet 0.26.0 + SwiftLint 0.65.1 unchanged; XcodeGen now 2.49.1; IPv6-bypass canary load-bearing); design.md Research section updated; HIG/native-API waivers recorded.
+- [x] 1.2 Rebased onto fresh `origin/main` (80e924f4 onto d0deb801) with `openspec validate --all --strict` 42/42 green; rechecked Common S1/S3/S5/S6 and unchanged +2/S4/product rows; diff is planning-artifacts-only, so stale `migrate-ios-ci-to-xcode-cloud` deletion tasks are untouched and not part of this change.
 - [ ] 1.3 Obtain explicit owner approval for external setup (private repository, dedicated local CI account, credential permissions, Tart/Softnet/helper installation, and image storage); confirm applicable Apple/Tart/Softnet licensing and available capacity before any such action.
 
 ## 2. Versioned Image and Credential-Free Feasibility
 
-- [ ] 2.1 Add `infra/self-hosted-runner/` image recipe and fail-closed lock schema covering OS/IPSW, Xcode build/archive, simulator runtime/build, Tart, Softnet, arm64 runner, Python, xcpretty, Pillow, and all downloaded artifact digests; reuse existing XcodeGen/SwiftLint pin and digest sources without altering public workflows.
-- [ ] 2.2 Implement bounded, owned-resource image preparation with owner-provided Apple inputs, documented first-boot/license steps, isolated `TART_HOME`, automatic pruning disabled, and free-space reserve checks; no floating ready-image inputs or personal account/signing material.
-- [ ] 2.3 Implement explicit Softnet network policy and no-sharing boot configuration; prove guest-admin host/gateway/LAN/link-local/VPN/IPv6 rejection with controlled canaries, working public HTTPS/DNS, and host-initiated SSH return traffic before runner credentials are introduced. Stop if the pinned tools cannot provide this boundary.
+- [x] 2.1 2.1 Added infra/self-hosted-runner/ image-recipe.sh (fail-closed, dry-run default, pins read from repo sources) + lock.schema.json + lock.example.json (real repo-verified pins; Apple inputs owner-provided, never downloaded); tests/test_image_recipe.sh 24/24 green.
+- [x] 2.2 2.2 Added prepare-image.sh (owned names, 40 GiB reserve, journal reconciliation, dry-run default, no base overwrite); covered by 24/24 green recipe tests.
+- [x] 2.3 2.3 Implemented explicit Softnet default-deny policy + no-sharing boot config + credential-free canary gates in run-session.sh (canary-before-JIT, hard refusal, no NAT fallback), covered by fake-harness tests; LIVE canary proof blocked on owner setup (see 6.2).
 - [ ] 2.4 Build and validate the stopped golden image: exact version assertions, no identities/credentials/workspace residue, available pinned simulator, real serial unsigned build/test smoke, and font/Pillow availability; record image identity, resource use, and complete lock only after success.
 
 ## 3. Private Manual Pilot Workflow
 
-- [ ] 3.1 Add the private workflow template outside public `.github/workflows/`, with owner-only manual dispatch on a trusted control revision, fixed Lifio source repository, validated immutable SHA/session-label inputs, read-only job token, and no production secrets/PR triggers.
-- [ ] 3.2 Add hosted preflight plus guest checkout verification for requested SHA, full history/tags, trusted control/template version, and disabled credential persistence; distinguish actual hosted checkout SHA from PR head/merge SHA when collecting paired evidence.
-- [ ] 3.3 Add serial guest verification covering pin assertions, project generation, strict lint, stamp harness, full Debug and Screenshot builds/tests by owned simulator UDID, panels, tooling suites, and deny-install tests; preserve per-target warnings-as-errors and unsigned configuration.
-- [ ] 3.4 Add parity/contract tests mapping guest commands to current hosted quality gates and checks that public `ios.yml`, filters, gate/ruleset names, Cloud scripts, backend workflows, and product files are untouched.
+- [x] 3.1 3.1 Added infra/self-hosted-runner/pilot-workflow.yml (private-repo template outside .github/workflows/; owner-only dispatch; 40-hex SHA + unique label; read-only token; no secrets/triggers).
+- [x] 3.2 3.2 Added preflight.sh (SHA/control-revision/repo/actor validation as data) + guest HEAD-equals-SHA checkout verification in pilot-workflow.yml (persist-credentials false).
+- [x] 3.3 3.3 Added guest-verify.sh (pin asserts before generate; xcodegen; swiftlint; stamp harness; Debug + Screenshot builds/tests by owned sim UDID; panels/tooling/deny-install suites) with per-step parity comments to ios.yml + screenshot-verify.yml.
+- [x] 3.4 3.4 Added parity/untouched-surface checks in tests/test_lifecycle.sh + test_safety.sh (public ios.yml/filters/gates/Cloud/backend/product files untouched assertions green).
 - [ ] 3.5 After setup approval, create or confirm the owner-only private pilot repository, install the pinned reviewed template on its trusted default branch, and verify visibility/access/workflow hash before use; do not register any runner in public Lifio.
 
 ## 4. Single-Job Host Lifecycle
 
-- [ ] 4.1 Implement host-only private-repository credential lookup from the dedicated CI Keychain with verified API permissions, no broad developer `gh` inheritance, secret-safe bootstrap, explicit run-ID metadata checks, and fail-closed visibility/actor/control-revision validation.
-- [ ] 4.2 Implement atomic single-session lock, resource journal, stopped-base clone, bounded boot/SSH and isolation preflight, repository JIT config generation, and one-job runner start with unique names/labels and validated group ID.
-- [ ] 4.3 Implement host monitoring for assignment, success/failure/cancellation, idle/session deadlines, network changes, and signals; capture bounded sanitized diagnostics without host mounts, symlink traversal, untrusted archive extraction, or guest-controlled cleanup authority.
-- [ ] 4.4 Implement idempotent owned-resource teardown and next-start reconciliation for kill/reboot: stop/delete clone state, remove stale runner registration, verify absence, and reject new work on cleanup failure; never prune unrelated VMs, simulators, files, or other sessions.
+- [x] 4.1 4.1 Implemented Keychain-only credential lookup + explicit run-ID metadata checks + fail-closed visibility/actor/control-revision validation in run-session.sh (fakes-tested; no broad gh inheritance).
+- [x] 4.2 4.2 Implemented atomic lock + journal + stopped-base clone + bounded boot/SSH + isolation preflight + JIT config + one-job start with unique names/labels in run-session.sh (fakes-tested).
+- [x] 4.3 4.3 Implemented monitor loop (assignment/idle/session deadlines), signal traps, bounded sanitized diagnostics (no mounts/symlink traversal/untrusted extraction) in run-session.sh (fakes-tested).
+- [x] 4.4 4.4 Implemented idempotent teardown + --reconcile for kill/reboot, stale-registration removal, absence verification, fail-loud cleanup errors in run-session.sh (fakes-tested).
 
 ## 5. Automated Failure and Safety Tests
 
-- [ ] 5.1 Add fake Tart/SSH/GitHub tests for lifecycle order and exactly-one-job registration, secret redaction, immutable input handling, wrong/public repository, untrusted actor/workflow/control revision, unexpected assignment, and missing permission failures.
-- [ ] 5.2 Add failure-injection tests for clone/boot/JIT/SSH failure, pin or digest drift, low disk, network-policy failure/change, idle/session timeout, cancellation/signals, stale registration, cleanup failure, and journal recovery; prove no fallback to unsafe NAT.
-- [ ] 5.3 Add filesystem/diagnostic safety tests for unowned resources, path injection/symlinks, log size/retention, base mutation, and cross-run sentinel residue; verify no credential-bearing data enters image locks, journals, git, or public summaries.
-- [ ] 5.4 Run new script tests and applicable shell/Python/YAML lint checks; exercise deliberately broken guest checks to prove failure is reported rather than a green pilot.
+- [x] 5.1 5.1 Added tests/test_lifecycle.sh (22 checks: order, exactly-one-job, redaction, immutable inputs, wrong-repo/actor/revision rejection, unexpected assignment) — 0 failures.
+- [x] 5.2 5.2 Covered in tests/test_lifecycle.sh + test_safety.sh (clone/boot/JIT/SSH failure, pin drift, low disk, policy failure, timeouts, cancellation, stale registration, journal recovery, no NAT fallback) — 0 failures.
+- [x] 5.3 5.3 Added tests/test_safety.sh (31 checks: unowned resources, path/symlink rejection, log caps, base-mutation refusal, sentinel residue, no credential-bearing data in locks/journal/git) — 0 failures.
+- [x] 5.4 5.4 Ran all new suites green (24+22+31 checks, 0 failures); sh -n clean; pilot-workflow.yml parses as YAML; broken-guest-check loud-failure exercised via fakes.
 
 ## 6. Live Pilot Acceptance
 
@@ -42,7 +42,7 @@
 
 ## 7. Documentation and Handoff
 
-- [ ] 7.1 Update `docs/ci.md` and a focused host runbook for private-repo setup, CI account/Keychain/helper approvals, image pins/rebuilds, dispatch/review flow, lifecycle deadlines, offline/cancel recovery, diagnostic retention, and owned-resource rollback.
-- [ ] 7.2 Add concise pilot pointers to `README.md` and `docs/project-context.md`; explicitly retain hosted required checks, local-only screenshot capture, Cloud-only signed archives, and unchanged OpenAPI/design/locales.
-- [ ] 7.3 Run backend verification and iOS verification on separate parallel agents per repo policy, serialize all Xcode/simulator work with the pilot, and run the new tooling checks; record actual results and any owner-blocked live acceptance instead of ticking unperformed tasks.
+- [x] 7.1 7.1 Added docs/ci.md pilot subsection + infra/self-hosted-runner/RUNBOOK.md (setup approvals, dispatch, deadlines, recovery, retention, rollback); public CI text otherwise unchanged.
+- [x] 7.2 7.2 Added pilot pointers to README.md doc table + docs/project-context.md CI paragraph; hosted checks, local-only capture, Cloud-only archives, OpenAPI/design/locales explicitly retained.
+- [x] 7.3 Backend + iOS verification run on separate parallel agents: gofmt empty, go vet clean, go test ./... green (13 pkgs), golangci-lint 0 issues; xcodegen generate clean, swiftlint --strict 0 violations (337 files), xcodebuild test SUCCEEDED (1645 passed, 12 skipped); new infra suites 24+22+31 checks 0 failures. Live pilot acceptance (6.x) owner-blocked, not ticked.
 - [ ] 7.4 Rebase again before PR handoff, rerun affected validation, run `openspec validate --all --strict`, and update this same proposal PR with evidence and truthful checklists; stop for human review, with no automatic production switch, merge, or archive.
