@@ -23,4 +23,12 @@ struct NotesScanTextTests {
         #expect(!NotesEditorTextView.shouldApplyExternalText(hasMarkedText: false, current: "a", incoming: "a"))
         #expect(NotesEditorTextView.shouldApplyExternalText(hasMarkedText: false, current: "a", incoming: "b"))
     }
+
+    @Test("placeholder hides while a scan preview is composed")
+    func placeholderHidesDuringComposition() {
+        #expect(NotesEditorTextView.showsPlaceholder(draftIsEmpty: true, hasMarkedText: false))
+        #expect(!NotesEditorTextView.showsPlaceholder(draftIsEmpty: true, hasMarkedText: true))
+        #expect(!NotesEditorTextView.showsPlaceholder(draftIsEmpty: false, hasMarkedText: true))
+        #expect(!NotesEditorTextView.showsPlaceholder(draftIsEmpty: false, hasMarkedText: false))
+    }
 }

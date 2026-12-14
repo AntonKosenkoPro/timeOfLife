@@ -45,6 +45,9 @@ struct NotesEditorPage: View {
     let confirmReview: ((String) async -> Bool)?
     /// Local draft: the caller sees exactly one update, on save.
     @State private var draft: String
+    /// Whether the responder holds provisional marked text (scan preview):
+    /// hides the empty-state overlay without touching the draft.
+    @State private var isComposing = false
     /// Failed over-limit save attempts; keys the shake animation.
     @State private var shakeAttempts = 0
     @FocusState private var fieldFocused: Bool
@@ -92,7 +95,12 @@ struct NotesEditorPage: View {
     private var isOverLimit: Bool { NotesCounter.isOverLimit(draft) }
 
     var body: some View {
-        NotesEditorTextView(text: $draft, isInputDisabled: isInputDisabled, focused: $fieldFocused)
+        NotesEditorTextView(
+            text: $draft,
+            isInputDisabled: isInputDisabled,
+            focused: $fieldFocused,
+            isComposing: $isComposing
+        )
             // Focus engine binding (the pre-bridge TextEditor contract):
             // `.focused` drives the text view's first responder through
             // SwiftUI's focus system. The bridge's updateUIView re-assertion
@@ -102,7 +110,7 @@ struct NotesEditorPage: View {
             .disabled(isInputDisabled)
             .onChange(of: draft) { _, newValue in onTextChange?(newValue) }
             .overlay(alignment: .topLeading) {
-                if draft.isEmpty {
+                if NotesEditorTextView.showsPlaceholder(draftIsEmpty: draft.isEmpty, hasMarkedText: isComposing) {
                     Text(L10n.notesEditorPlaceholder.text)
                         .font(.body)
                         .foregroundStyle(Theme.textSecondary)

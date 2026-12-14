@@ -15,6 +15,11 @@ struct NotesEditorTextView: UIViewRepresentable {
     @Binding var text: String
     var isInputDisabled: Bool
     var focused: FocusState<Bool>.Binding
+    /// Whether the responder holds provisional marked text (scan preview or
+    /// IME composition). Mirrored out so the page can hide its empty-state
+    /// placeholder while a preview is visibly composed — without publishing
+    /// the preview to `text` (draft, counter, and dirty state stay clean).
+    @Binding var isComposing: Bool
 
     /// Whether the Scan Text accessory should be visible. Pure gate so the
     /// button never appears as a dead control: hidden whenever notes input
@@ -28,6 +33,13 @@ struct NotesEditorTextView: UIViewRepresentable {
     /// composing a preview — provisional, never draft state.
     static func shouldPublishText(hasMarkedText: Bool) -> Bool {
         !hasMarkedText
+    }
+
+    /// Whether the empty-state placeholder should show. An empty draft with
+    /// an active composition still renders the preview text in the field, so
+    /// the placeholder must step aside until the preview commits or clears.
+    static func showsPlaceholder(draftIsEmpty: Bool, hasMarkedText: Bool) -> Bool {
+        draftIsEmpty && !hasMarkedText
     }
 
     /// Whether an external binding write may overwrite the view's text.
@@ -154,7 +166,11 @@ struct NotesEditorTextView: UIViewRepresentable {
         }
 
         func textViewDidChange(_ textView: UITextView) {
-            guard NotesEditorTextView.shouldPublishText(hasMarkedText: textView.markedTextRange != nil) else {
+            let composing = textView.markedTextRange != nil
+            if parent.isComposing != composing {
+                parent.isComposing = composing
+            }
+            guard NotesEditorTextView.shouldPublishText(hasMarkedText: composing) else {
                 return
             }
             let next = textView.text ?? ""
@@ -171,6 +187,9 @@ struct NotesEditorTextView: UIViewRepresentable {
         func textViewDidEndEditing(_ textView: UITextView) {
             observedResign = true
             parent.focused.wrappedValue = false
+            // Composition cannot survive resign: clear a stale composing flag
+            // so the placeholder restores even if the final didChange raced it.
+            parent.isComposing = false
         }
     }
 }
