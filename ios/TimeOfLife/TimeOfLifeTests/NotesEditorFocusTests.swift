@@ -26,6 +26,15 @@ struct NotesEditorFocusTests {
         )
     }
 
+    @Test("scroll dismisses the keyboard interactively")
+    func scrollDismissModeIsInteractive() async throws {
+        let ctx = try await makeHostedEditor()
+        #expect(
+            ctx.textView.keyboardDismissMode == .interactive,
+            "scroll-away dismissal lost: the bridge must carry the page's interactive dismiss mode"
+        )
+    }
+
     // MARK: - Helpers
 
     private func makeHostedEditor() async throws -> HostedEditor {

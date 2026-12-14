@@ -63,6 +63,11 @@ struct NotesEditorTextView: UIViewRepresentable {
         textView.isEditable = !isInputDisabled
         textView.isSelectable = true
         textView.isScrollEnabled = true
+        // Restores the page's `.scrollDismissesKeyboard(.interactively)`
+        // contract (the pre-bridge TextEditor semantic): the modifier does
+        // not reach a UIKit-owned scroll view, whose dismiss mode defaults
+        // to `.none`.
+        textView.keyboardDismissMode = .interactive
         textView.autocapitalizationType = .sentences
         textView.autocorrectionType = .yes
         textView.returnKeyType = .default
