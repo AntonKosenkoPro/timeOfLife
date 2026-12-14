@@ -78,7 +78,18 @@ struct NotesEditorTextView: UIViewRepresentable {
         uiView.isEditable = !isInputDisabled
         refreshScanAccessory(uiView)
         if focused.wrappedValue, !uiView.isFirstResponder, !context.coordinator.observedResign {
-            _ = uiView.becomeFirstResponder()
+            // A synchronous request here is unreliable: this update pass can
+            // itself be triggered by the focus change, and UIKit may drop a
+            // first-responder claim made inside it. Defer one runloop turn
+            // so the claim lands outside the SwiftUI transaction (the page's
+            // `.focused` binding stays the primary driver). Guards re-read
+            // at fire time (pop, manual refocus, freeze).
+            DispatchQueue.main.async { [weak uiView, weak coordinator = context.coordinator] in
+                guard let uiView, let coordinator, uiView.window != nil,
+                      uiView.isEditable, !uiView.isFirstResponder,
+                      !coordinator.observedResign else { return }
+                _ = uiView.becomeFirstResponder()
+            }
         }
     }
 

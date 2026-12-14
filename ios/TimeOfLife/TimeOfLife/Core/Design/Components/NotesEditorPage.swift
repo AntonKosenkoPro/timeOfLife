@@ -93,6 +93,11 @@ struct NotesEditorPage: View {
 
     var body: some View {
         NotesEditorTextView(text: $draft, isInputDisabled: isInputDisabled, focused: $fieldFocused)
+            // Focus engine binding (the pre-bridge TextEditor contract):
+            // `.focused` drives the text view's first responder through
+            // SwiftUI's focus system. The bridge's updateUIView re-assertion
+            // stays as backup for engine misses (e.g. re-acquire races).
+            .focused($fieldFocused)
             .background(Theme.transparent)
             .disabled(isInputDisabled)
             .onChange(of: draft) { _, newValue in onTextChange?(newValue) }
