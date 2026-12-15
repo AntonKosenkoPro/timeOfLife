@@ -35,6 +35,43 @@ struct NotesEditorFocusTests {
         )
     }
 
+    @Test("scan accessory follows the availability gate")
+    func scanAccessoryFollowsGate() async throws {
+        let probe = AccessoryProbe()
+        let host = UIHostingController(rootView: AccessoryHarness(probe: probe))
+        let window = UIWindow(frame: UIScreen.main.bounds)
+        window.rootViewController = host
+        window.makeKeyAndVisible()
+        host.view.setNeedsLayout()
+        host.view.layoutIfNeeded()
+        let textView = try #require(
+            await notesTextView(in: host.view),
+            "notes UITextView never materialized"
+        )
+        await pump()
+        let canPerform = textView.canPerformAction(
+            #selector(UIResponder.captureTextFromCamera(_:)),
+            withSender: nil
+        )
+        #expect(
+            (textView.inputAccessoryView != nil)
+                == NotesEditorTextView.shouldShowScan(isInputDisabled: false, canPerformScan: canPerform),
+            "accessory wiring ignores the availability gate"
+        )
+        probe.disabled = true
+        await pump()
+        let canPerformDisabled = textView.canPerformAction(
+            #selector(UIResponder.captureTextFromCamera(_:)),
+            withSender: nil
+        )
+        #expect(
+            (textView.inputAccessoryView != nil)
+                == NotesEditorTextView.shouldShowScan(isInputDisabled: true, canPerformScan: canPerformDisabled),
+            "accessory wiring ignores the disabled gate"
+        )
+        _ = (window, host)
+    }
+
     // MARK: - Helpers
 
     private func makeHostedEditor() async throws -> HostedEditor {
@@ -79,5 +116,31 @@ struct NotesEditorFocusTests {
         let textView: UITextView
         let window: UIWindow
         let host: UIHostingController<NotesEditorPage>
+    }
+
+    @MainActor
+    final class AccessoryProbe: ObservableObject {
+        @Published var disabled = false
+    }
+
+    private struct AccessoryHarness: View {
+        @ObservedObject var probe: AccessoryProbe
+        @State private var text = ""
+        @State private var composing = false
+        @FocusState private var focused: Bool
+
+        var body: some View {
+            NotesEditorTextView(
+                text: $text,
+                isInputDisabled: probe.disabled,
+                focused: $focused,
+                isComposing: $composing
+            )
+        }
+    }
+
+    /// Yields to the main runloop so SwiftUI applies pending state updates.
+    private func pump(_ nanoseconds: UInt64 = 100_000_000) async {
+        try? await Task.sleep(nanoseconds: nanoseconds)
     }
 }

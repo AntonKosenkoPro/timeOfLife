@@ -75,11 +75,6 @@ struct NotesEditorTextView: UIViewRepresentable {
         textView.accessibilityIdentifier = "NotesEditorTextView"
         context.coordinator.scanContainer = makeScanAccessory(for: textView, coordinator: context.coordinator)
         refreshScanAccessory(textView)
-        if focused.wrappedValue {
-            DispatchQueue.main.async { [weak textView] in
-                _ = textView?.becomeFirstResponder()
-            }
-        }
         return textView
     }
 
@@ -94,20 +89,13 @@ struct NotesEditorTextView: UIViewRepresentable {
         }
         uiView.isEditable = !isInputDisabled
         refreshScanAccessory(uiView)
-        if focused.wrappedValue, !uiView.isFirstResponder, !context.coordinator.observedResign {
-            // A synchronous request here is unreliable: this update pass can
-            // itself be triggered by the focus change, and UIKit may drop a
-            // first-responder claim made inside it. Defer one runloop turn
-            // so the claim lands outside the SwiftUI transaction (the page's
-            // `.focused` binding stays the primary driver). Guards re-read
-            // at fire time (pop, manual refocus, freeze).
-            DispatchQueue.main.async { [weak uiView, weak coordinator = context.coordinator] in
-                guard let uiView, let coordinator, uiView.window != nil,
-                      uiView.isEditable, !uiView.isFirstResponder,
-                      !coordinator.observedResign else { return }
-                _ = uiView.becomeFirstResponder()
-            }
-        }
+        // First responder is owned by SwiftUI's focus engine through the
+        // page's `.focused` binding — deliberately no manual
+        // `becomeFirstResponder` here. A manual claim issued from this pass
+        // never fires (a bare `FocusState` write without a `.focused`
+        // participant does not reach the representable), and any deferred
+        // block would carry a stale intent across pop/clear. The delegate
+        // echo below keeps the binding truthful for the engine instead.
     }
 
     /// Builds the slim leading icon-plus-label accessory. The visible
@@ -160,11 +148,6 @@ struct NotesEditorTextView: UIViewRepresentable {
         var parent: NotesEditorTextView
         var scanContainer: UIView?
         weak var scanButton: UIButton?
-        /// End-echo latch (PlannerComposerField precedent): a genuine resign
-        /// blocks re-acquire until a genuine begin, so interactive keyboard
-        /// dismissal via scroll never snaps the keyboard back via a stale
-        /// focus intent.
-        private(set) var observedResign = false
 
         init(_ parent: NotesEditorTextView) {
             self.parent = parent
@@ -185,12 +168,13 @@ struct NotesEditorTextView: UIViewRepresentable {
         }
 
         func textViewDidBeginEditing(_ textView: UITextView) {
-            observedResign = false
+            // Echoes UIKit-side focus back into the binding so the page's
+            // focus intent stays truthful when the system resigns or grabs
+            // first responder out of band (the engine owns the claim itself).
             parent.focused.wrappedValue = true
         }
 
         func textViewDidEndEditing(_ textView: UITextView) {
-            observedResign = true
             parent.focused.wrappedValue = false
             // Composition cannot survive resign: clear a stale composing flag
             // so the placeholder restores even if the final didChange raced it.
