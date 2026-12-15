@@ -106,16 +106,17 @@ Simulator first (iPad + iPhone Duo sims), then a real iPad + Duo where available
 6. [ ] **History/Profile columns** — on a wide window History stays a single readable column (day labels aligned to the entry icons in-list, pinned, and while searching; query retained across resize) and Profile stays a single readable pushed column with working Back.
 7. [ ] **Keyboard + large type + VoiceOver** — with the keyboard open, at the largest accessibility sizes, and with VoiceOver on, no core action clips or shrinks below 44pt; where panes cannot fit, the single-column fallback appears with drafts intact.
 
-## History row copy actions (add-history-copy-actions)
+## History row copy actions (add-history-copy-actions, show-history-notes-in-preview)
 
-Simulator or device, signed-in or guest (offline works). Seed entries with exact-case names, one entry with multiline notes, and one entry with empty notes.
+Simulator or device, signed-in or guest (offline works). Seed entries with exact-case names, one entry with multiline notes, one entry with a long note, and one entry with empty notes.
 
 1. [ ] **Copy name** — long-press a saved History row; the menu offers **Copy name**; choosing it then pasting (entry editor notes field, Notes app) yields the exact saved name with its original casing and nothing else.
-2. [ ] **Copy notes hidden when blank** — long-press the empty-notes row; the menu offers **Copy name** only, with no **Copy notes** item.
+2. [ ] **Copy notes hidden when blank** — long-press the empty-notes row; the menu offers **Copy name** only, with no **Copy notes** item, and the preview is the default row preview with no notes section.
 3. [ ] **Full notes from a search result** — search so a multiline note shows a shortened `Notes:` excerpt; long-press that row and copy notes; the paste holds the full stored text with line breaks, not the excerpt.
-4. [ ] **Dismiss writes nothing** — copy a name, then open the menu on another row and dismiss it; pasting still yields the first value and no editor opens.
-5. [ ] **Tap and gestures unchanged** — tapping any row still pushes the entry form; scrolling, pull-to-refresh, and the search query survive the menu; swiping a row reveals no action.
-6. [ ] **VoiceOver** — with VoiceOver on, focus a row; both applicable copy commands are invocable without opening the editor, and the row label still never reads the full hidden note.
+4. [ ] **Notes preview** — long-press an entry with a short multiline note; the preview shows that entry's summary and its own full note with line breaks, while regular rows show no note text. Long-press the long-note entry; the preview starts at the beginning of the note and marks omitted text with an ellipsis. Same-name rows with different notes preview their own note.
+5. [ ] **Dismiss writes nothing** — copy a name, then open the menu on another row and dismiss it; pasting still yields the first value and no editor opens.
+6. [ ] **Tap and gestures unchanged** — tapping any row still pushes the entry form; scrolling, pull-to-refresh, and the search query survive the menu; swiping a row reveals no action.
+7. [ ] **VoiceOver** — with VoiceOver on, focus a row; both applicable copy commands are invocable without opening the editor, and the row label still never reads the full hidden note.
 
 ## Live Activities
 

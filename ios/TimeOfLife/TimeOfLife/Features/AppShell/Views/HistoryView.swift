@@ -340,41 +340,7 @@ struct HistoryView: View {
             ForEach(vm.dayGroups) { group in
                 Section {
                     ForEach(group.entries) { entry in
-                        EntryRow(
-                            entry: entry,
-                            icon: vm.icon(for: entry),
-                            categoryNames: vm.categoryNames(for: entry),
-                            timeframeText: vm.timeframeText(for: entry),
-                            durationText: vm.durationText(for: entry),
-                            isInProgress: vm.isInProgress(entry),
-                            hasNotes: vm.hasNotes(for: entry),
-                            searchPresentation: vm.searchPresentation(for: entry)
-                        )
-                        .listRowInsets(EdgeInsets(
-                            top: 0,
-                            leading: Theme.spacingMedium,
-                            bottom: 0,
-                            trailing: Theme.spacingMedium
-                        ))
-                        .listRowBackground(Color.clear)
-                        .listRowSeparator(.hidden)
-                        // Tap → pushed unified entry form on this tab's
-                        // History path (history D6 as amended). Long-press
-                        // opens the copy-only menu (copy name/notes; no
-                        // swipe or row-level edit/delete actions).
-                        .contentShape(Rectangle())
-                        .onTapGesture { shell.historyPath.append(.entry(entry)) }
-                        .accessibilityAddTraits(.isButton)
-                        .contextMenu {
-                            ForEach(HistoryCopyActions.actions(for: entry), id: \.self) { action in
-                                copyCommand(action, for: entry)
-                            }
-                        }
-                        .accessibilityActions {
-                            ForEach(HistoryCopyActions.actions(for: entry), id: \.self) { action in
-                                copyCommand(action, for: entry)
-                            }
-                        }
+                        historyRow(for: entry)
                     }
                 } header: {
                     SectionHeader(
@@ -393,6 +359,68 @@ struct HistoryView: View {
             await pull.refresh()
         }
         .accessibilityIdentifier("HistoryList")
+    }
+
+    /// One History row with tap, copy menu, and VoiceOver actions.
+    /// Entries with non-blank notes get a custom notes preview alongside
+    /// the menu; blank-note entries keep the system default row preview.
+    /// Regular row rendering, search display, and tap-to-edit stay in
+    /// `EntryRow` and the navigation path.
+    @ViewBuilder
+    private func historyRow(for entry: TimeEntry) -> some View {
+        let base = EntryRow(
+            entry: entry,
+            icon: vm.icon(for: entry),
+            categoryNames: vm.categoryNames(for: entry),
+            timeframeText: vm.timeframeText(for: entry),
+            durationText: vm.durationText(for: entry),
+            isInProgress: vm.isInProgress(entry),
+            hasNotes: vm.hasNotes(for: entry),
+            searchPresentation: vm.searchPresentation(for: entry)
+        )
+        .listRowInsets(EdgeInsets(
+            top: 0,
+            leading: Theme.spacingMedium,
+            bottom: 0,
+            trailing: Theme.spacingMedium
+        ))
+        .listRowBackground(Color.clear)
+        .listRowSeparator(.hidden)
+        // Tap → pushed unified entry form on this tab's
+        // History path (history D6 as amended). Long-press
+        // opens the copy-only menu (copy name/notes; no
+        // swipe or row-level edit/delete actions).
+        .contentShape(Rectangle())
+        .onTapGesture { shell.historyPath.append(.entry(entry)) }
+        .accessibilityAddTraits(.isButton)
+        .accessibilityActions {
+            ForEach(HistoryCopyActions.actions(for: entry), id: \.self) { action in
+                copyCommand(action, for: entry)
+            }
+        }
+        if HistoryContextPreview.showsNotes(for: entry) {
+            base
+                .contextMenu {
+                    ForEach(HistoryCopyActions.actions(for: entry), id: \.self) { action in
+                        copyCommand(action, for: entry)
+                    }
+                } preview: {
+                    HistoryContextPreview(
+                        entry: entry,
+                        icon: vm.icon(for: entry),
+                        categoryNames: vm.categoryNames(for: entry),
+                        timeframeText: vm.timeframeText(for: entry),
+                        durationText: vm.durationText(for: entry)
+                    )
+                }
+        } else {
+            base
+                .contextMenu {
+                    ForEach(HistoryCopyActions.actions(for: entry), id: \.self) { action in
+                        copyCommand(action, for: entry)
+                    }
+                }
+        }
     }
 
     /// One row copy command: the localized label with the exact stored
