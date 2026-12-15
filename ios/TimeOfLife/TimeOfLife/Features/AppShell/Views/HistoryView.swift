@@ -474,9 +474,9 @@ struct HistoryView: View {
 
     /// One row copy command: the localized label with its icon, writing the
     /// exact stored field to the clipboard on selection. Explicit primary
-    /// foreground keeps the native menu tint for icon + text (immune to
-    /// the app-wide accent tint); Delete's red comes from its destructive
-    /// role instead.
+    /// foreground + tint keeps the native menu look for icon + text
+    /// (the menu symbol takes tint, which otherwise inherits the app-wide
+    /// accent); Delete's red comes from its destructive role + danger tint.
     private func copyCommand(
         _ action: HistoryCopyActions.Action,
         for entry: TimeEntry
@@ -489,11 +489,14 @@ struct HistoryView: View {
                 systemImage: HistoryCopyActions.iconName(for: action)
             )
             .foregroundStyle(Theme.textPrimary)
+            .tint(Theme.textPrimary)
         }
     }
 
     /// One row delete command: destructive trash item staging the pressed
     /// entry for confirmation — nothing is removed until the alert confirms.
+    /// Danger tint keeps the trash icon natively red alongside the
+    /// role-driven red text.
     private func deleteCommand(for entry: TimeEntry) -> some View {
         Button(role: .destructive) {
             pendingDeleteEntry = entry
@@ -502,6 +505,7 @@ struct HistoryView: View {
                 L10n.entryDeleteConfirm.text,
                 systemImage: HistoryCopyActions.iconName(for: .deleteEntry)
             )
+            .tint(Theme.danger)
         }
     }
 
