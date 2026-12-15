@@ -423,7 +423,7 @@ struct HistoryView: View {
             bottom: 0,
             trailing: Theme.spacingMedium
         ))
-        .listRowBackground(Color.clear)
+        .listRowBackground(Theme.transparent)
         .listRowSeparator(.hidden)
         // Tap → pushed unified entry form on this tab's
         // History path (history D6 as amended). Long-press

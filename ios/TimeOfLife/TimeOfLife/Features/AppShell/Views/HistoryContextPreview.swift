@@ -76,8 +76,9 @@ struct HistoryContextPreview: View {
                     // Bounded display-only truncation: full text stays in
                     // the entry and in Copy notes; relax the cap for very
                     // large Dynamic Type so content stays reachable instead
-                    // of shrinking the text.
-                    .lineLimit(dynamicTypeSize >= .xxLarge ? nil : 4)
+                    // of shrinking the text — always finite so overlong
+                    // notes still end with an ellipsis.
+                    .lineLimit(dynamicTypeSize >= .xxLarge ? 12 : 4)
                     .truncationMode(.tail)
             }
         }

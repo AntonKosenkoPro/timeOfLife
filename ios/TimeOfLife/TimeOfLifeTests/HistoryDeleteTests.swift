@@ -61,9 +61,11 @@ struct HistoryDeleteTests {
             return
         }
         #expect(try await store.entry(id: source.id) == nil)
-        let row = try await store.undoBufferMostRecent()
-        #expect(row != nil)
-        let restored = try await store.undoEntryDeletion(bufferID: row!.id)
+        guard let row = try await store.undoBufferMostRecent() else {
+            Issue.record("expected a buffered deletion row")
+            return
+        }
+        let restored = try await store.undoEntryDeletion(bufferID: row.id)
         #expect(restored?.id == source.id)
         #expect(try await store.entry(id: source.id)?.activityText == "Doomed")
     }
