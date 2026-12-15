@@ -473,7 +473,10 @@ struct HistoryView: View {
     }
 
     /// One row copy command: the localized label with its icon, writing the
-    /// exact stored field to the clipboard on selection.
+    /// exact stored field to the clipboard on selection. Explicit primary
+    /// foreground keeps the native menu tint for icon + text (immune to
+    /// the app-wide accent tint); Delete's red comes from its destructive
+    /// role instead.
     private func copyCommand(
         _ action: HistoryCopyActions.Action,
         for entry: TimeEntry
@@ -485,6 +488,7 @@ struct HistoryView: View {
                 action == .copyName ? L10n.historyCopyName.text : L10n.historyCopyNotes.text,
                 systemImage: HistoryCopyActions.iconName(for: action)
             )
+            .foregroundStyle(Theme.textPrimary)
         }
     }
 
