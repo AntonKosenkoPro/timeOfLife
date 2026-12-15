@@ -13,3 +13,9 @@
 - [x] 3.1 Re-run the red check as green. Cover distinct rows with the same name, a long multiline note with a later search match, empty and whitespace-only notes, full-text copying, and dismiss-without-copy. Verify the preview and menu with compact and wide layouts, large Dynamic Type, and VoiceOver; keep meaningful regression coverage and no temporary absence checks.
 - [x] 3.2 Update the History screen design and checklist (`Design/SCREENS/History.md`) and the History manual smoke checklist; update the component guidance if the shared component contract changes. Re-check FURPS Timetracking F13 and F16, describing the new preview without changing the search contract.
 - [x] 3.3 Run the required iOS and backend S5 linters, builds, and test suites, plus `openspec validate --all --strict`; record verification and any manual evidence outside git.
+
+## 4. Context-menu delete and icons
+
+- [x] 4.1 Test-first: record a failing check that **Delete** with confirmation removes the entry through the existing undo path and that every menu item carries its icon; repeat green after implementation with no temporary absence checks.
+- [x] 4.2 Implement **Delete** (trash icon, destructive red, confirmation alert naming the entry text, same LocalStore + undo-buffer removal, shared VoiceOver action) and `Label` icons on **Copy name** (`doc.on.doc`) / **Copy notes** (`note.text`); keep preview, copy payloads, row layout, and tap-to-edit unchanged.
+- [x] 4.3 Re-verify preview + delete + icons across unfiltered/search, blank notes, offline, compact/wide, large Dynamic Type, and VoiceOver; update `Design/SCREENS/History.md`, the History manual smoke checklist, and FURPS Timetracking F13; run linters, builds, suites, and `openspec validate --all --strict`.

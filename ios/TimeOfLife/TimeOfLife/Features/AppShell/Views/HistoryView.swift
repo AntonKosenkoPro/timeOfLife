@@ -55,6 +55,13 @@ struct HistoryView: View {
     @Binding var searchHidesTabBar: Bool
     /// App-owned clock (screenshot-capture seam; production `.live`).
     private let clock: AppClock
+    /// Entry awaiting delete confirmation (show-history-notes-in-preview):
+    /// set by the context-menu / VoiceOver Delete, cleared on cancel or
+    /// confirm so the alert never outlives its entry.
+    @State private var pendingDeleteEntry: TimeEntry?
+    /// Delete-write failure, surfaced with the shared persistence copy
+    /// (entry-form parity — no toast, no banner).
+    @State private var deleteErrorMessage: String?
 
     init(
         store: LocalStore,
@@ -359,13 +366,45 @@ struct HistoryView: View {
             await pull.refresh()
         }
         .accessibilityIdentifier("HistoryList")
+        // Destructive Delete confirmation (show-history-notes-in-preview):
+        // reuses the entry-form title/message/confirm copy — no new
+        // strings. Confirming removes through `deleteEntryUndoable`
+        // (durable undo buffer, shake-to-undo); dismissing leaves the entry
+        // and any draft unchanged.
+        .alert(
+            L10n.entryDeleteTitle.text,
+            isPresented: Binding(
+                get: { pendingDeleteEntry != nil },
+                set: { if !$0 { pendingDeleteEntry = nil } }
+            ),
+            presenting: pendingDeleteEntry
+        ) { entry in
+            Button(L10n.entryDeleteConfirm.text, role: .destructive) {
+                Task { await confirmDelete(entry) }
+            }
+            Button(L10n.logTimeCancel.text, role: .cancel) {
+                pendingDeleteEntry = nil
+            }
+        } message: { _ in
+            Text(L10n.entryDeleteMessage.text)
+        }
+        .alert(
+            deleteErrorMessage ?? "",
+            isPresented: Binding(
+                get: { deleteErrorMessage != nil },
+                set: { if !$0 { deleteErrorMessage = nil } }
+            )
+        ) {
+            Button(L10n.commonOk.text, role: .cancel) { deleteErrorMessage = nil }
+        }
     }
 
-    /// One History row with tap, copy menu, and VoiceOver actions.
+    /// One History row with tap, copy/delete menu, and VoiceOver actions.
     /// Entries with non-blank notes get a custom notes preview alongside
     /// the menu; blank-note entries keep the system default row preview.
-    /// Regular row rendering, search display, and tap-to-edit stay in
-    /// `EntryRow` and the navigation path.
+    /// Delete is always offered (destructive, alert-guarded) and reuses
+    /// the entry-form removal path. Regular row rendering, search display,
+    /// and tap-to-edit stay in `EntryRow` and the navigation path.
     @ViewBuilder
     private func historyRow(for entry: TimeEntry) -> some View {
         let base = EntryRow(
@@ -388,22 +427,19 @@ struct HistoryView: View {
         .listRowSeparator(.hidden)
         // Tap → pushed unified entry form on this tab's
         // History path (history D6 as amended). Long-press
-        // opens the copy-only menu (copy name/notes; no
-        // swipe or row-level edit/delete actions).
+        // opens the copy + delete menu (copy name/notes with icons,
+        // destructive delete with confirmation; no swipe or
+        // row-level edit actions).
         .contentShape(Rectangle())
         .onTapGesture { shell.historyPath.append(.entry(entry)) }
         .accessibilityAddTraits(.isButton)
         .accessibilityActions {
-            ForEach(HistoryCopyActions.actions(for: entry), id: \.self) { action in
-                copyCommand(action, for: entry)
-            }
+            rowMenuCommands(for: entry)
         }
         if HistoryContextPreview.showsNotes(for: entry) {
             base
                 .contextMenu {
-                    ForEach(HistoryCopyActions.actions(for: entry), id: \.self) { action in
-                        copyCommand(action, for: entry)
-                    }
+                    rowMenuCommands(for: entry)
                 } preview: {
                     HistoryContextPreview(
                         entry: entry,
@@ -416,25 +452,71 @@ struct HistoryView: View {
         } else {
             base
                 .contextMenu {
-                    ForEach(HistoryCopyActions.actions(for: entry), id: \.self) { action in
-                        copyCommand(action, for: entry)
-                    }
+                    rowMenuCommands(for: entry)
                 }
         }
     }
 
-    /// One row copy command: the localized label with the exact stored
-    /// field written to the clipboard on selection. Shared by the
-    /// context menu and the VoiceOver actions so both stay in sync with
-    /// `HistoryCopyActions.actions(for:)`.
+    /// The row's menu commands, shared by the context menu and the
+    /// VoiceOver actions so both stay in sync with
+    /// `HistoryCopyActions.actions(for:)`: copy writes the stored field to
+    /// the clipboard; delete stages the entry for alert confirmation.
+    @ViewBuilder
+    private func rowMenuCommands(for entry: TimeEntry) -> some View {
+        ForEach(HistoryCopyActions.actions(for: entry), id: \.self) { action in
+            if action == .deleteEntry {
+                deleteCommand(for: entry)
+            } else {
+                copyCommand(action, for: entry)
+            }
+        }
+    }
+
+    /// One row copy command: the localized label with its icon, writing the
+    /// exact stored field to the clipboard on selection.
     private func copyCommand(
         _ action: HistoryCopyActions.Action,
         for entry: TimeEntry
     ) -> some View {
-        Button(
-            action == .copyName ? L10n.historyCopyName.text : L10n.historyCopyNotes.text
-        ) {
+        Button {
             UIPasteboard.general.string = HistoryCopyActions.text(for: action, entry: entry)
+        } label: {
+            Label(
+                action == .copyName ? L10n.historyCopyName.text : L10n.historyCopyNotes.text,
+                systemImage: HistoryCopyActions.iconName(for: action)
+            )
+        }
+    }
+
+    /// One row delete command: destructive trash item staging the pressed
+    /// entry for confirmation — nothing is removed until the alert confirms.
+    private func deleteCommand(for entry: TimeEntry) -> some View {
+        Button(role: .destructive) {
+            pendingDeleteEntry = entry
+        } label: {
+            Label(
+                L10n.entryDeleteConfirm.text,
+                systemImage: HistoryCopyActions.iconName(for: .deleteEntry)
+            )
+        }
+    }
+
+    /// Deletes the pressed entry into the durable undo buffer (same
+    /// `deleteEntryUndoable` path as the entry form — no outbox row yet,
+    /// shake-to-undo restores it) and reloads the groups. Already missing
+    /// elsewhere is the desired end state; a persistence failure surfaces
+    /// the shared error copy.
+    private func confirmDelete(_ entry: TimeEntry) async {
+        pendingDeleteEntry = nil
+        do {
+            switch try await container.localStore.deleteEntryUndoable(id: entry.id) {
+            case .deleted, .missing:
+                await invalidateReloadAndRegister()
+            case .failure:
+                deleteErrorMessage = L10n.errorLocalPersistence.text
+            }
+        } catch {
+            deleteErrorMessage = L10n.errorLocalPersistence.text
         }
     }
 

@@ -2,15 +2,16 @@ import Testing
 import Foundation
 @testable import TimeOfLife
 
-/// Pins the History copy-only menu payload mapping
-/// (add-history-copy-actions change, history-entry-list spec): the menu
-/// offers Copy name always and Copy notes only for non-blank notes, and
-/// each command copies the exact stored field — the name verbatim, the
-/// full notes with whitespace and line breaks intact (never the
-/// whitespace-collapsed search excerpt). The system menu and pasteboard
-/// write themselves are not unit-assertable, so these tests pin the
-/// helpers the view consumes; the menu presentation is covered by the
-/// manual simulator checklist in `docs/manual-testing.md`.
+/// Pins the History row menu payload mapping
+/// (add-history-copy-actions + show-history-notes-in-preview changes,
+/// history-entry-list spec): the menu offers Copy name always, Copy notes
+/// only for non-blank notes, and Delete always last; each copy command
+/// copies the exact stored field — the name verbatim, the full notes with
+/// whitespace and line breaks intact (never the whitespace-collapsed search
+/// excerpt). The system menu, alert, and pasteboard writes themselves are
+/// not unit-assertable, so these tests pin the helpers the view consumes;
+/// the menu presentation is covered by the manual simulator checklist in
+/// `docs/manual-testing.md`.
 @MainActor
 @Suite("History copy actions")
 struct HistoryCopyTests {
@@ -30,16 +31,16 @@ struct HistoryCopyTests {
         )
     }
 
-    @Test("Copy name is always offered, Copy notes only for non-blank notes")
+    @Test("Copy name is always offered, Copy notes only for non-blank notes, Delete always last")
     func menuEligibility() {
-        #expect(HistoryCopyActions.actions(for: entry(notes: "")) == [.copyName])
-        #expect(HistoryCopyActions.actions(for: entry(notes: "   ")) == [.copyName])
-        #expect(HistoryCopyActions.actions(for: entry(notes: "\n  \n")) == [.copyName])
+        #expect(HistoryCopyActions.actions(for: entry(notes: "")) == [.copyName, .deleteEntry])
+        #expect(HistoryCopyActions.actions(for: entry(notes: "   ")) == [.copyName, .deleteEntry])
+        #expect(HistoryCopyActions.actions(for: entry(notes: "\n  \n")) == [.copyName, .deleteEntry])
         #expect(
-            HistoryCopyActions.actions(for: entry(notes: "leg day")) == [.copyName, .copyNotes]
+            HistoryCopyActions.actions(for: entry(notes: "leg day")) == [.copyName, .copyNotes, .deleteEntry]
         )
         #expect(
-            HistoryCopyActions.actions(for: entry(notes: "  padded  ")) == [.copyName, .copyNotes]
+            HistoryCopyActions.actions(for: entry(notes: "  padded  ")) == [.copyName, .copyNotes, .deleteEntry]
         )
     }
 
@@ -76,7 +77,7 @@ struct HistoryCopyTests {
         let first = entry(id: "e1", name: "First", notes: "first notes")
         let second = entry(id: "e2", name: "Second", notes: "")
         #expect(HistoryCopyActions.text(for: .copyName, entry: second) == "Second")
-        #expect(HistoryCopyActions.actions(for: second) == [.copyName])
+        #expect(HistoryCopyActions.actions(for: second) == [.copyName, .deleteEntry])
         #expect(HistoryCopyActions.text(for: .copyNotes, entry: first) == "first notes")
     }
 }
