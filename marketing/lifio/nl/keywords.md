@@ -1,0 +1,1 @@
+timer,tijdregistratie,logboek,activiteiten,categorieën,statistieken,offline,studie
