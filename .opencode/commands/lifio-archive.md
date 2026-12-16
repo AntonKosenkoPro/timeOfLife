@@ -1,5 +1,5 @@
 ---
-model: opencode-go/muse-spark-1.3-contributor#xhigh
+model: opencode-go/muse-ember-1.1#max
 description: "Archive a completed change (Lifio-owned wrapper; survives openspec update)"
 ---
 

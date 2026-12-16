@@ -1,5 +1,5 @@
 ---
-model: openai/gpt-6.2-sol#high
+model: openai/gpt-6.3-astra#high
 description: "Propose a change and open a proposal PR (Lifio-owned wrapper; survives openspec update)"
 ---
 

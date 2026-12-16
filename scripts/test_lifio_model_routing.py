@@ -19,11 +19,11 @@ COMMANDS = REPO / ".opencode" / "commands"
 
 # wrapper -> (expected model, expected skill id)
 WRAPPERS = {
-    "lifio-explore": ("openai/gpt-6.2-sol#high", "openspec-explore"),
-    "lifio-propose": ("openai/gpt-6.2-sol#high", "openspec-propose"),
-    "lifio-apply": ("opencode-go/muse-spark-1.3-contributor#xhigh", "openspec-apply-change"),
-    "lifio-archive": ("opencode-go/muse-spark-1.3-contributor#xhigh", "openspec-archive-change"),
-    "lifio-pr": ("opencode-go/muse-spark-1.3-contributor#xhigh", "process-pr"),
+    "lifio-explore": ("openai/gpt-6.3-astra#high", "openspec-explore"),
+    "lifio-propose": ("openai/gpt-6.3-astra#high", "openspec-propose"),
+    "lifio-apply": ("opencode-go/muse-ember-1.1#max", "openspec-apply-change"),
+    "lifio-archive": ("opencode-go/muse-ember-1.1#max", "openspec-archive-change"),
+    "lifio-pr": ("opencode-go/muse-ember-1.1#max", "process-pr"),
 }
 
 # generated files that must stay upstream/unpinned
@@ -92,7 +92,7 @@ class ConfigShapeTests(unittest.TestCase):
     no legacy per-agent keys, variants within the confirmed set.
     """
 
-    CONFIRMED_VARIANTS = {"low", "medium", "high", "xhigh"}
+    CONFIRMED_VARIANTS = {"low", "medium", "high", "xhigh", "max"}
 
     def setUp(self):
         import json

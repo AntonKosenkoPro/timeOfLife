@@ -1,5 +1,5 @@
 ---
-model: openai/gpt-6.2-sol#high
+model: openai/gpt-6.3-astra#high
 description: "Explore mode (Lifio-owned wrapper; survives openspec update)"
 ---
 
