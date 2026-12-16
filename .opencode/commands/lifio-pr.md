@@ -1,9 +1,9 @@
 ---
-model: opencode-go/muse-spark-1.3-contributor#xhigh
+model: opencode-go/muse-ember-1.1#max
 description: "Process a PR to human-review-ready (Lifio-owned wrapper; survives openspec update)"
 ---
 
-> Model routing: runs on `opencode-go/muse-spark-1.3-contributor#xhigh`.
+> Model routing: runs on `opencode-go/muse-ember-1.1#max`.
 
 > Proposal PR reuse (overrides the skill's create-first reading of Step 1): `/lifio-propose` already opened the draft PR, so expect `gh pr view` to resolve — reuse it (verify base `main`; drop the ` (proposal)` title suffix; refill `.github/pull_request_template.md` truthfully for the implemented tree, checking only verified S5/non-negotiables boxes). `gh pr create` runs only as fallback when no open PR exists for the branch.
 
