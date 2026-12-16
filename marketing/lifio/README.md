@@ -2,7 +2,7 @@
 
 This is the copy deck for the iOS App Store **1.1.0** draft. What's New compares the shipped `release/v0.3.2` code with `release/v0.4.2` (`713c618c`, build 162). Build 162 was valid and App Store eligible when checked, but was not attached to the draft.
 
-Each locale directory uses the app's bundle locale. Copy the raw contents of each Markdown file into the matching App Store Connect field; the files contain only the field text, with a final newline for Git. `name.md` and `subtitle.md` go under **App Information**. `description.md`, `promotional-text.md`, `keywords.md`, and `whats-new.md` go under the **iOS version**.
+Each locale directory uses the app's bundle locale. Copy the raw contents of each Markdown file into the matching App Store Connect field; the files contain only the field text, with a final newline for Git. `name.md` and `subtitle.md` go under **App Information**. `description.md`, `promotional-text.md`, `keywords.md`, and `changelog.md` (What's New) go under the **iOS version**.
 
 | Directory | App Store Connect locale | Listing copy |
 | --- | --- | --- |
