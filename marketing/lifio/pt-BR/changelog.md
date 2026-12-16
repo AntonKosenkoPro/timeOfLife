@@ -1,3 +1,5 @@
+## 1.1.0 — v0.3.2 → v0.4.2
+
 - Em telas mais largas, veja Meu dia e o cronômetro lado a lado, além das duas análises juntas em Insights. O Lifio agora funciona na horizontal no iPad e se adapta à tela interna do iPhone Duo.
 - Em dispositivos compatíveis, use a câmera para inserir texto impresso diretamente em uma nota.
 - Toque e segure um registro no Histórico para visualizar as notas, copiar o nome ou as notas ou excluir o registro.
