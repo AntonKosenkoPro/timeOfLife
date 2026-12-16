@@ -19,8 +19,8 @@ COMMANDS = REPO / ".opencode" / "commands"
 
 # wrapper -> (expected model, expected skill id)
 WRAPPERS = {
-    "lifio-explore": ("openai/gpt-6.2-sol#high", "openspec-explore"),
-    "lifio-propose": ("openai/gpt-6.2-sol#high", "openspec-propose"),
+    "lifio-explore": ("openai/gpt-6.3-astra#high", "openspec-explore"),
+    "lifio-propose": ("openai/gpt-6.3-astra#high", "openspec-propose"),
     "lifio-apply": ("opencode-go/muse-ember-1.1#max", "openspec-apply-change"),
     "lifio-archive": ("opencode-go/muse-ember-1.1#max", "openspec-archive-change"),
     "lifio-pr": ("opencode-go/muse-ember-1.1#max", "process-pr"),
