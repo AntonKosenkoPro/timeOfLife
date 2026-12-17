@@ -1192,12 +1192,12 @@ def _read_device_entry(
             listing.get("devices"), dict):
         raise FrameError("simctl list shape unexpected; unattested")
     found: dict | None = None
-    for _runtime, entries in listing["devices"].items():
+    for runtime, entries in listing["devices"].items():
         if not isinstance(entries, list):
             continue
         for entry in entries:
             if isinstance(entry, dict) and entry.get("udid") == udid:
-                found = entry
+                found = {**entry, "runtime": runtime}
                 break
         if found is not None:
             break
@@ -1262,6 +1262,19 @@ def verify_owned_device(
     for iphone69 however matching its geometry. Returns the attestation
     summary recorded on the session record.
     """
+    if device_key in sess.DUO_PILOT_TARGETS:
+        found = _read_device_entry(run, udid, stats)
+        name, model = found.get("name"), found.get("deviceTypeIdentifier")
+        errors = sess.check_catalog_model(device_key, model, name)
+        if errors:
+            raise FrameError(f"{errors[0]}; unattested")
+        if (not name.startswith("local-bundle-duo-de-")
+                or found.get("state") != "Booted"
+                or found.get("runtime") != sess.DUO_RUNTIME):
+            raise FrameError("Duo pilot needs a booted, owned local-bundle-duo-de-* "
+                             f"simulator on {sess.DUO_RUNTIME}")
+        return {"deviceTypeIdentifier": model, "name": name, "udid": udid,
+                "runtime": found["runtime"], "island": None}
     found, island = _attest_device(
         run, udid, device_key=device_key, geometry=geometry, stats=stats)
     return {
@@ -1270,6 +1283,44 @@ def verify_owned_device(
         "udid": udid,
         "island": island,
     }
+
+
+def prepare_duo_display(run: Callable, udid: str, device_key: str) -> dict:
+    """Attest the active native panel, then set the device orientation.
+
+    The returned ID is used by simctl, not inferred from the model or the
+    requested size. Portrait device orientation means landscape UI on
+    the opened Duo; the PNG dimension gate verifies the actual result.
+    """
+    target = sess.DUO_PILOT_TARGETS[device_key]
+
+    def call(tool: str, option: str, value: str) -> dict:
+        argv = ["argent", "run", tool, "--udid", udid, option, value, "--json"]
+        try:
+            proc = run(argv)
+            if proc.returncode != 0:
+                raise FrameError(f"Duo display attestation: argent {tool} failed "
+                                 f"(rc={proc.returncode}): {(proc.stderr or '').strip()}")
+            report = json.loads(proc.stdout)
+        except (OSError, ValueError, subprocess.TimeoutExpired) as exc:
+            raise FrameError(f"Duo display attestation: argent {tool}: {exc}") from exc
+        if not isinstance(report, dict) or report.get("warning"):
+            raise FrameError(f"Duo display attestation: argent {tool} returned {report!r}")
+        return report
+
+    folded = call("fold", "--posture", target["posture"])
+    panel = folded.get("screen")
+    display = folded.get("activeScreen")
+    if (type(display) is not int or display < 1
+            or not isinstance(panel, dict) or panel.get("id") != display
+            or folded.get("posture") != target["posture"]
+            or (panel.get("width"), panel.get("height")) != target["panel"]):
+        raise FrameError(f"Duo display attestation: wrong panel for {device_key}: {folded!r}")
+    orientation = target["orientation"]
+    rotated = call("rotate", "--orientation", orientation)
+    if rotated.get("orientation") != orientation:
+        raise FrameError(f"Duo display attestation: orientation differed: {rotated!r}")
+    return {**folded, "device_orientation": rotated["orientation"]}
 
 
 def probe_island_capability(
@@ -1635,7 +1686,7 @@ def _is_unit(value: Any) -> bool:
 # Describe-backed consent parsing. `argent run describe --json` returns
 # {description, source} where description is a TEXT rendering — one line per
 # element with role, quoted label, optional id=/value= attrs, and a
-# normalized [0,1] frame (same space as gesture-tap). There is no
+# normalized [0,1] frame or tap point (same space as gesture-tap). There is no
 # structured-output flag, so AXButton lines are regex-parsed with a strict
 # anchored grammar (observed shapes: `AXButton "Allow"  (x, y, w, h)`;
 # header/ROOT/non-button lines never match and are ignored, never guessed).
@@ -1643,10 +1694,10 @@ _DESCRIBE_BUTTON_RE = re.compile(
     r"^AXButton\s+"
     r"(?:\"(?P<label>(?:[^\"\\]|\\.)*)\"\s*)?"
     r"(?P<attrs>(?:[A-Za-z_]+=\"[^\"]*\"\s*)*)"
-    r"\(\s*(?P<x>[0-9]+(?:\.[0-9]+)?)\s*,"
-    r"\s*(?P<y>[0-9]+(?:\.[0-9]+)?)\s*,"
-    r"\s*(?P<w>[0-9]+(?:\.[0-9]+)?)\s*,"
-    r"\s*(?P<h>[0-9]+(?:\.[0-9]+)?)\s*\)\s*$")
+    r"(?P<tap>@|tap=)?\(\s*(?P<x>[0-9]+(?:\.[0-9]+)?)\s*,"
+    r"\s*(?P<y>[0-9]+(?:\.[0-9]+)?)"
+    r"(?:\s*,\s*(?P<w>[0-9]+(?:\.[0-9]+)?)\s*,"
+    r"\s*(?P<h>[0-9]+(?:\.[0-9]+)?))?\s*\)\s*$")
 _DESCRIBE_VALUE_RE = re.compile(r"value=\"([^\"]*)\"")
 
 # Exact consent labels (casefolded, smart quotes normalized): the compact
@@ -1699,25 +1750,27 @@ def parse_describe_buttons(description: str) -> list[dict[str, Any]]:
             label = value.group(1) if value else None
         if label is None:
             continue
-        try:
-            frame = [float(match.group(name))
-                     for name in ("x", "y", "w", "h")]
-        except ValueError:
+        # A compact Argent AX node supplies an explicit tap point, not a
+        # rectangle. Never infer a center from an unmarked coordinate pair.
+        has_frame = match.group("w") is not None
+        if has_frame == bool(match.group("tap")):
             continue
-        if any(not _is_unit(v) for v in frame):
+        x, y = (float(match.group(name)) for name in ("x", "y"))
+        if not (_is_unit(x) and _is_unit(y)):
             continue
         label = label.replace('\\"', '"').replace("\\\\", "\\").strip()
         if not label:
             continue
         # Tap centers round to 1e-6 (device-identical; keeps records
         # comparable by exact equality instead of float noise).
-        buttons.append({
-            "role": "AXButton",
-            "label": label,
-            "center": [round(frame[0] + frame[2] / 2, 6),
-                       round(frame[1] + frame[3] / 2, 6)],
-            "frame": frame,
-        })
+        button = {"role": "AXButton", "label": label, "center": [x, y]}
+        if has_frame:
+            w, h = (float(match.group(name)) for name in ("w", "h"))
+            if not (_is_unit(w) and _is_unit(h)):
+                continue
+            button["center"] = [round(x + w / 2, 6), round(y + h / 2, 6)]
+            button["frame"] = [x, y, w, h]
+        buttons.append(button)
     return buttons
 
 
@@ -3245,6 +3298,15 @@ def run_session(
             pass
     if domain not in sess.SESSION_DOMAINS:
         raise FrameError(f"unknown session_domain {domain!r}")
+    duo = device_key in sess.DUO_PILOT_TARGETS
+    if duo:
+        if domain != "pinned":
+            raise FrameError("Duo pilot Live Activity displays are unproven; "
+                             "only the pinned app session is supported")
+        if base_request.get("locale") not in req.KNOWN_LOCALES or island_available is not None:
+            raise FrameError("Duo review requires a known locale and no Island attestation")
+    if device_key == "ipad13-landscape" and domain != "pinned":
+        raise FrameError("iPad landscape only supports the pinned app session")
     if hold_open and domain != "realtime":
         raise FrameError("hold-open live capture is realtime-only "
                          "(pinned sessions end immediately after export)")
@@ -3253,6 +3315,9 @@ def run_session(
                          "(buttons/AX taps; no blind fallback)")
     geo, island = _checked_session_run_args(device_key, geometry,
                                             island_available)
+    if (duo or device_key == "ipad13-landscape") and base_request.get("geometry") != {
+            "width": geo[0], "height": geo[1]}:
+        raise FrameError("request geometry must match the selected display")
     frames = sess.frames_for_domain(domain, island_available=island)
     run_id = base_request.get("run_id", run_dir.name)
     if base_request.get("run_id") is not None and run_id != run_dir.name:
@@ -3293,6 +3358,7 @@ def run_session(
     snap: dict[str, str] = {}
     provenance: dict[str, Any] = {}
     model_proof: dict[str, Any] = {}
+    display: int | None = None
     try:
         stats.start("resolve")
         container = get_container_data(
@@ -3310,6 +3376,10 @@ def run_session(
             model_proof = verify_owned_device(
                 run, udid,
                 device_key=device_key, geometry=geo, stats=stats)
+            if duo:
+                panel_proof = prepare_duo_display(run, udid, device_key)
+                display = panel_proof["activeScreen"]
+                model_proof["display"] = panel_proof
         except FrameError as exc:
             raise FrameError(f"owned-device preflight: {exc}")
         stats.stop("resolve")
@@ -3443,7 +3513,8 @@ def run_session(
                 resolved_mask = pf.resolve_screenshot_mask(frame, None)
             except ValueError as exc:
                 raise FrameError(str(exc))
-            argv = pf.screenshot_argv(udid, str(dest), resolved_mask)
+            argv = pf.screenshot_argv(udid, str(dest), resolved_mask,
+                                      display=display)
             proc = _counted(run, argv, stats)
             if getattr(proc, "returncode", 1) != 0:
                 raise FrameError(
@@ -3484,6 +3555,8 @@ def run_session(
                 }
                 if isinstance(provenance, dict):
                     record["app_provenance"] = provenance
+                if display is not None:
+                    record["simulator_display"] = display
                 frame_record_path(run_dir, frame).write_text(
                     json.dumps(record, indent=2, sort_keys=True) + "\n",
                     encoding="utf-8")

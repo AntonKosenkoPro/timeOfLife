@@ -69,7 +69,13 @@ MATRIX_GEOMETRIES = {
     (1242, 2688): "iphone-6.5",
     (1206, 2622): "iphone-6.3",
     (2064, 2752): "ipad-13",
+    (1398, 2034): "iphone-duo-outer",
+    (2007, 2853): "iphone-duo-inner-portrait",
+    (2853, 2007): "iphone-duo-inner-landscape",
+    (2752, 2064): "ipad-13-landscape",
 }
+
+RELEASE_LOCALES = ("de", "el", "fr", "it", "ja", "ko", "nl")
 
 # Software-keyboard language per locale (BCP 47). Pilot en stays en-US;
 # expansion locales use their own keyboard. Enforced by schema validation;
@@ -80,38 +86,50 @@ KEYBOARD_FOR_LOCALE = {
     "zh-Hans": "zh-Hans-CN",
     "es-419": "es-MX",
     "pt-BR": "pt-BR",
+    "de": "de-DE",
+    "el": "el-GR",
+    "fr": "fr-FR",
+    "it": "it-IT",
+    "ja": "ja-JP",
+    "ko": "ko-KR",
+    "nl": "nl-NL",
 }
 
-# Locale-native week membership differs (design §3): ru/Moscow week holds
-# fewer reference-week entries, so its pinned week total is 12300 s while
-# every other deck pins 23100 s. today/all/category/text-shape invariants
-# hold across all five decks.
+# Monday-first decks contain fewer reference-week
+# entries. Other decks include the reference Sunday.
 EXPECTED_WEEK_SECONDS = {
     "en": 23100,
     "ru": 12300,
     "zh-Hans": 23100,
     "es-419": 23100,
     "pt-BR": 23100,
+    "de": 12300,
+    "el": 12300,
+    "fr": 12300,
+    "it": 12300,
+    "ja": 23100,
+    "ko": 23100,
+    "nl": 12300,
 }
 
 # Known-but-gated enums: valid identifiers that the pilot stage must
 # refuse without 5.4 approval (checked by approval gate, not here).
-KNOWN_LOCALES = ("en", "ru", "zh-Hans", "es-419", "pt-BR")
-KNOWN_REGIONS = ("US", "RU", "CN", "MX", "BR")
-KNOWN_TIMEZONES = (
-    "America/Chicago",
-    "Europe/Moscow",
-    "Asia/Shanghai",
-    "America/Mexico_City",
-    "America/Sao_Paulo",
-)
+KNOWN_LOCALES = ("en", "ru", "zh-Hans", "es-419", "pt-BR", *RELEASE_LOCALES)
 LOCALE_PAIRING = {
     "en": ("US", "America/Chicago"),
     "ru": ("RU", "Europe/Moscow"),
     "zh-Hans": ("CN", "Asia/Shanghai"),
     "es-419": ("MX", "America/Mexico_City"),
     "pt-BR": ("BR", "America/Sao_Paulo"),
+    "de": ("DE", "Europe/Berlin"),
+    "el": ("GR", "Europe/Athens"),
+    "fr": ("FR", "Europe/Paris"),
+    "it": ("IT", "Europe/Rome"),
+    "ja": ("JP", "Asia/Tokyo"),
+    "ko": ("KR", "Asia/Seoul"),
+    "nl": ("NL", "Europe/Amsterdam"),
 }
+KNOWN_REGIONS, KNOWN_TIMEZONES = zip(*LOCALE_PAIRING.values())
 
 RUN_ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 
@@ -371,7 +389,14 @@ def totals_path_for_locale(locale: str, root: str | None = None) -> str:
 
     if locale not in KNOWN_LOCALES:
         raise RequestError(f"unknown locale {locale!r}")
+    if locale in RELEASE_LOCALES and locale != "de":
+        return str(_Path(root or _repo_root()) / "scripts" /
+                   "screenshots" / "decks" / "release-copy.json")
     cands = candidate_decks_dirs(root)
+    # New runtime pins live beside the runner so archiving a planning
+    # change does not move a live input.
+    cands.append(str(_Path(root or _repo_root()) / "scripts" /
+                     "screenshots" / "decks"))
     for cand in cands:
         path = str(_Path(cand) / f"totals-{locale}.json")
         if _Path(path).is_file():
@@ -395,6 +420,25 @@ def load_pinned_totals_for_locale(locale: str, root: str | None = None) -> dict:
         raise RequestError(f"pinned totals file not found for {locale!r}: {path}")
     except json.JSONDecodeError as exc:
         raise RequestError(f"malformed pinned totals JSON for {locale!r}: {exc}")
+    if locale in RELEASE_LOCALES and locale != "de":
+        # All six review decks share the already-pinned German duration
+        # timeline and category assignments. Translate only the text keys;
+        # never use app output to establish or repair an expectation.
+        original = load_pinned_totals_for_locale("de", root)
+        try:
+            names = obj[locale]["texts"]
+            values = list(names.values())
+            if (names.keys() != original["text_seconds"].keys()
+                    or not all(isinstance(s, str) and 0 < len(s) <= 60 for s in values)
+                    or len(values) != len(set(values))):
+                raise ValueError("expected one unique approved-length text per timeline key")
+            obj = {
+                **original,
+                "week_seconds": EXPECTED_WEEK_SECONDS[locale],
+                "text_seconds": {names[k]: v for k, v in original["text_seconds"].items()},
+            }
+        except (AttributeError, KeyError, TypeError, ValueError) as exc:
+            raise RequestError(f"invalid review deck for {locale!r}: {exc}") from exc
     if not isinstance(obj, dict):
         raise RequestError(f"pinned totals for {locale!r} must contain a JSON object")
     for key in ("all_seconds", "today_seconds", "week_seconds",

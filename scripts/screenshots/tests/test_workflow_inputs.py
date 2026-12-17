@@ -118,7 +118,9 @@ class DefaultCatalogTests(unittest.TestCase):
 
     def test_catalog_matches_single_sources(self):
         import request_schema as rs
-        self.assertEqual(tuple(wi.SUPPORTED_LOCALES), tuple(rs.KNOWN_LOCALES))
+        # Release-review locales are opt-in, not part of the default panel matrix.
+        self.assertEqual(set(rs.KNOWN_LOCALES),
+                         set(wi.SUPPORTED_LOCALES) | set(rs.RELEASE_LOCALES))
         panels = _panels_catalog()
         self.assertEqual(set(wi.SUPPORTED_DEVICES),
                          set(panels["MATRIX_DEVICES"]))

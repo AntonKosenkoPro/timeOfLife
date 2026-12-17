@@ -1,0 +1,7 @@
+{
+  "all_seconds": 198600,
+  "category_seconds": {"shot-cat-education": 8700, "shot-cat-entertainment": 38700, "shot-cat-food": 41400, "shot-cat-hobby": 20100, "shot-cat-relax": 11700, "shot-cat-sport": 42300, "shot-cat-work": 51000},
+  "text_seconds": {"Abendspaziergang": 11700, "Brunch": 2700, "Brötchen zum Frühstück": 2700, "Code prüfen": 14100, "Design-Abstimmung": 2700, "Filmabend": 5400, "Fitnessstudio": 6900, "Fußballabend": 9900, "Grillabend": 3600, "Kaffee": 3900, "Konzentriertes Arbeiten": 27000, "Konzert im Kiez": 5400, "Lauf im Wald": 3900, "Lesen": 8700, "Livemusik": 18000, "Mittagessen mit dem Team": 3600, "Mittagspause": 8400, "Morgenlauf": 7500, "Nebenprojekt": 8400, "Posteingang aufräumen": 1800, "Quartalsplanung mit dem Plattformteam und den Fachbereichen": 5400, "Schwimmen im Strandbad": 8700, "Suppe zum Mittag": 6000, "Wocheneinkauf": 7200, "Wochenmarkt": 6300, "Yoga": 5400, "kaffee": 3300},
+  "today_seconds": 4500,
+  "week_seconds": 12300
+}

@@ -640,7 +640,7 @@ def cmd_run_session(args: argparse.Namespace) -> int:
         return EXIT_INVALID
     if not args.device_key:
         print("invalid: --device-key is required "
-              "(iphone69|iphone63|ipad13; validated against the catalog)",
+              "(validated against the capture session catalog)",
               file=sys.stderr)
         return EXIT_INVALID
     try:
@@ -912,8 +912,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.set_defaults(fn=cmd_pregrant)
 
     p = sub.add_parser("locale-totals")
-    p.add_argument("--locale", required=True,
-                   choices=["en", "ru", "zh-Hans", "es-419", "pt-BR"])
+    p.add_argument("--locale", required=True, choices=req.KNOWN_LOCALES)
     p.add_argument("--out", required=False, default=None)
     p.set_defaults(fn=cmd_locale_totals)
 

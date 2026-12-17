@@ -165,7 +165,7 @@ def cleanup_launch_argv(udid: str, bid: str, run_id: str, sha: str,
 
 
 def screenshot_argv(
-    udid: str, dest_png: str, mask: str | None = None
+    udid: str, dest_png: str, mask: str | None = None, *, display: int | None = None
 ) -> list[str]:
     """Native screenshot export; mask is None (simctl default) or 'black'.
 
@@ -173,16 +173,18 @@ def screenshot_argv(
     mask_for_frame(). Anything else fails closed: the mask policy is
     probe-proven, never guessed per invocation.
     """
-    if mask is None:
-        return ["xcrun", "simctl", "io", udid, "screenshot", "--type=png", dest_png]
-    if mask != "black":
+    if mask not in (None, "black"):
         raise ValueError(
             f"unsupported screenshot mask {mask!r}; only 'black' is probe-proven"
         )
-    return [
-        "xcrun", "simctl", "io", udid, "screenshot",
-        "--type=png", "--mask=black", dest_png,
-    ]
+    argv = ["xcrun", "simctl", "io", udid, "screenshot", "--type=png"]
+    if display is not None:
+        if type(display) is not int or display < 1:
+            raise ValueError(f"invalid numeric simulator display {display!r}")
+        argv.append(f"--display={display}")
+    if mask is not None:
+        argv.append("--mask=black")
+    return [*argv, dest_png]
 
 
 def mask_for_frame(frame: str) -> str | None:
