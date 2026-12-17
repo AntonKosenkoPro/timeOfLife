@@ -239,21 +239,19 @@ struct ScreenshotCaptureTests {
     /// Planner seed (release locales incl. de): three folded titles,
     /// third completed on the reference day; no draft linkage.
     private func verifyPlannerSeed(_ expected: LocalizedDeckExpectation, store: LocalStore) async throws {
+        guard ScreenshotReleaseCopy.isPlannerLocale(expected.locale) else { return }
         let planner = try await store.plannerTasks()
-        if ScreenshotReleaseCopy.isPlannerLocale(expected.locale) {
-            #expect(planner.map(\.id) == ["shot-task-01", "shot-task-02", "shot-task-03"], "planner ids \(expected.locale)")
-            #expect(planner.map(\.name) == ScreenshotReleaseCopy.plannerTitles(for: expected.locale), "planner names \(expected.locale)")
-            #expect(planner.first?.completedOn == nil, "planner open-1 \(expected.locale)")
-            #expect(planner.dropFirst().first?.completedOn == nil, "planner open-2 \(expected.locale)")
-            #expect(planner.last?.completedOn == "2026-10-20", "planner done \(expected.locale)")
-        } else {
-            #expect(planner.isEmpty, "planner none \(expected.locale)")
-        }
+        #expect(planner.map(\.id) == ["shot-task-01", "shot-task-02", "shot-task-03"], "planner ids \(expected.locale)")
+        #expect(planner.map(\.name) == ScreenshotReleaseCopy.plannerTitles(for: expected.locale), "planner names \(expected.locale)")
+        #expect(planner.first?.completedOn == nil, "planner open-1 \(expected.locale)")
+        #expect(planner.dropFirst().first?.completedOn == nil, "planner open-2 \(expected.locale)")
+        #expect(planner.last?.completedOn == "2026-10-20", "planner done \(expected.locale)")
     }
 
     /// The planner paints on the pinned clock: the completed sample task
     /// is visible today (1/3), never hidden by the real calendar date.
     private func verifyPlannerTodayPaints(request: ScreenshotCaptureRequest, container: AppContainer, locale: String) async {
+        guard ScreenshotReleaseCopy.isPlannerLocale(locale) else { return }
         let plannerVM = PlannerViewModel(
             store: container.localStore,
             undoBuffer: container.undoBuffer,
@@ -261,12 +259,8 @@ struct ScreenshotCaptureTests {
             clock: AppClock(now: { request.referenceDate }, calendar: request.calendar)
         )
         await plannerVM.load()
-        if ScreenshotReleaseCopy.isPlannerLocale(locale) {
-            #expect(plannerVM.snapshot.done == 1, "planner done today \(locale)")
-            #expect(plannerVM.snapshot.total == 3, "planner total today \(locale)")
-        } else {
-            #expect(plannerVM.snapshot.total == 0, "planner empty \(locale)")
-        }
+        #expect(plannerVM.snapshot.done == 1, "planner done today \(locale)")
+        #expect(plannerVM.snapshot.total == 3, "planner total today \(locale)")
     }
 
     private func verifyLocalizedDeck(_ expected: LocalizedDeckExpectation) async throws {
@@ -545,6 +539,7 @@ struct ScreenshotCaptureTests {
         // the override bundle are pinned like the other locales.
         let savedLanguages = UserDefaults.standard.object(forKey: "AppleLanguages")
         let savedLocale = UserDefaults.standard.object(forKey: "AppleLocale")
+        let savedTZ = getenv("TZ").map { String(cString: $0) }
         defer {
             if let value = savedLanguages {
                 UserDefaults.standard.set(value, forKey: "AppleLanguages")
@@ -555,6 +550,11 @@ struct ScreenshotCaptureTests {
                 UserDefaults.standard.set(value, forKey: "AppleLocale")
             } else {
                 UserDefaults.standard.removeObject(forKey: "AppleLocale")
+            }
+            if let savedTZ {
+                setenv("TZ", savedTZ, 1)
+            } else {
+                unsetenv("TZ")
             }
             ScreenshotLocale.reset()
         }

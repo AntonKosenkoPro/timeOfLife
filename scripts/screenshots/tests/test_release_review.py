@@ -1,5 +1,6 @@
 """The release review has a fixed wide matrix and no wide system panels."""
 
+import json
 import subprocess
 import sys
 import tempfile
@@ -10,6 +11,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import executor as ex
 import request_schema as req
+import run_release_review as rr
 import session
 
 
@@ -50,6 +52,38 @@ class ReleaseReviewTests(unittest.TestCase):
 
         proof = ex.prepare_duo_display(run, "owned", "iphone-duo-inner-portrait")
         self.assertEqual(proof["device_orientation"], "LandscapeLeft")
+
+    def _fabricate_retained(self, root, macho):
+        cell = root / "iphone69" / "de"
+        run_id = "iphone69-de-abc123def456"
+        nonce = "a" * 32
+        (cell / "runs" / run_id / "sessions").mkdir(parents=True)
+        (cell / "run-id.txt").write_text(run_id + "\n")
+        sessions = cell / "runs" / run_id / "sessions"
+        (sessions / f"{nonce}.receipt.json").write_text(json.dumps({
+            "session_nonce": nonce, "session_domain": "pinned",
+            "status": "complete", "run_id": run_id,
+            "device_key": "iphone69"}))
+        (sessions / f"{nonce}.json").write_text(json.dumps({
+            "app_provenance": {"macho_sha256": macho}}))
+        return cell
+
+    def test_retained_missing_run_dir_fails_closed(self):
+        with tempfile.TemporaryDirectory() as out:
+            root = Path(out)
+            cell = root / "iphone69" / "de"
+            cell.mkdir(parents=True)
+            (cell / "run-id.txt").write_text("iphone69-de-abc123def456\n")
+            result = rr.new_session(root, "iphone69", "de", "owned", "b" * 64)
+            self.assertTrue(result.startswith("failed"), result)
+
+    def test_retained_wrong_macho_fails_closed(self):
+        with tempfile.TemporaryDirectory() as out:
+            root = Path(out)
+            self._fabricate_retained(root, "c" * 64)
+            result = rr.new_session(root, "iphone69", "de", "owned", "b" * 64)
+            self.assertTrue(result.startswith("failed"), result)
+            self.assertIn("MACH-O", result)
 
     def test_new_ipad_landscape_target_is_pinned_only(self):
         with tempfile.TemporaryDirectory() as out:

@@ -464,16 +464,19 @@ def main(argv: list[str] | None = None) -> int:
                 summary["genuine"].setdefault(frame, {})["status"] = "genuine"
                 summary["genuine"][frame]["sha256"] = after[frame][
                     "screenshot_sha256"]
-        summary["status"] = (
-            "complete" if summary["genuine_count"] == len(LA_FRAMES)
-            and summary["finalize_rc"] == EXIT_OK
-            else "pending" if not contaminated
-            and summary["finalize_rc"] in (EXIT_OK, EXIT_PENDING)
-            else "failed")
         if summary["finalize_rc"] not in (EXIT_OK, EXIT_PENDING):
             contaminated = True
             notes.append("finalize-run hard failure; stopping later "
                          "locales unattended")
+        # Status is computed only after every contamination check above:
+        # a contaminated attempt is never reported complete, even when
+        # its frames happened to register.
+        summary["status"] = (
+            "failed" if contaminated
+            else "complete" if summary["genuine_count"] == len(LA_FRAMES)
+            and summary["finalize_rc"] == EXIT_OK
+            else "pending" if summary["finalize_rc"] in (EXIT_OK, EXIT_PENDING)
+            else "failed")
         summary_path = cell / f"{run_id}-regular-live-summary.json"
         summary["summary_path"] = str(summary_path)
         try:
@@ -483,6 +486,7 @@ def main(argv: list[str] | None = None) -> int:
         except OSError as exc:
             notes.append(f"summary file unwritable: {exc}")
             contaminated = True
+            summary["status"] = "failed"
         print(f"{TARGET}/{locale}: genuine="
               f"{summary['genuine_count']}/{len(LA_FRAMES)} "
               f"finalize_rc={summary['finalize_rc']} "

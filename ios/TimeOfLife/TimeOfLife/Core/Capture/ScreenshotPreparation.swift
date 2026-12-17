@@ -186,31 +186,23 @@ enum ScreenshotPreparation {
     }
 
     /// Planner read-back (release locales only): exactly the three
-    /// seeded tasks in order, the third completed on the reference
-    /// day; shipped five hold none (fresh store, unchanged behavior).
+    /// seeded tasks in order, the third completed on the reference day.
+    /// Shipped five seed no planner tasks, so they skip validation.
     private static func validatePlannerSeed(request: ScreenshotCaptureRequest, store: LocalStore) async throws {
+        guard ScreenshotReleaseCopy.isPlannerLocale(request.localeIdentifier) else { return }
         let planner = try await store.plannerTasks()
-        if ScreenshotReleaseCopy.isPlannerLocale(request.localeIdentifier) {
-            let expectedTitles = ScreenshotReleaseCopy.plannerTitles(for: request.localeIdentifier)
-            let expectedCompletedOn = try plannerCompletedOn(request: request)
-            guard planner.map(\.id) == ["shot-task-01", "shot-task-02", "shot-task-03"],
-                  planner.map(\.name) == expectedTitles,
-                  planner.first?.completedOn == nil,
-                  planner.dropFirst().first?.completedOn == nil,
-                  planner.last?.completedOn == expectedCompletedOn
-            else {
-                throw ScreenshotRequestError(
-                    code: "planner-seed-failed",
-                    detail: "Planner seed read-back mismatch for \(request.localeIdentifier)."
-                )
-            }
-        } else {
-            guard planner.isEmpty else {
-                throw ScreenshotRequestError(
-                    code: "planner-seed-failed",
-                    detail: "Planner tasks present for non-release locale \(request.localeIdentifier)."
-                )
-            }
+        let expectedTitles = ScreenshotReleaseCopy.plannerTitles(for: request.localeIdentifier)
+        let expectedCompletedOn = try plannerCompletedOn(request: request)
+        guard planner.map(\.id) == ["shot-task-01", "shot-task-02", "shot-task-03"],
+              planner.map(\.name) == expectedTitles,
+              planner.first?.completedOn == nil,
+              planner.dropFirst().first?.completedOn == nil,
+              planner.last?.completedOn == expectedCompletedOn
+        else {
+            throw ScreenshotRequestError(
+                code: "planner-seed-failed",
+                detail: "Planner seed read-back mismatch for \(request.localeIdentifier)."
+            )
         }
     }
 

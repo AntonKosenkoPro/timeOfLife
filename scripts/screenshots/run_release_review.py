@@ -19,6 +19,7 @@ import executor
 import output_guard as guard
 import request_schema as req
 import session
+import session_evidence as evidence
 
 
 TARGET_ORIENTATION = {
@@ -53,10 +54,80 @@ def verify_sim(udid, targets):
             raise ValueError(errors[0])
 
 
-def new_session(root, target, locale, udid):
+def _validate_retained(cell, target, locale, app_sha):
+    """Fail closed unless a retained run still attests to this invocation.
+
+    A leftover ``run-id.txt`` must never silently satisfy a later run:
+    the retained run's pinned receipt must be complete, its session
+    MACH-O must equal ``--app-sha``, its frame records must bind this
+    run/locale/geometry, and its totals must match the current pins.
+    """
+    run_id = (cell / "run-id.txt").read_text(encoding="utf-8").strip()
+    if not req.RUN_ID_RE.match(run_id or "") \
+            or not run_id.startswith(f"{target}-{locale}-"):
+        raise ValueError(
+            f"retained run-id {run_id!r} is not a {target}/{locale} run")
+    run = cell / "runs" / run_id
+    if run.is_symlink() or not run.is_dir():
+        raise ValueError(f"retained run dir missing: {run}")
+    errs: list[str] = []
+    receipts = evidence._index_receipts(run, errs)
+    pinned = {n: r for n, r in receipts.items()
+              if isinstance(r, dict)
+              and r.get("session_domain") == "pinned"}
+    if errs or len(pinned) != 1:
+        raise ValueError(
+            f"retained run receipts invalid: {errs or len(pinned)} pinned")
+    nonce, receipt = next(iter(pinned.items()))
+    if receipt.get("status") != "complete" \
+            or receipt.get("run_id") != run_id:
+        raise ValueError("retained run pinned receipt incomplete/foreign")
+    if isinstance(receipt.get("device_key"), str) \
+            and receipt["device_key"] != target:
+        raise ValueError(
+            f"retained receipt device_key {receipt['device_key']!r} "
+            f"!= {target!r}")
+    model = json.loads(
+        (run / "sessions" / f"{nonce}.json").read_text(encoding="utf-8"))
+    prov = model.get("app_provenance") if isinstance(model, dict) else None
+    macho = prov.get("macho_sha256") if isinstance(prov, dict) else None
+    if macho != app_sha:
+        raise ValueError(
+            f"retained run MACH-O {str(macho)[:12]}… != --app-sha "
+            f"{app_sha[:12]}…; recapture under the requested build")
+    records = [executor.load_frame_record(run, f)
+               for f in req.APP_CLOCK_FRAMES]
+    binding = list(records)
+    for frame in ("la-lock", "la-compact", "la-expanded"):
+        try:
+            binding.append(executor.load_frame_record(run, frame))
+        except executor.FrameError:
+            pass
+    if executor._require_locale_binding(run, binding, run_id) != locale:
+        raise ValueError("retained run locale binding mismatch")
+    geometry = tuple(session.DEVICE_CATALOG[target]["geometry"])
+    totals = req.load_pinned_totals_for_locale(locale)
+    for rec in records:
+        if rec.get("run_id") != run_id:
+            raise ValueError("retained frame record is foreign to the run")
+        geo = rec.get("geometry") or {}
+        if (geo.get("width"), geo.get("height")) != geometry:
+            raise ValueError("retained frame geometry drift")
+        if rec.get("expected_totals") != totals:
+            raise ValueError("retained frame totals drift vs current pins")
+    return run_id
+
+
+def new_session(root, target, locale, udid, app_sha):
     cell = root / target / locale
     cell.mkdir(parents=True, exist_ok=True)
     if (cell / "run-id.txt").exists():
+        try:
+            _validate_retained(cell, target, locale, app_sha)
+        except (ValueError, executor.FrameError, OSError,
+                UnicodeError) as exc:
+            return (f"failed; retained run invalid: {exc} "
+                    "(delete the cell to recapture)")
         return "retained"
     run_id = f"{target}-{locale}-{uuid.uuid4().hex[:12]}"
     width, height = session.DEVICE_CATALOG[target]["geometry"]
@@ -115,7 +186,8 @@ def main():
             if rotated.get("warning") or rotated.get("orientation") != orientation:
                 raise ValueError(f"{target}: unverified orientation: {rotated!r}")
         for locale in args.locales:
-            result = new_session(root, target, locale, args.device)
+            result = new_session(root, target, locale, args.device,
+                                 args.app_sha)
             print(f"{target}/{locale}: {result}", flush=True)
             if result.startswith("failed"):
                 # The executor may have left a contamination marker. Never

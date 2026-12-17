@@ -17,12 +17,13 @@ the headline still cannot fit.
 Matrix (app frames only, every target):
 
   iphone-duo-outer, iphone-duo-inner-portrait,
-  iphone-duo-inner-landscape, ipad13, ipad13-landscape, iphone69
+  iphone-duo-inner-landscape, ipad13, ipad13-landscape, iphone69, iphone63
 
 Frames are `request_schema.APP_CLOCK_FRAMES` (track-running, insights,
 history, add-entry). Live Activity panels are off by default. With
-`--live-activity`, an iphone69 cell additionally renders one combined
-Live Activity panel (`builder.la_panel_v11_69` composition) only when
+`--live-activity`, an iphone69/iphone63 cell additionally renders one
+combined Live Activity panel (`builder.la_panel_v11_69` /
+`la_panel_v11_63` composition) only when
 the same run folder registers genuine `external-lock-screen`
 la-lock/la-compact/la-expanded frames under combined pinned+realtime
 receipts and the builder's own headline font verifiably covers and
@@ -94,9 +95,11 @@ explicitly requested). Outputs under `--out`:
   README.md            human summary of the same
   lifio-release-review.zip   all of the above for this run only
 
-Exit codes: 0 when every requested cell rendered; 2 when any cell is
-blocked (the ZIP/manifest/statuses are still written) or the CLI
-arguments are invalid. Dependencies: stdlib + Pillow. No simulator,
+Exit codes: 0 when every requested cell rendered (and any requested
+Live Activity panel rendered); 2 when any cell is blocked (the
+ZIP/manifest/statuses are still written) or the CLI arguments are
+invalid; 3 when all app cells rendered but a requested Live Activity
+panel stayed pending. Dependencies: stdlib + Pillow. No simulator,
 no network, no publication.
 """
 
@@ -132,6 +135,7 @@ except ImportError as exc:  # fail loudly, never silently degrade
 
 EXIT_OK = 0
 EXIT_INVALID = 2
+EXIT_PENDING_LIVE = 3
 
 FRAMES = tuple(req.APP_CLOCK_FRAMES)
 ACCENT = "#0A84FF"
@@ -1060,13 +1064,13 @@ def build_parser() -> argparse.ArgumentParser:
                     help="expected session MACH-O SHA256 (hex64); when "
                          "given every rendered cell must match it")
     ap.add_argument("--targets", default=None,
-                    help="comma-delimited target subset (default: all six)")
+                    help="comma-delimited target subset (default: all seven)")
     ap.add_argument("--locales", default=None,
                     help="comma-delimited locale subset, internal or "
                          "store form (default: release locales)")
     ap.add_argument("--live-activity", "--with-live-activity",
                     dest="live_activity", action="store_true",
-                    help="iphone69 only: also render the combined Live "
+                    help="iphone69/iphone63: also render the combined Live "
                          "Activity panel when the same run folder "
                          "registers genuine la-lock/la-compact/la-expanded "
                          "with combined receipts; otherwise pending")
@@ -1322,7 +1326,7 @@ def main(argv: list[str] | None = None) -> int:
         "generated_utc": generated,
         "scope_note": subset_note,
         "scope": f"App frames {list(FRAMES)} for every target. Live "
-                 "Activity (iphone69 only, opt-in --live-activity): one "
+                 "Activity (regular iPhone only, opt-in --live-activity): one "
                  "combined panel rendered only from genuine combined "
                  "evidence in the same run folder, otherwise pending per "
                  "cell; Duo/iPad omitted by owner policy. Review-only "
@@ -1407,7 +1411,7 @@ def main(argv: list[str] | None = None) -> int:
           "cells rendered, review-only)")
     if rendered != len(cells):
         return EXIT_INVALID
-    return 3 if pending_live else EXIT_OK
+    return EXIT_PENDING_LIVE if pending_live else EXIT_OK
 
 
 if __name__ == "__main__":
