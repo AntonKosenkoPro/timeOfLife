@@ -62,7 +62,10 @@ def _validate_retained(cell, target, locale, app_sha):
     MACH-O must equal ``--app-sha``, its frame records must bind this
     run/locale/geometry, and its totals must match the current pins.
     """
-    run_id = (cell / "run-id.txt").read_text(encoding="utf-8").strip()
+    pointer = cell / "run-id.txt"
+    if pointer.is_symlink():
+        raise ValueError(f"retained run-id.txt is a symlink; refusing escape: {pointer}")
+    run_id = pointer.read_text(encoding="utf-8").strip()
     if not req.RUN_ID_RE.match(run_id or "") \
             or not run_id.startswith(f"{target}-{locale}-"):
         raise ValueError(
@@ -121,7 +124,11 @@ def _validate_retained(cell, target, locale, app_sha):
 def new_session(root, target, locale, udid, app_sha):
     cell = root / target / locale
     cell.mkdir(parents=True, exist_ok=True)
-    if (cell / "run-id.txt").exists():
+    pointer = cell / "run-id.txt"
+    if pointer.is_symlink():
+        return (f"failed; retained run invalid: run-id.txt is a symlink; "
+                f"refusing escape: {pointer}")
+    if pointer.exists():
         try:
             _validate_retained(cell, target, locale, app_sha)
         except (ValueError, executor.FrameError, OSError,

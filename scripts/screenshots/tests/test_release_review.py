@@ -85,6 +85,19 @@ class ReleaseReviewTests(unittest.TestCase):
             self.assertTrue(result.startswith("failed"), result)
             self.assertIn("MACH-O", result)
 
+    def test_symlinked_run_id_pointer_fails_closed(self):
+        with tempfile.TemporaryDirectory() as out:
+            root = Path(out)
+            cell = root / "iphone69" / "de"
+            cell.mkdir(parents=True)
+            outside = root / "outside.txt"
+            outside.write_text("keep-me\n")
+            (cell / "run-id.txt").symlink_to(outside)
+            result = rr.new_session(root, "iphone69", "de", "owned", "b" * 64)
+            self.assertTrue(result.startswith("failed"), result)
+            self.assertIn("symlink", result)
+            self.assertEqual(outside.read_text(), "keep-me\n")
+
     def test_new_ipad_landscape_target_is_pinned_only(self):
         with tempfile.TemporaryDirectory() as out:
             with self.assertRaisesRegex(ex.FrameError, "pinned"):

@@ -87,7 +87,6 @@ CAPTURE_PY = HERE / "capture.py"
 
 EXIT_OK = 0
 EXIT_FAILED = 1
-EXIT_INVALID = 2
 EXIT_PENDING = 3
 
 

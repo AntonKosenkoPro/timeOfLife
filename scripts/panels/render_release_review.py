@@ -1197,6 +1197,7 @@ def render_cell(*, target: str, locale: str, captures_dir: Path,
                           for p in panel_paths]
         return cell, rows, produced
     except CellBlocked as exc:
+        _clear_cell_outputs(cell_out, contact)
         cell["reason"] = str(exc)
         if target in LA_TARGETS and live_activity:
             cell["live_activity"] = {
@@ -1205,6 +1206,7 @@ def render_cell(*, target: str, locale: str, captures_dir: Path,
                           "not attempted (see cell reason)."}
         return cell, [], []
     except Exception as exc:  # one bad cell must never kill the batch
+        _clear_cell_outputs(cell_out, contact)
         cell["reason"] = f"unexpected {type(exc).__name__}: {exc}"
         if target in LA_TARGETS and live_activity:
             cell["live_activity"] = {
