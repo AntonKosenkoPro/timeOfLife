@@ -23,6 +23,14 @@
 > explicit new approval). Montage deferred (built, external, NOT approved).
 > Nothing here is a new production feature or a change to shipped UI.
 
+> German iPhone Duo pilot: eight raw review frames were captured across outer
+> portrait and inner landscape. The inner display shows wide Track and Insights;
+> outer History elides its search prompt, and Add Entry does not fully show the
+> Notes value on either display. Live Activity evidence and bezel panels remain
+> pending. See the [raw pilot proof](../openspec/changes/iphone-duo-german-screenshot-pilot/evidence/pinned-review.md).
+> Owner upload scope (2026-12-17): Duo **outer portrait only** and iPad
+> **portrait only**; inner-display and landscape frames are not uploaded.
+
 ## Story order (seven frames, native product views only)
 
 Capture real views with real domain reads — never mock screens or image edits:

@@ -1,1 +1,1 @@
-Lifio: Personal Time Tracker
+Lifio: Controle de tempo

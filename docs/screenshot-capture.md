@@ -309,6 +309,89 @@ failed/unattempted statuses (historical both-passes artifacts stay unchanged); r
 panels. Lineup: owner-provided portrait set — 18 Pro Max Silver / 17 White / iPad Pro 13 M5 Silver (official Apple PNG device art; Figma live fetch retired; source identity pinned in tasks 10.1 with no upscaling/rotation necessary; native capture geometry kept only where SDK query verifies it for the actual models). Delivery OWNER-DECIDED: private versioned release `AntonKosenkoPro/lifio-design-assets`, `apple-bezels-v2` current (manifest + asset hashes verified; no PNG in git history, no raw bezels in the public app ZIP, no public redistribution; local download via `gh release download` with `APPLE_BEZELS_TOKEN`, value never read).
 Acceptance requires successful downloadable output with truthful status (8.3/9.5/9.6 proven at local scope 2026-11-05 — 15/15 complete, 69 panels; 8.1/8.2 retired — cancelled, not run; old CI runs failed, no fabricated acceptance); 20 minutes is aspirational (owner accepts ~22min vs 70+), not a hard gate. Human visual inspection governs; 8.6 rebase/review pending.
 
+### German iPhone Duo pilot (raw app frames only)
+
+Use the [approved German demo deck](../openspec/changes/iphone-duo-german-screenshot-pilot/decks/de.json).
+This opt-in path does not change `run_local_bundle.sh` or its panel matrix.
+Use Xcode 27.2 and a fresh, owned iPhone Duo on its iOS 27.2 device-specific
+runtime (`com.apple.CoreSimulator.SimRuntime.iOS-27-2-iPhone19-4`), with a
+`local-bundle-duo-de-` name prefix. Boot it with Argent and install the
+simulator-only `Screenshot` build. The Duo pilot needs Argent's local
+`fold` and `rotate` commands (verified with 0.38.0); don't upgrade the
+default capture toolchain to run this pilot.
+
+With that simulator's explicit `UDID` and an existing `OUT` directory
+outside git, run the two targets sequentially:
+
+```bash
+export LIFIO_CAPTURE_LEASE=1 LIFIO_CAPTURE_CI=1
+runner=scripts/screenshots/capture.py
+python3 "$runner" locale-totals --locale de --out "$OUT/totals-de.json"
+suffix=$(uuidgen | cut -d- -f1)
+for target in iphone-duo-outer:1398x2034 iphone-duo-inner-landscape:2853x2007; do
+  key=${target%:*}
+  geometry=${target#*:}
+  python3 "$runner" make-request --locale de --geometry "$geometry" \
+    --out "$OUT/$key.request.json" || break
+  python3 "$runner" run-session --device "$UDID" --device-key "$key" \
+    --request "$OUT/$key.request.json" --domain pinned --out "$OUT" \
+    --run-id "$key-de-$suffix" --geometry "$geometry" \
+    --pinned-totals "$OUT/totals-de.json" || break
+done
+```
+
+The local technical gate is not content approval. The pinned session
+checks the owned model and runtime, selects the hinge posture, re-attests
+the active display ID and panel geometry, and passes the ID to every
+native PNG export. Review the four German app frames and the complete
+combined cleanup receipt for each target. Do not call `finalize-run` on
+these raw-only runs: Lock Screen and Island states remain pending, not
+N/A. No panels, bezel artwork, or App Store uploads are part of this pilot.
+
+The 2026-12-16 run produced eight native raw review PNGs. The
+[proof and visual findings](../openspec/changes/iphone-duo-german-screenshot-pilot/evidence/pinned-review.md)
+record the captured layouts and remaining Notes/search fit issues.
+
+### 1.1.0 release review (seven new locales; review-only)
+
+Opt-in local workflow, separate from the `run_local_bundle.sh` default
+matrix (the existing five locales and portrait lineup are unchanged):
+
+- Decks: `scripts/screenshots/decks/release-copy.json` (texts, notes,
+  captions, planner titles for `de el fr it ja ko nl`). Pinned totals
+  derive from the German timeline in
+  `request_schema.load_pinned_totals_for_locale` (week seconds follow each
+  locale's week rule); capture fixtures fold the same JSON in Swift.
+- Capture: `scripts/screenshots/run_release_review.py --device <owned UDID>
+  --targets ... --out <captures> --app-sha <verified Screenshot Mach-O SHA>`
+  under the lease + technical gate. The tooling supports Duo outer
+  portrait, Duo inner portrait/landscape, iPad 13 portrait/landscape, and
+  iPhone 18 Pro Max — pinned app frames only (Duo/iPad never run the
+  realtime domain). Owner upload scope (2026-12-17): **Duo outer portrait
+  only** and **iPad portrait only**; inner-display and landscape captures
+  remain local review artifacts and are not uploaded.
+- Regular iPhone Live Activity: `capture_release_regular_live.py
+  --iphone69-regular-live` adds genuine `la-lock`/`la-compact`/
+  `la-expanded` into the same `iphone69` run (pre-grant once, hold-open,
+  register, finalize with provenance).
+- Panels: `scripts/panels/render_release_review.py --captures ... --bezels
+  ... --out ... --app-sha ... [--live-activity]` renders the review-only
+  set with per-cell manifest/statuses. Duo/iPad omit Live Activity panels
+  by owner decision; the regular iPhone Live Activity panel renders only
+  from all three genuine frames in the same run. Uploaded to the 1.1.0
+  draft (`PREPARE_FOR_SUBMISSION`, not submitted) in the existing-locale
+  order Track → Live Activities (iPhone only) → History → Insights →
+  Add Entry: per new locale, Duo outer portrait 1398×2034 ×4, iPad
+  portrait 2064×2752 ×4, iPhone large 1320×2868 ×5, plus medium iPhone
+  1206×2622 ×5 (incl. Live Activity) mirroring the existing medium sets.
+  The five pre-existing locales received the same new-template Duo outer
+  portrait and iPad portrait panels (iPad placements replaced in place).
+- Short-canvas Add Entry: the capture sheet opens scrolled to Notes via a
+  `SCREENSHOT_CAPTURE`-only `defaultScrollAnchor` in `LogTimeView`
+  (production form untouched). The planner Today projection follows the
+  injected `AppClock` (`PlannerViewModel` clock seam), so the pinned day
+  shows the completed sample task.
+
 ## Legacy removal (8.5 DONE — Python + Swift removal verified; do not use removed verbs)
 
 Python removal DONE (owner-reported 450 OK, `test_executor.py` deleted with its

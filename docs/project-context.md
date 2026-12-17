@@ -116,6 +116,31 @@ CI contention). Storyboard:
 `Design/SCREENSHOTS.md`; operator runbook: `docs/screenshot-capture.md`. Do
 not present capture tooling as a production feature.
 
+The opt-in German iPhone Duo pilot extends only the simulator Screenshot
+build and local session runner. Outer portrait (1398×2034) and inner
+landscape (2853×2007) each produced four native app frames with complete
+cleanup receipts. Live Activity treatments remain pending, and the raw
+frames are not approved store panels. See the [Duo pilot runbook and
+findings](screenshot-capture.md#german-iphone-duo-pilot-raw-app-frames-only).
+
+The 1.1.0 release review extends the same opt-in path to all seven new
+locales (`de el fr it ja ko nl`): portrait-only wide scope (Duo **outer
+portrait only**, iPad 13 **portrait only**) plus regular iPhone 18 Pro
+Max, four pinned app frames each, panels via `render_release_review.py`
+uploaded to the 1.1.0 draft in existing-locale order (Track → Live
+Activities → History → Insights → Add Entry; draft not submitted).
+Inner-display/landscape captures exist only as local review artifacts.
+The five pre-existing locales received the same new-template Duo outer
+and iPad portrait panels (iPad placements replaced), and the seven new
+locales also received medium iPhone (1206×2622) sets incl. Live Activity,
+mirroring the existing sets. Duo/iPad omit Live Activity panels by owner
+decision; regular iPhone Live Activity panels require all three genuine
+states in the same run. The planner Today projection follows the
+injected `AppClock` (`PlannerViewModel` clock seam), and the capture
+Add Entry sheet opens scrolled to Notes on short canvases
+(`SCREENSHOT_CAPTURE`-only). See
+[screenshot-capture.md](screenshot-capture.md#11-0-release-review-seven-new-locales-review-only).
+
 ## OpenSpec routing
 
 The repo is **spec-driven** (`openspec/config.yaml`, `schema: spec-driven`). Baseline specs, active deltas, and archives play different roles — know which one you are reading:

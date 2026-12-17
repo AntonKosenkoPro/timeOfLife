@@ -1,1 +1,1 @@
-Lifio: Personal Time Tracker
+Lifio: 时间记录
