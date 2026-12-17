@@ -70,6 +70,13 @@ struct ScreenshotRequestTests {
             ("zh-Hans", "CN", "Asia/Shanghai", "zh_Hans_CN", 1),
             ("es-419", "MX", "America/Mexico_City", "es_MX", 1),
             ("pt-BR", "BR", "America/Sao_Paulo", "pt_BR", 1),
+            ("de", "DE", "Europe/Berlin", "de_DE", 2),
+            ("el", "GR", "Europe/Athens", "el_GR", 2),
+            ("fr", "FR", "Europe/Paris", "fr_FR", 2),
+            ("it", "IT", "Europe/Rome", "it_IT", 2),
+            ("ja", "JP", "Asia/Tokyo", "ja_JP", 1),
+            ("ko", "KR", "Asia/Seoul", "ko_KR", 1),
+            ("nl", "NL", "Europe/Amsterdam", "nl_NL", 2),
         ]
         for pairing in pairings {
             let request = try ScreenshotRequestLoader.parse(data: validJSON(overrides: [
@@ -103,6 +110,8 @@ struct ScreenshotRequestTests {
         #expect(codeFor(validJSON(overrides: ["locale": "en", "region": "US", "timezone": "Europe/Moscow"])) == "unsupported-locale")
         #expect(codeFor(validJSON(overrides: ["locale": "zh-Hans", "region": "CN", "timezone": "America/Chicago"])) == "unsupported-locale")
         #expect(codeFor(validJSON(overrides: ["locale": "xx", "region": "US", "timezone": "America/Chicago"])) == "unsupported-locale")
+        #expect(codeFor(validJSON(overrides: ["locale": "el", "region": "GR", "timezone": "Asia/Tokyo"])) == "unsupported-locale")
+        #expect(codeFor(validJSON(overrides: ["locale": "ja", "region": "JP", "timezone": "Europe/Paris"])) == "unsupported-locale")
         #expect(codeFor(validJSON(overrides: ["locale": "ru", "region": "RU", "timezone": "Europe/Moscow"])) != "unsupported-locale")
     }
 

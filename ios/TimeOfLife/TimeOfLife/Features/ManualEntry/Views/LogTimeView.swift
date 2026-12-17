@@ -28,6 +28,10 @@ import SwiftUI
 /// a no-op kept for the next inline field: child buttons still consume
 /// their taps, and chips/pills still resign explicitly in their actions.
 struct LogTimeView: View {
+#if SCREENSHOT_CAPTURE
+    @Environment(\.screenshotShowsNotes)
+    private var screenshotShowsNotes
+#endif
     @StateObject private var vm: LogTimeViewModel
     @EnvironmentObject var container: AppContainer
     @Environment(\.dismiss)
@@ -127,6 +131,11 @@ struct LogTimeView: View {
             .padding(.horizontal, Theme.spacingMedium)
             .padding(.vertical, Theme.spacingMedium)
         }
+#if SCREENSHOT_CAPTURE
+        // On short review canvases, show the real form scrolled to Notes.
+        // Alignment of content that already fits remains unchanged.
+        .defaultScrollAnchor(screenshotShowsNotes ? .bottom : nil, for: .initialOffset)
+#endif
         .background(Theme.backgroundPrimary.ignoresSafeArea())
         // Scroll-away dismisses the keyboard (native interactive behavior).
         .scrollDismissesKeyboard(.interactively)

@@ -2,8 +2,12 @@
 #if SCREENSHOT_CAPTURE
 import Foundation
 
-/// The versioned Austin timeline with five localized decks
-/// (screenshot-capture design §2).
+/// The versioned Austin timeline with localized decks
+/// (screenshot-capture design §2; the German deck is the screenshot-only
+/// Duo pilot adaptation, locale triple de/DE/Europe/Berlin; the six
+/// release decks — el/fr/it/ja/ko/nl — fold `ScreenshotReleaseCopy`
+/// over the German texts and seed planner tasks, see
+/// `ScreenshotPreparation`).
 ///
 /// 55 committed entries over 21 days ending on the pinned reference Tuesday,
 /// plus a separate running draft. Durations, ordering, and ordered category
@@ -31,43 +35,57 @@ enum ScreenshotFixture {
     static let foodID = "shot-cat-food"
 
     /// Supported request locale identifiers (design §3 locale pins).
-    static let supportedLocaleIdentifiers = ["en", "ru", "zh-Hans", "es-419", "pt-BR"]
+    static let supportedLocaleIdentifiers = ["en", "ru", "zh-Hans", "es-419", "pt-BR", "de", "el", "fr", "it", "ja", "ko", "nl"]
 
     static func isSupportedLocale(_ localeIdentifier: String) -> Bool {
         supportedLocaleIdentifiers.contains(localeIdentifier)
     }
 
     /// Custom Food category name per deck (risks reports): en Food,
-    /// ru Еда, zh 美食, es Comida, pt Comida. Unknown locales fall back
+    /// ru Еда, zh 美食, es Comida, pt Comida, de Essen, el Φαγητό,
+    /// fr Alimentation, it Cibo, ja 食事, ko 음식, nl Eten. Unknown locales fall back
     /// to the English name (fail-closed request validation never reaches
     /// here with an unsupported locale).
+    private static let foodNames: [String: String] = [
+        "ru": "Еда",
+        "zh-Hans": "美食",
+        "es-419": "Comida",
+        "pt-BR": "Comida",
+        "de": "Essen",
+        "el": "Φαγητό",
+        "fr": "Alimentation",
+        "it": "Cibo",
+        "ja": "食事",
+        "ko": "음식",
+        "nl": "Eten",
+    ]
+
     static func foodName(for localeIdentifier: String) -> String {
-        switch localeIdentifier {
-        case "ru": return "Еда"
-        case "zh-Hans": return "美食"
-        case "es-419": return "Comida"
-        case "pt-BR": return "Comida"
-        default: return "Food"
-        }
+        foodNames[localeIdentifier] ?? "Food"
     }
 
     /// Starter names come from the shipped bundles (risks reports), not
     /// from the deck JSON — pinned here so the isolated capture store
-    /// seeds the same names the localized UI displays.
+    /// seeds the same names the localized UI displays. Order per
+    /// locale: work, hobby, sport, education, relax, sleep,
+    /// entertainment (the shipped-bundle seed names, `category.seed.*`).
+    private static let starterNamesByLocale: [String: [String]] = [
+        "ru": ["Работа", "Хобби", "Спорт", "Образование", "Отдых", "Сон", "Развлечения"],
+        "zh-Hans": ["工作", "爱好", "运动", "学习", "休闲", "睡眠", "娱乐"],
+        "es-419": ["Trabajo", "Pasatiempo", "Deporte", "Estudio", "Descanso", "Sueño", "Entretenimiento"],
+        "pt-BR": ["Trabalho", "Hobby", "Esporte", "Estudo", "Descanso", "Sono", "Entretenimento"],
+        "de": ["Arbeit", "Hobby", "Sport", "Bildung", "Entspannung", "Schlaf", "Unterhaltung"],
+        "el": ["Εργασία", "Χόμπι", "Αθλητισμός", "Εκπαίδευση", "Χαλάρωση", "Ύπνος", "Ψυχαγωγία"],
+        "fr": ["Travail", "Loisirs", "Sport", "Études", "Détente", "Sommeil", "Divertissement"],
+        "it": ["Lavoro", "Hobby", "Sport", "Studio", "Relax", "Sonno", "Intrattenimento"],
+        "ja": ["仕事", "趣味", "スポーツ", "学習", "リラックス", "睡眠", "エンターテイメント"],
+        "ko": ["업무", "취미", "운동", "학습", "휴식", "수면", "여가"],
+        "nl": ["Werk", "Hobby", "Sport", "Opleiding", "Ontspanning", "Slaap", "Amusement"],
+        "en": ["Work", "Hobby", "Sport", "Education", "Relax", "Sleep", "Entertainment"],
+    ]
+
     private static func starterNames(for localeIdentifier: String) -> [String] {
-        // Order: work, hobby, sport, education, relax, sleep, entertainment.
-        switch localeIdentifier {
-        case "ru":
-            return ["Работа", "Хобби", "Спорт", "Образование", "Отдых", "Сон", "Развлечения"]
-        case "zh-Hans":
-            return ["工作", "爱好", "运动", "学习", "休闲", "睡眠", "娱乐"]
-        case "es-419":
-            return ["Trabajo", "Pasatiempo", "Deporte", "Estudio", "Descanso", "Sueño", "Entretenimiento"]
-        case "pt-BR":
-            return ["Trabalho", "Hobby", "Esporte", "Estudo", "Descanso", "Sono", "Entretenimento"]
-        default:
-            return ["Work", "Hobby", "Sport", "Education", "Relax", "Sleep", "Entertainment"]
-        }
+        starterNamesByLocale[localeIdentifier] ?? starterNamesByLocale["en"] ?? []
     }
 
     /// Localized categories in `LocalStore.starterCategoryIcons` order,
@@ -103,6 +121,9 @@ enum ScreenshotFixture {
         case "zh-Hans": return "晨跑"
         case "es-419": return "Carrera matutina"
         case "pt-BR": return "Corrida matinal"
+        case "de": return "Morgenlauf"
+        case "el", "fr", "it", "ja", "ko", "nl":
+            return ScreenshotReleaseCopy.draftText(for: localeIdentifier) ?? "Morning run"
         default: return "Morning run"
         }
     }
@@ -132,6 +153,9 @@ enum ScreenshotFixture {
         case "zh-Hans": return "深度工作"
         case "es-419": return "Trabajo profundo"
         case "pt-BR": return "Trabalho profundo"
+        case "de": return "Konzentriertes Arbeiten"
+        case "el", "fr", "it", "ja", "ko", "nl":
+            return ScreenshotReleaseCopy.addEntryText(for: localeIdentifier) ?? "Deep work"
         default: return "Deep work"
         }
     }
@@ -142,6 +166,9 @@ enum ScreenshotFixture {
         case "zh-Hans": return "离线队列已上线"
         case "es-419": return "Saqué la cola sin conexión"
         case "pt-BR": return "Subi a fila offline"
+        case "de": return "Offline-Modus fertiggestellt"
+        case "el", "fr", "it", "ja", "ko", "nl":
+            return ScreenshotReleaseCopy.notesValue(for: localeIdentifier) ?? "Shipped the offline queue"
         default: return "Shipped the offline queue"
         }
     }
@@ -481,6 +508,69 @@ enum ScreenshotFixture {
         "Caminhada noturna",
     ]
 
+    /// German demo-deck texts in fixture order (owner-approved Duo
+    /// pilot mapping, exact-text adaptation of the English timeline):
+    /// `Kaffee` vs. `kaffee` keeps the case-sensitive fixture case, the
+    /// long entry is `Quartalsplanung …`, and `Konzert im Kiez` /
+    /// `Fußballabend` retain their multiple categories via `entries`.
+    private static let deEntryTexts = [
+        "Morgenlauf",
+        "Brötchen zum Frühstück",
+        "Morgenlauf",
+        "Mittagspause",
+        "Fitnessstudio",
+        "Wochenmarkt",
+        "Konzert im Kiez",
+        "Lesen",
+        "Schwimmen im Strandbad",
+        "Suppe zum Mittag",
+        "Livemusik",
+        "Konzentriertes Arbeiten",
+        "Abendspaziergang",
+        "Kaffee",
+        "Code prüfen",
+        "Lesen",
+        "Yoga",
+        "Mittagessen mit dem Team",
+        "Wocheneinkauf",
+        "Quartalsplanung mit dem Plattformteam und den Fachbereichen",
+        "Fußballabend",
+        "Konzentriertes Arbeiten",
+        "kaffee",
+        "Brunch",
+        "Nebenprojekt",
+        "Posteingang aufräumen",
+        "Lauf im Wald",
+        "Mittagspause",
+        "Livemusik",
+        "Design-Abstimmung",
+        "Filmabend",
+        "Morgenlauf",
+        "Suppe zum Mittag",
+        "Fitnessstudio",
+        "Konzentriertes Arbeiten",
+        "Lesen",
+        "Kaffee",
+        "Code prüfen",
+        "Abendspaziergang",
+        "Yoga",
+        "Mittagspause",
+        "Wochenmarkt",
+        "Nebenprojekt",
+        "Lesen",
+        "Schwimmen im Strandbad",
+        "Grillabend",
+        "Fußballabend",
+        "Konzentriertes Arbeiten",
+        "Abendspaziergang",
+        "Morgenlauf",
+        "Wocheneinkauf",
+        "Livemusik",
+        "kaffee",
+        "Code prüfen",
+        "Abendspaziergang",
+    ]
+
     /// Localized entry texts in fixture order, or nil for the English
     /// deck (which uses `entries` directly) and unknown locales.
     static func localizedEntryTexts(for localeIdentifier: String) -> [String]? {
@@ -489,6 +579,7 @@ enum ScreenshotFixture {
         case "zh-Hans": return zhEntryTexts
         case "es-419": return esEntryTexts
         case "pt-BR": return ptEntryTexts
+        case "de": return deEntryTexts
         default: return nil
         }
     }
@@ -501,10 +592,26 @@ enum ScreenshotFixture {
     /// evidence. The sole call site (`buildEntries`, itself throwing)
     /// already carries the `try`.
     static func entries(for localeIdentifier: String) throws -> [EntrySpec] {
-        guard let texts = localizedEntryTexts(for: localeIdentifier) else {
+        // Release decks map the German fixture texts through the folded
+        // release copy (fail-closed on any unmapped key); the shipped
+        // decks below keep their folded arrays unchanged.
+        let texts: [String]
+        let notesValue: String
+        if let mapped = try ScreenshotReleaseCopy.mappedTexts(for: localeIdentifier, germanTexts: deEntryTexts) {
+            guard let foldedNotes = ScreenshotReleaseCopy.notesValue(for: localeIdentifier), !foldedNotes.isEmpty else {
+                throw ScreenshotRequestError(
+                    code: "deck-length-mismatch",
+                    detail: "Release-copy notes for \(localeIdentifier) lack the German notes key '\(ScreenshotReleaseCopy.germanNotesKey)'."
+                )
+            }
+            texts = mapped
+            notesValue = foldedNotes
+        } else if let localized = localizedEntryTexts(for: localeIdentifier) {
+            texts = localized
+            notesValue = addEntryNotes(for: localeIdentifier)
+        } else {
             return entries
         }
-        let notesValue = addEntryNotes(for: localeIdentifier)
         guard texts.count == entries.count else {
             throw ScreenshotRequestError(
                 code: "deck-length-mismatch",

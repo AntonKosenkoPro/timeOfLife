@@ -61,6 +61,7 @@ enum ScreenshotPreparation {
         let stamp = request.referenceDate
         try await seedCategories(store: store, stamp: stamp, localeIdentifier: request.localeIdentifier)
         try await seedEntries(store: store, calendar: request.calendar, stamp: stamp, localeIdentifier: request.localeIdentifier)
+        try await seedPlannerTasks(store: store, stamp: stamp, request: request)
         let draftStartedAt = request.referenceDate.addingTimeInterval(-request.appElapsed)
         do {
             try await store.saveTimerDraft(
@@ -117,6 +118,102 @@ enum ScreenshotPreparation {
         }
     }
 
+    /// Civil `YYYY-MM-DD` of the reference day in the request calendar
+    /// (the planner completion date for the pinned shot).
+    private static func plannerCompletedOn(request: ScreenshotCaptureRequest) throws -> String {
+        let comps = request.calendar.dateComponents([.year, .month, .day], from: request.referenceDate)
+        guard let year = comps.year, let month = comps.month, let day = comps.day else {
+            throw ScreenshotRequestError(code: "planner-seed-failed", detail: "Reference day unresolvable for planner completion.")
+        }
+        return String(format: "%04d-%02d-%02d", year, month, day)
+    }
+
+    /// Release-locale planner seed (seven locales only; the shipped five
+    /// seed nothing, as before): three stable-ID tasks through the
+    /// `LocalStore` chokepoint, the third completed on the reference
+    /// day. No entry/category/draft linkage; committed totals and the
+    /// running draft are unaffected.
+    private static func seedPlannerTasks(store: LocalStore, stamp: Date, request: ScreenshotCaptureRequest) async throws {
+        guard ScreenshotReleaseCopy.isPlannerLocale(request.localeIdentifier) else { return }
+        let titles = ScreenshotReleaseCopy.plannerTitles(for: request.localeIdentifier)
+        guard titles.count == 3 else {
+            throw ScreenshotRequestError(
+                code: "planner-seed-failed",
+                detail: "Planner titles for \(request.localeIdentifier): expected 3, found \(titles.count)."
+            )
+        }
+        var previousKey: String?
+        for (index, title) in titles.enumerated() {
+            guard let key = PlannerPositionKey.allocate(before: previousKey, after: nil) else {
+                throw ScreenshotRequestError(
+                    code: "planner-seed-failed",
+                    detail: "Planner position key allocation failed for \(request.localeIdentifier)."
+                )
+            }
+            let mutation = try await store.createPlannerTask(
+                id: String(format: "shot-task-%02d", index + 1),
+                name: title,
+                positionKey: key,
+                operationID: String(format: "shot-task-op-%02d", index + 1),
+                now: stamp
+            )
+            try requirePlannerSaved(
+                mutation,
+                context: "Planner task \(index + 1) for \(request.localeIdentifier)"
+            )
+            previousKey = key
+        }
+        let completed = try await store.completePlannerTask(
+            id: "shot-task-03",
+            completedOn: try plannerCompletedOn(request: request),
+            operationID: "shot-task-op-complete-03",
+            now: stamp
+        )
+        try requirePlannerSaved(completed, context: "Planner completion for \(request.localeIdentifier)")
+    }
+
+    /// Fail-closed planner mutation gate: anything but `.saved` aborts
+    /// preparation with the stable `planner-seed-failed` code.
+    private static func requirePlannerSaved(_ mutation: LocalStore.PlannerMutation, context: String) throws {
+        switch mutation {
+        case .saved:
+            break
+        case .invalid(let validation):
+            throw ScreenshotRequestError(code: "planner-seed-failed", detail: "\(context) invalid: \(validation).")
+        case .missing, .failure:
+            throw ScreenshotRequestError(code: "planner-seed-failed", detail: "\(context) failed to persist.")
+        }
+    }
+
+    /// Planner read-back (release locales only): exactly the three
+    /// seeded tasks in order, the third completed on the reference
+    /// day; shipped five hold none (fresh store, unchanged behavior).
+    private static func validatePlannerSeed(request: ScreenshotCaptureRequest, store: LocalStore) async throws {
+        let planner = try await store.plannerTasks()
+        if ScreenshotReleaseCopy.isPlannerLocale(request.localeIdentifier) {
+            let expectedTitles = ScreenshotReleaseCopy.plannerTitles(for: request.localeIdentifier)
+            let expectedCompletedOn = try plannerCompletedOn(request: request)
+            guard planner.map(\.id) == ["shot-task-01", "shot-task-02", "shot-task-03"],
+                  planner.map(\.name) == expectedTitles,
+                  planner.first?.completedOn == nil,
+                  planner.dropFirst().first?.completedOn == nil,
+                  planner.last?.completedOn == expectedCompletedOn
+            else {
+                throw ScreenshotRequestError(
+                    code: "planner-seed-failed",
+                    detail: "Planner seed read-back mismatch for \(request.localeIdentifier)."
+                )
+            }
+        } else {
+            guard planner.isEmpty else {
+                throw ScreenshotRequestError(
+                    code: "planner-seed-failed",
+                    detail: "Planner tasks present for non-release locale \(request.localeIdentifier)."
+                )
+            }
+        }
+    }
+
     /// Reads back and validates: exact counts, resolvable links, computed
     /// totals, and draft exclusion from committed data.
     static func validate(
@@ -160,6 +257,7 @@ enum ScreenshotPreparation {
         guard try await store.timerDraft() != nil else {
             throw ScreenshotRequestError(code: "draft-missing", detail: "Running draft absent after preparation.")
         }
+        try await validatePlannerSeed(request: request, store: store)
         return ScreenshotPreparedContext(
             request: request,
             sessionDirectory: sessionDirectory,

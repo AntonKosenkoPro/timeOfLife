@@ -101,7 +101,7 @@ struct ScreenshotCaptureTests {
     func localizedSpecsPreserveTimeline() throws {
         let base = ScreenshotFixture.entries
         #expect(base.count == 55)
-        for locale in ["ru", "zh-Hans", "es-419", "pt-BR"] {
+        for locale in ["ru", "zh-Hans", "es-419", "pt-BR", "de", "el", "fr", "it", "ja", "ko", "nl"] {
             let localized = try ScreenshotFixture.entries(for: locale)
             #expect(localized.count == 55, "count \(locale)")
             #expect(Set(localized.map { $0.text }).count == 27, "distinct \(locale)")
@@ -130,6 +130,33 @@ struct ScreenshotCaptureTests {
                     #expect(latin.firstMatch(in: value, range: range) == nil, "\(locale) leakage: \(value)")
                 }
             }
+        }
+    }
+
+    @Test("all localized capture names pass production ActivityName.validate")
+    func localizedCaptureNamesValidate() throws {
+        // Regression (shot-e20): the German long entry was 71 chars and
+        // production validation (60-char cap) rejected it on real capture
+        // (`entry-invalid tooLong`). Every localized capture name — entry,
+        // draft, and add-entry texts — must pass the same gate LocalStore
+        // applies, not just a fixture-local length check.
+        for locale in ScreenshotFixture.supportedLocaleIdentifiers {
+            for spec in try ScreenshotFixture.entries(for: locale) {
+                #expect(
+                    ActivityName.validate(spec.text) == .valid(spec.text),
+                    "\(locale) entry name invalid: \(spec.text)"
+                )
+            }
+            let draftText = ScreenshotFixture.draftText(for: locale)
+            #expect(
+                ActivityName.validate(draftText) == .valid(draftText),
+                "\(locale) draft name invalid: \(draftText)"
+            )
+            let addEntryText = ScreenshotFixture.addEntryText(for: locale)
+            #expect(
+                ActivityName.validate(addEntryText) == .valid(addEntryText),
+                "\(locale) add-entry name invalid: \(addEntryText)"
+            )
         }
     }
 
@@ -162,6 +189,41 @@ struct ScreenshotCaptureTests {
             categoryNames: ["Trabalho", "Hobby", "Esporte", "Estudo", "Descanso", "Sono", "Entretenimento", "Comida"],
             weekSeconds: 23_100
         ),
+        LocalizedDeckExpectation(
+            locale: "de", region: "DE", timezone: "Europe/Berlin",
+            categoryNames: ["Arbeit", "Hobby", "Sport", "Bildung", "Entspannung", "Schlaf", "Unterhaltung", "Essen"],
+            weekSeconds: 12_300
+        ),
+        LocalizedDeckExpectation(
+            locale: "el", region: "GR", timezone: "Europe/Athens",
+            categoryNames: ["Εργασία", "Χόμπι", "Αθλητισμός", "Εκπαίδευση", "Χαλάρωση", "Ύπνος", "Ψυχαγωγία", "Φαγητό"],
+            weekSeconds: 12_300
+        ),
+        LocalizedDeckExpectation(
+            locale: "fr", region: "FR", timezone: "Europe/Paris",
+            categoryNames: ["Travail", "Loisirs", "Sport", "Études", "Détente", "Sommeil", "Divertissement", "Alimentation"],
+            weekSeconds: 12_300
+        ),
+        LocalizedDeckExpectation(
+            locale: "it", region: "IT", timezone: "Europe/Rome",
+            categoryNames: ["Lavoro", "Hobby", "Sport", "Studio", "Relax", "Sonno", "Intrattenimento", "Cibo"],
+            weekSeconds: 12_300
+        ),
+        LocalizedDeckExpectation(
+            locale: "ja", region: "JP", timezone: "Asia/Tokyo",
+            categoryNames: ["仕事", "趣味", "スポーツ", "学習", "リラックス", "睡眠", "エンターテイメント", "食事"],
+            weekSeconds: 23_100
+        ),
+        LocalizedDeckExpectation(
+            locale: "ko", region: "KR", timezone: "Asia/Seoul",
+            categoryNames: ["업무", "취미", "운동", "학습", "휴식", "수면", "여가", "음식"],
+            weekSeconds: 23_100
+        ),
+        LocalizedDeckExpectation(
+            locale: "nl", region: "NL", timezone: "Europe/Amsterdam",
+            categoryNames: ["Werk", "Hobby", "Sport", "Opleiding", "Ontspanning", "Slaap", "Amusement", "Eten"],
+            weekSeconds: 12_300
+        ),
     ]
 
     private static let localizedCategorySeconds = [
@@ -173,6 +235,39 @@ struct ScreenshotCaptureTests {
         ScreenshotFixture.sportID: 42_300,
         ScreenshotFixture.workID: 51_000,
     ]
+
+    /// Planner seed (release locales incl. de): three folded titles,
+    /// third completed on the reference day; no draft linkage.
+    private func verifyPlannerSeed(_ expected: LocalizedDeckExpectation, store: LocalStore) async throws {
+        let planner = try await store.plannerTasks()
+        if ScreenshotReleaseCopy.isPlannerLocale(expected.locale) {
+            #expect(planner.map(\.id) == ["shot-task-01", "shot-task-02", "shot-task-03"], "planner ids \(expected.locale)")
+            #expect(planner.map(\.name) == ScreenshotReleaseCopy.plannerTitles(for: expected.locale), "planner names \(expected.locale)")
+            #expect(planner.first?.completedOn == nil, "planner open-1 \(expected.locale)")
+            #expect(planner.dropFirst().first?.completedOn == nil, "planner open-2 \(expected.locale)")
+            #expect(planner.last?.completedOn == "2026-10-20", "planner done \(expected.locale)")
+        } else {
+            #expect(planner.isEmpty, "planner none \(expected.locale)")
+        }
+    }
+
+    /// The planner paints on the pinned clock: the completed sample task
+    /// is visible today (1/3), never hidden by the real calendar date.
+    private func verifyPlannerTodayPaints(request: ScreenshotCaptureRequest, container: AppContainer, locale: String) async {
+        let plannerVM = PlannerViewModel(
+            store: container.localStore,
+            undoBuffer: container.undoBuffer,
+            timer: container.timerService,
+            clock: AppClock(now: { request.referenceDate }, calendar: request.calendar)
+        )
+        await plannerVM.load()
+        if ScreenshotReleaseCopy.isPlannerLocale(locale) {
+            #expect(plannerVM.snapshot.done == 1, "planner done today \(locale)")
+            #expect(plannerVM.snapshot.total == 3, "planner total today \(locale)")
+        } else {
+            #expect(plannerVM.snapshot.total == 0, "planner empty \(locale)")
+        }
+    }
 
     private func verifyLocalizedDeck(_ expected: LocalizedDeckExpectation) async throws {
         let request = try parsedRequest(locale: expected.locale, region: expected.region, timezone: expected.timezone)
@@ -196,7 +291,8 @@ struct ScreenshotCaptureTests {
         // The single notes-bearing entry keeps its stable ID.
         #expect(entries.first { !$0.notes.isEmpty }?.id == "shot-e22", "notes position \(expected.locale)")
         // Duration totals are locale-invariant; the week total follows
-        // locale-native week rules (ru starts Monday, the rest Sunday).
+        // locale-native week rules (Monday-start decks — ru/de/el/fr/it/nl
+        // — exclude the reference Sunday; Sunday-start decks include it).
         let totals = context.totals
         #expect(totals.allSeconds == 198_600, "all \(expected.locale)")
         #expect(totals.todaySeconds == 4500, "today \(expected.locale)")
@@ -211,6 +307,7 @@ struct ScreenshotCaptureTests {
         #expect(draft?.activityText == draftTwin, "draft \(expected.locale)")
         #expect(draft?.categoryIDs == [ScreenshotFixture.sportID], "draft cats \(expected.locale)")
         #expect(draft?.startedAt == request.referenceDate.addingTimeInterval(-754), "draft anchor \(expected.locale)")
+        try await verifyPlannerSeed(expected, store: context.store)
         // Add-entry sample validates through the real Log Time gate.
         let container = ScreenshotApp.makeContainer(
             store: context.store,
@@ -218,11 +315,62 @@ struct ScreenshotCaptureTests {
             liveActivities: NoopLiveActivityController()
         )
         try ScreenshotAddEntry.validate(request: request, container: container)
+        await verifyPlannerTodayPaints(request: request, container: container, locale: expected.locale)
         let form = try ScreenshotAddEntry.makeForm(service: container.timerService, request: request)
         #expect(form.trimmedName == ScreenshotFixture.addEntryText(for: expected.locale), "add text \(expected.locale)")
         #expect(form.notes == ScreenshotFixture.addEntryNotes(for: expected.locale), "add notes \(expected.locale)")
         #expect(form.isAddEnabled, "add gate \(expected.locale)")
         #expect(try await context.store.entries().count == 55, "add totals \(expected.locale)")
+    }
+
+    @Test("german deck pins the approved demo mapping verbatim")
+    func germanDeckMapping() throws {
+        // Owner-approved demo deck (iphone-duo-german-screenshot-pilot):
+        // exact-text adaptation only — order, durations, and category
+        // links stay the shared timeline (proven by the loop above).
+        let german = try ScreenshotFixture.entries(for: "de")
+        #expect(german.count == 55)
+        // Intentional fixture cases from the deck.
+        #expect(german[0].text == "Morgenlauf", "draft twin text")
+        #expect(german[1].text == "Brötchen zum Frühstück", "today breakfast")
+        #expect(german[13].text == "Kaffee", "exact-text Kaffee")
+        #expect(german[22].text == "kaffee", "exact-text kaffee")
+        #expect(german[6].text == "Konzert im Kiez", "acl adaptation")
+        #expect(german[6].categoryIDs == [ScreenshotFixture.entertainmentID, ScreenshotFixture.hobbyID], "acl links")
+        #expect(german[19].text == "Quartalsplanung mit dem Plattformteam und den Fachbereichen", "long entry")
+        #expect(german[20].text == "Fußballabend", "football adaptation")
+        #expect(german[20].categoryIDs == [ScreenshotFixture.sportID, ScreenshotFixture.entertainmentID], "football links")
+        #expect(german[21].text == "Konzentriertes Arbeiten", "notes-bearing text")
+        #expect(german[21].notes == "Offline-Modus fertiggestellt", "notes-bearing notes")
+        // The complete distinct-text set (27) pins every mapped value.
+        #expect(Set(german.map(\.text)) == [
+            "Morgenlauf", "Brötchen zum Frühstück", "Mittagspause", "Fitnessstudio",
+            "Wochenmarkt", "Konzert im Kiez", "Lesen", "Schwimmen im Strandbad",
+            "Suppe zum Mittag", "Livemusik", "Konzentriertes Arbeiten", "Abendspaziergang",
+            "Kaffee", "Code prüfen", "Yoga", "Mittagessen mit dem Team",
+            "Wocheneinkauf", "Quartalsplanung mit dem Plattformteam und den Fachbereichen",
+            "Fußballabend", "kaffee", "Brunch", "Nebenprojekt", "Posteingang aufräumen",
+            "Lauf im Wald", "Design-Abstimmung", "Filmabend", "Grillabend",
+        ])
+        #expect(ScreenshotFixture.draftText(for: "de") == "Morgenlauf")
+        #expect(ScreenshotFixture.addEntryText(for: "de") == "Konzentriertes Arbeiten")
+        #expect(ScreenshotFixture.addEntryNotes(for: "de") == "Offline-Modus fertiggestellt")
+        #expect(ScreenshotFixture.addEntryCategoryIDs(for: "de") == [ScreenshotFixture.workID])
+        #expect(ScreenshotFixture.foodName(for: "de") == "Essen")
+        let stamp = Date(timeIntervalSinceReferenceDate: 0)
+        #expect(ScreenshotFixture.categories(for: "de", stamp: stamp).map(\.name) == [
+            "Arbeit", "Hobby", "Sport", "Bildung", "Entspannung", "Schlaf", "Unterhaltung", "Essen",
+        ])
+        // Monday-start week (de_DE firstWeekday 2) like ru: Oct 19 contains
+        // the reference Tuesday; pinned week total follows in the deck loop.
+        let request = try parsedRequest(locale: "de", region: "DE", timezone: "Europe/Berlin")
+        #expect(request.calendar.firstWeekday == 2)
+        let week = request.calendar.dateInterval(of: .weekOfYear, for: request.referenceDate)!
+        var berlin = Calendar(identifier: .gregorian)
+        berlin.timeZone = request.timeZone
+        let start = berlin.dateComponents([.year, .month, .day, .weekday], from: week.start)
+        #expect(start.year == 2026 && start.month == 10 && start.day == 19 && start.weekday == 2)
+        #expect(week.contains(request.referenceDate))
     }
 
     @Test("localized decks prepare with invariant duration totals")
@@ -388,6 +536,38 @@ struct ScreenshotCaptureTests {
         }
     }
 
+    @Test("german chrome follows the request locale in-process")
+    func germanChromeFollowsRequestLocale() throws {
+        // The Duo German pilot renders shipping de chrome from the
+        // request locale (de.lproj); the duration/unit words are left to
+        // Foundation and deliberately not pinned here (ICU rendering
+        // differs between hosts) — the deterministic string chrome and
+        // the override bundle are pinned like the other locales.
+        let savedLanguages = UserDefaults.standard.object(forKey: "AppleLanguages")
+        let savedLocale = UserDefaults.standard.object(forKey: "AppleLocale")
+        defer {
+            if let value = savedLanguages {
+                UserDefaults.standard.set(value, forKey: "AppleLanguages")
+            } else {
+                UserDefaults.standard.removeObject(forKey: "AppleLanguages")
+            }
+            if let value = savedLocale {
+                UserDefaults.standard.set(value, forKey: "AppleLocale")
+            } else {
+                UserDefaults.standard.removeObject(forKey: "AppleLocale")
+            }
+            ScreenshotLocale.reset()
+        }
+        let request = try parsedRequest(locale: "de", region: "DE", timezone: "Europe/Berlin")
+        ScreenshotApp.applyProcessLocale(request)
+        #expect(L10n.tabTrack.text == "Erfassen")
+        #expect(L10n.historyDayToday.text == "Heute")
+        #expect(String.localized("tab.track") == "Erfassen")
+        #expect(ScreenshotLocale.overrideBundle()?.bundlePath.contains("de.lproj") == true)
+        #expect(ScreenshotLocale.appLocale?.identifier == Locale(identifier: "de_DE").identifier)
+        #expect(ScreenshotLocale.appTimeZone?.identifier == "Europe/Berlin")
+    }
+
     @Test("live activity request locale follows the capture request")
     func liveActivityRequestLocaleFollowsRequest() throws {
         // Regression (pt-BR Stop showed es-419 "Detener"): the appex
@@ -416,6 +596,7 @@ struct ScreenshotCaptureTests {
             ("zh-Hans", "CN", "Asia/Shanghai", "停止"),
             ("es-419", "MX", "America/Mexico_City", "Detener"),
             ("pt-BR", "BR", "America/Sao_Paulo", "Parar"),
+            ("de", "DE", "Europe/Berlin", "Stopp"),
         ] as [(String, String, String, String)] {
             let request = try parsedRequest(locale: locale, region: region, timezone: timezone)
             ScreenshotApp.applyProcessLocale(request)

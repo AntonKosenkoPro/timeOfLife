@@ -1,6 +1,10 @@
 #if SCREENSHOT_CAPTURE
 import SwiftUI
 
+extension EnvironmentValues {
+    @Entry var screenshotShowsNotes = false
+}
+
 /// Add-entry frame support (screenshot-capture spec): the genuine Log Time
 /// sheet prefilled with the fixture sample (all five cards — Name, Start,
 /// End, Categories, Notes — with a visible notes value). Draft-only: the
@@ -82,6 +86,9 @@ struct ScreenshotAddEntrySheet: View {
                 calendar: clock.calendar
             )
             .environmentObject(container)
+            // All locales: on short canvases (Duo outer portrait) the
+            // genuine form scrolls to Notes so its value stays in frame.
+            .environment(\.screenshotShowsNotes, true)
         } else {
             Text("Screenshot capture unavailable")
                 .font(.headline)
@@ -90,4 +97,5 @@ struct ScreenshotAddEntrySheet: View {
         }
     }
 }
+
 #endif

@@ -70,6 +70,13 @@ struct ScreenshotCaptureRequest: Equatable {
         "zh-Hans": ("CN", "Asia/Shanghai", "zh_Hans_CN"),
         "es-419": ("MX", "America/Mexico_City", "es_MX"),
         "pt-BR": ("BR", "America/Sao_Paulo", "pt_BR"),
+        "de": ("DE", "Europe/Berlin", "de_DE"),
+        "el": ("GR", "Europe/Athens", "el_GR"),
+        "fr": ("FR", "Europe/Paris", "fr_FR"),
+        "it": ("IT", "Europe/Rome", "it_IT"),
+        "ja": ("JP", "Asia/Tokyo", "ja_JP"),
+        "ko": ("KR", "Asia/Seoul", "ko_KR"),
+        "nl": ("NL", "Europe/Amsterdam", "nl_NL"),
     ]
 
     static func appleLocaleIdentifier(for localeIdentifier: String) -> String? {
@@ -320,7 +327,7 @@ enum ScreenshotRequestLoader {
               pairing.timeZoneID == timeZoneID,
               let timeZone = TimeZone(identifier: timeZoneID)
         else {
-            throw ScreenshotRequestError(code: "unsupported-locale", detail: "Unsupported locale triple \(id)/\(region)/\(timeZoneID). Supported: en/US/America-Chicago, ru/RU/Europe-Moscow, zh-Hans/CN/Asia-Shanghai, es-419/MX/America-Mexico_City, pt-BR/BR/America-Sao_Paulo.")
+            throw ScreenshotRequestError(code: "unsupported-locale", detail: "Unsupported locale triple \(id)/\(region)/\(timeZoneID). Supported: en/US/America-Chicago, ru/RU/Europe-Moscow, zh-Hans/CN/Asia-Shanghai, es-419/MX/America-Mexico_City, pt-BR/BR/America-Sao_Paulo, de/DE/Europe-Berlin, el/GR/Europe-Athens, fr/FR/Europe-Paris, it/IT/Europe-Rome, ja/JP/Asia-Tokyo, ko/KR/Asia-Seoul, nl/NL/Europe-Amsterdam.")
         }
         return LocaleTriple(id: id, region: region, timeZone: timeZone, appleLocaleID: pairing.appleLocaleID)
     }

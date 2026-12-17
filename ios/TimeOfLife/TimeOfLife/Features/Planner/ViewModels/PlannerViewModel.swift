@@ -117,6 +117,10 @@ final class PlannerViewModel: ObservableObject {
     private let store: LocalStore
     private let undoBuffer: UndoBufferStore
     private let timer: TimerService
+    /// App-owned clock (screenshot-capture seam; production `.live`): the
+    /// Today projection and completion dates follow it, so a pinned
+    /// capture clock shows the pinned day's planner.
+    private let clock: AppClock
     /// Haptic sink (day-planner 17.3): success on valid submit, selection
     /// on chip tap. Production maps to the shared `Haptics` wrapper;
     /// tests inject a recorder (generators never fire headless, so the
@@ -133,7 +137,7 @@ final class PlannerViewModel: ObservableObject {
 
     private var tasks: [PlannerTask] = []
     private var recents: [RecentEntry] = []
-    private var todayString: String = PlannerCivilDate.today()
+    private var todayString: String
     private var inFlightLoad: Task<Void, Never>?
     private var blockedStartDismissTask: Task<Void, Never>?
     private var deleteBlockedDismissTask: Task<Void, Never>?
@@ -168,10 +172,12 @@ final class PlannerViewModel: ObservableObject {
     /// draft post, and the invalidate/load pair.
     private var saveInFlight = false
 
-    init(store: LocalStore, undoBuffer: UndoBufferStore, timer: TimerService, notifications: NotificationCenter = .default, playHaptic: ((PlannerHaptic) -> Void)? = nil) {
+    init(store: LocalStore, undoBuffer: UndoBufferStore, timer: TimerService, clock: AppClock = .live, notifications: NotificationCenter = .default, playHaptic: ((PlannerHaptic) -> Void)? = nil) {
         self.store = store
         self.undoBuffer = undoBuffer
         self.timer = timer
+        self.clock = clock
+        self.todayString = PlannerCivilDate.today(on: clock.now(), timeZone: clock.calendar.timeZone)
         self.notifications = notifications
         self.playHaptic = playHaptic ?? { event in
             switch event {
@@ -182,6 +188,12 @@ final class PlannerViewModel: ObservableObject {
         }
         observeTimerMutations()
         observeTaskConvergence()
+    }
+
+    /// The civil Today string on the injected clock (screenshot seam:
+    /// pinned in capture, live in production).
+    private var civilToday: String {
+        PlannerCivilDate.today(on: clock.now(), timeZone: clock.calendar.timeZone)
     }
 
     // MARK: - Loading (serialized, Track precedent)
@@ -257,7 +269,7 @@ final class PlannerViewModel: ObservableObject {
     /// in a single commit, skipping the publish when nothing changed.
     func load() async {
         do {
-            todayString = PlannerCivilDate.today()
+            todayString = civilToday
             let fetched = try await store.plannerTasks()
             let fetchedRecents = try await store.allActivityNames()
             let fetchedCategories = try await store.categories()
@@ -301,8 +313,8 @@ final class PlannerViewModel: ObservableObject {
     /// local data the shell mounts with actual Today counts instead of
     /// painting 0/0 until the first tab-return, foreground return, or
     /// sync-cycle exit reloads. Throws on an unbound store like `load()`.
-    static func preload(store: LocalStore) async throws -> PlannerToday.Preloaded {
-        let today = PlannerCivilDate.today()
+    static func preload(store: LocalStore, clock: AppClock = .live) async throws -> PlannerToday.Preloaded {
+        let today = PlannerCivilDate.today(on: clock.now(), timeZone: clock.calendar.timeZone)
         let tasks = try await store.plannerTasks()
         let draft = try await store.timerDraft()
         return PlannerToday.Preloaded(
@@ -550,7 +562,7 @@ final class PlannerViewModel: ObservableObject {
             if task.completedOn == nil {
                 _ = try await store.completePlannerTask(
                     id: task.id,
-                    completedOn: PlannerCivilDate.today(),
+                    completedOn: civilToday,
                     operationID: await store.newRecordID()
                 )
                 // Completing a task completed an action (day-planner 18.1,
@@ -1024,7 +1036,7 @@ final class PlannerViewModel: ObservableObject {
                 categoryIDs: inherited,
                 notes: task.notes,
                 taskID: task.id,
-                startedAt: Date()
+                startedAt: clock.now()
             )
             // A Start that fires clears any blocked-Start error from an
             // earlier run (day-planner 19.1): a live run owns the gate now.
