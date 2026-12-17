@@ -98,8 +98,14 @@ def _load_json(path: Path):
     return obj if isinstance(obj, dict) else None
 
 
-def _validate_cell(root: Path, locale: str) -> dict:
-    """Validate one existing release cell; ValueError before any device I/O."""
+def _validate_cell(root: Path, locale: str, app_sha: str) -> dict:
+    """Validate one existing release cell; ValueError before any device I/O.
+
+    Also re-attests the retained pinned run (complete receipt, session
+    MACH-O == ``--app-sha``, locale/geometry/totals binding) via
+    ``run_release_review._validate_retained`` so a stale-build run can
+    never be extended with realtime frames into mixed-build evidence.
+    """
     cell = root / TARGET / locale
     pointer = cell / "run-id.txt"
     if pointer.is_symlink() or not pointer.is_file():
@@ -157,6 +163,13 @@ def _validate_cell(root: Path, locale: str) -> dict:
             raise ValueError(
                 f"pinned frame {frame!r} record does not bind run "
                 f"{run_id!r} (foreign run refused)")
+    try:
+        review._validate_retained(cell, TARGET, locale, app_sha)
+    except (ValueError, executor.FrameError, OSError,
+            UnicodeError) as exc:
+        raise ValueError(
+            f"retained pinned run invalid for {TARGET}/{locale}: {exc} "
+            "(recapture via run_release_review.py first)") from exc
     return {"cell": cell, "run_id": run_id, "request_path": request_path,
             "totals_path": totals_path, "run_dir": run_dir}
 
@@ -354,7 +367,7 @@ def main(argv: list[str] | None = None) -> int:
     cells = {}
     for locale in locales:
         try:
-            cells[locale] = _validate_cell(root, locale)
+            cells[locale] = _validate_cell(root, locale, args.app_sha)
         except ValueError as exc:
             p.error(f"{TARGET}/{locale}: {exc}")
     try:

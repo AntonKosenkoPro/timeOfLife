@@ -118,6 +118,12 @@ def _validate_retained(cell, target, locale, app_sha):
             raise ValueError("retained frame geometry drift")
         if rec.get("expected_totals") != totals:
             raise ValueError("retained frame totals drift vs current pins")
+    for frame, rec in zip(req.APP_CLOCK_FRAMES, records):
+        evidence._check_frame_record(run, frame, rec, errs)
+        evidence._check_frame_png(run, frame, rec, errs)
+        evidence._check_session_binding(run, frame, rec, receipts, errs)
+    if errs:
+        raise ValueError(f"retained frame evidence invalid: {errs[:3]}")
     return run_id
 
 

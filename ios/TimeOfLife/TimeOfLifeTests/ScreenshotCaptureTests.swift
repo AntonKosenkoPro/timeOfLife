@@ -540,6 +540,7 @@ struct ScreenshotCaptureTests {
         let savedLanguages = UserDefaults.standard.object(forKey: "AppleLanguages")
         let savedLocale = UserDefaults.standard.object(forKey: "AppleLocale")
         let savedTZ = getenv("TZ").map { String(cString: $0) }
+        let savedLocaleState = ScreenshotLocale.snapshot()
         defer {
             if let value = savedLanguages {
                 UserDefaults.standard.set(value, forKey: "AppleLanguages")
@@ -556,7 +557,7 @@ struct ScreenshotCaptureTests {
             } else {
                 unsetenv("TZ")
             }
-            ScreenshotLocale.reset()
+            ScreenshotLocale.restore(savedLocaleState)
         }
         let request = try parsedRequest(locale: "de", region: "DE", timezone: "Europe/Berlin")
         ScreenshotApp.applyProcessLocale(request)
