@@ -1,1 +1,1 @@
-Where your time goes.
+Куда уходит ваше время.

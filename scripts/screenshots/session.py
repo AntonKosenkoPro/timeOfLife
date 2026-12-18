@@ -35,6 +35,25 @@ REALTIME_SESSION_FRAMES = ("la-lock", "la-compact", "la-expanded")
 
 NONCE_RE = re.compile(r"^[0-9a-f]{32}$")
 
+# Opt-in pinned-app preview. No Duo target claims a system capture or
+# a capability-based N/A.
+DUO_PILOT_TARGETS = {
+    "iphone-duo-outer": {
+        "posture": "closed", "panel": (1398, 2034),
+        "geometry": (1398, 2034), "orientation": "Portrait",
+    },
+    "iphone-duo-inner-portrait": {
+        "posture": "open", "panel": (2007, 2853),
+        "geometry": (2007, 2853), "orientation": "LandscapeLeft",
+    },
+    "iphone-duo-inner-landscape": {
+        "posture": "open", "panel": (2007, 2853),
+        "geometry": (2853, 2007), "orientation": "Portrait",
+    },
+}
+DUO_MODEL = "com.apple.CoreSimulator.SimDeviceType.iPhone-Duo"
+DUO_RUNTIME = "com.apple.CoreSimulator.SimRuntime.iOS-27-2-iPhone19-4"
+
 # Fail-closed device catalog: dispatch keys mirror the workflow device
 # matrix (iphone69/iphone63/ipad13, keys preserved). Geometry + island
 # expectation are validated against it, and island attestation
@@ -70,7 +89,13 @@ DEVICE_CATALOG: dict[str, dict[str, Any]] = {
                    "com.apple.CoreSimulator.SimDeviceType."
                    "iPad-Pro-13-inch-M5-12GB",
                    "com.apple.CoreSimulator.SimDeviceType."
-                   "iPad-Pro-13-inch-M5-16GB"})},
+                      "iPad-Pro-13-inch-M5-16GB"})},
+    **{key: {"geometry": target["geometry"], "island": None,
+             "sim": "iPhone Duo", "models": frozenset({DUO_MODEL})}
+       for key, target in DUO_PILOT_TARGETS.items()},
+}
+DEVICE_CATALOG["ipad13-landscape"] = {
+    **DEVICE_CATALOG["ipad13"], "geometry": (2752, 2064),
 }
 
 SIM_DEVICE_TYPE_PREFIX = "com.apple.CoreSimulator.SimDeviceType."

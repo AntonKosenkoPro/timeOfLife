@@ -51,6 +51,33 @@ enum ScreenshotLocale {
         _cachedBundle = nil
     }
 
+    /// Point-in-time copy of the override triple (tests that mutate the
+    /// process-global locale state snapshot before applying theirs and
+    /// restore afterwards, so sibling suites observe the prior state).
+    struct Snapshot {
+        let overrideIdentifier: String?
+        let appleLocaleIdentifier: String?
+        let timeZoneIdentifier: String?
+    }
+
+    static func snapshot() -> Snapshot {
+        lock.lock(); defer { lock.unlock() }
+        return Snapshot(
+            overrideIdentifier: _overrideIdentifier,
+            appleLocaleIdentifier: _appleLocaleIdentifier,
+            timeZoneIdentifier: _timeZoneIdentifier
+        )
+    }
+
+    static func restore(_ snapshot: Snapshot) {
+        lock.lock(); defer { lock.unlock() }
+        _overrideIdentifier = snapshot.overrideIdentifier
+        _appleLocaleIdentifier = snapshot.appleLocaleIdentifier
+        _timeZoneIdentifier = snapshot.timeZoneIdentifier
+        _cachedBundleIdentifier = nil
+        _cachedBundle = nil
+    }
+
     /// Clears the override (tests; capture processes set it once per launch).
     static func reset() {
         lock.lock(); defer { lock.unlock() }

@@ -649,6 +649,18 @@ def copy_for_63(locale: str, caps: dict) -> dict:
 # ---------------------------------------------------------------------------
 
 def font_for(locale: str, size: int, bold: bool) -> ImageFont.FreeTypeFont:
+    if locale in ("ja", "ko"):
+        # Opt-in release review: Helvetica cannot render these headlines.
+        if locale == "ja":
+            path = f"/System/Library/Fonts/ヒラギノ角ゴシック W{6 if bold else 3}.ttc"
+            index = 0
+        else:
+            path = "/System/Library/Fonts/AppleSDGothicNeo.ttc"
+            index = 4 if bold else 2
+        try:
+            return ImageFont.truetype(path, size, index=index)
+        except OSError as exc:
+            raise BuilderError(f"{locale} headline font unreadable {path}: {exc}")
     if locale == "zh-Hans":
         # Helvetica carries no CJK (probed in the final-panels lineage:
         # every CJK glyph missing) — Hiragino Sans GB carries the set.
@@ -666,6 +678,10 @@ def font_for(locale: str, size: int, bold: bool) -> ImageFont.FreeTypeFont:
 
 
 def font_label(locale: str, bold: bool) -> str:
+    if locale == "ja":
+        return "HiraginoSans-W6" if bold else "HiraginoSans-W3"
+    if locale == "ko":
+        return "AppleSDGothicNeo-SemiBold" if bold else "AppleSDGothicNeo-Regular"
     if locale == "zh-Hans":
         return "HiraginoSansGB-W6" if bold else "HiraginoSansGB-W3"
     return "Helvetica-Bold" if bold else "Helvetica"

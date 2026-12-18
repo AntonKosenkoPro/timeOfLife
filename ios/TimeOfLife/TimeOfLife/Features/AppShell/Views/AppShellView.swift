@@ -69,7 +69,8 @@ struct AppShellView: View {
             let plannerVM = PlannerViewModel(
                 store: container.localStore,
                 undoBuffer: container.undoBuffer,
-                timer: container.timerService
+                timer: container.timerService,
+                clock: clock
             )
             // A gate-preloaded snapshot paints complete on the first commit
             // instead of flashing 0/0 until the first reload

@@ -276,6 +276,20 @@ struct ScreenshotSessionTests {
 
     // MARK: - 3.x locale-accurate day headers (predecessor-lag regression)
 
+    private static let dayHeaderPairings: [(locale: String, region: String, timezone: String, apple: String)] = [
+        ("ru", "RU", "Europe/Moscow", "ru_RU"),
+        ("zh-Hans", "CN", "Asia/Shanghai", "zh_Hans_CN"),
+        ("es-419", "MX", "America/Mexico_City", "es_MX"),
+        ("pt-BR", "BR", "America/Sao_Paulo", "pt_BR"),
+        ("de", "DE", "Europe/Berlin", "de_DE"),
+        ("el", "GR", "Europe/Athens", "el_GR"),
+        ("fr", "FR", "Europe/Paris", "fr_FR"),
+        ("it", "IT", "Europe/Rome", "it_IT"),
+        ("ja", "JP", "Asia/Tokyo", "ja_JP"),
+        ("ko", "KR", "Asia/Seoul", "ko_KR"),
+        ("nl", "NL", "Europe/Amsterdam", "nl_NL"),
+    ]
+
     @Test("absolute day headers follow the request locale, never ambient")
     func dayHeadersFollowRequestLocale() throws {
         // Regression (sequence proof ru-r1 EN / zh-r1 RU / es-r1 ZH /
@@ -289,13 +303,7 @@ struct ScreenshotSessionTests {
         // running on other threads. The global wiring itself
         // (`?? ScreenshotLocale.appLocale`) is proven on device, where the
         // same override fixed every locale's headers in-session.
-        let pairings: [(locale: String, region: String, timezone: String, apple: String)] = [
-            ("ru", "RU", "Europe/Moscow", "ru_RU"),
-            ("zh-Hans", "CN", "Asia/Shanghai", "zh_Hans_CN"),
-            ("es-419", "MX", "America/Mexico_City", "es_MX"),
-            ("pt-BR", "BR", "America/Sao_Paulo", "pt_BR"),
-        ]
-        for pairing in pairings {
+        for pairing in Self.dayHeaderPairings {
             let request = try ScreenshotRequestLoader.parse(data: payload(
                 frame: "history",
                 locale: pairing.locale,

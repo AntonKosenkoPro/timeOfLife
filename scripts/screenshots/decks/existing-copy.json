@@ -1,0 +1,26 @@
+{
+  "es-419": {
+    "add-entry": "Todos los detalles que necesitas.",
+    "history": "Cada minuto, de un vistazo.",
+    "insights": "Mira a dónde va tu tiempo.",
+    "track-running": "Controla tu tiempo al alcance de la mano."
+  },
+  "pt-BR": {
+    "add-entry": "Todos os detalhes de que você precisa.",
+    "history": "Cada minuto à vista.",
+    "insights": "Veja para onde vai o seu tempo.",
+    "track-running": "Seu tempo sob controle, sempre à mão."
+  },
+  "ru": {
+    "add-entry": "Все нужные детали.",
+    "history": "Каждая минута — на виду.",
+    "insights": "Смотрите, куда уходит время.",
+    "track-running": "Учёт времени всегда под рукой."
+  },
+  "zh-Hans": {
+    "add-entry": "所需的一切细节。",
+    "history": "每一分钟，一目了然。",
+    "insights": "看见你的时间都去哪了。",
+    "track-running": "时间记录，触手可及。"
+  }
+}

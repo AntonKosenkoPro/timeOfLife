@@ -143,6 +143,7 @@ struct ScreenshotSessionResetTests {
         let savedLanguages = UserDefaults.standard.object(forKey: "AppleLanguages")
         let savedLocale = UserDefaults.standard.object(forKey: "AppleLocale")
         let savedTZ = getenv("TZ").map { String(cString: $0) }
+        let savedLocaleState = ScreenshotLocale.snapshot()
         defer {
             if let value = savedLanguages {
                 UserDefaults.standard.set(value, forKey: "AppleLanguages")
@@ -159,7 +160,7 @@ struct ScreenshotSessionResetTests {
             } else {
                 unsetenv("TZ")
             }
-            ScreenshotLocale.reset()
+            ScreenshotLocale.restore(savedLocaleState)
         }
         let docs = try temporaryDocuments()
         let controller = fastController(documents: docs)
