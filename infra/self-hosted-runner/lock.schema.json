@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Self-hosted pilot image lock",
+  "description": "Complete lock for one disposable-CI macOS image (change self-hosted-ios-runner, task 2.1). Digest and identity fields are null until recorded post-build; a ready image has no nulls except python/xcpretty when the build records them as not-installed.",
+  "type": "object",
+  "required": ["schemaVersion", "recipeRevision", "source", "simulator", "tools", "image", "recordedAt", "recordedBy"],
+  "properties": {
+    "schemaVersion": {"type": "string", "enum": ["1.0"]},
+    "recipeRevision": {"type": "string", "minLength": 1, "description": "Revision of image-recipe.sh that produced this lock; bump on every recipe edit."},
+    "source": {
+      "type": "object",
+      "required": ["ipsw", "xcodeArchive"],
+      "additionalProperties": false,
+      "properties": {
+        "ipsw": {
+          "type": "object",
+          "required": ["path", "osVersion", "build", "sha256"],
+          "additionalProperties": false,
+          "properties": {
+            "path": {"type": "string", "minLength": 1},
+            "osVersion": {"type": "string", "minLength": 1},
+            "build": {"type": ["string", "null"]},
+            "sha256": {"type": ["string", "null"]}
+          }
+        },
+        "xcodeArchive": {
+          "type": "object",
+          "required": ["path", "version", "build", "sha256"],
+          "additionalProperties": false,
+          "properties": {
+            "path": {"type": "string", "minLength": 1},
+            "version": {"type": "string", "minLength": 1},
+            "build": {"type": "string", "minLength": 1},
+            "sha256": {"type": ["string", "null"]}
+          }
+        }
+      }
+    },
+    "simulator": {
+      "type": "object",
+      "required": ["runtime", "build"],
+      "additionalProperties": false,
+      "properties": {
+        "runtime": {"type": "string", "minLength": 1},
+        "build": {"type": ["string", "null"]}
+      }
+    },
+    "tools": {
+      "type": "object",
+      "required": ["tart", "softnet", "runner", "xcodegen", "swiftlint", "python", "xcpretty", "pillow"],
+      "additionalProperties": false,
+      "properties": {
+        "tart": {"type": "object", "required": ["version", "sha256"], "additionalProperties": false, "properties": {"version": {"type": "string"}, "sha256": {"type": ["string", "null"]}}},
+        "softnet": {"type": "object", "required": ["version", "sha256"], "additionalProperties": false, "properties": {"version": {"type": "string"}, "sha256": {"type": ["string", "null"]}}},
+        "runner": {"type": "object", "required": ["version", "platform", "sha256"], "additionalProperties": false, "properties": {"version": {"type": "string"}, "platform": {"type": "string"}, "sha256": {"type": ["string", "null"]}}},
+        "xcodegen": {"type": "object", "required": ["version", "sha256"], "additionalProperties": false, "properties": {"version": {"type": "string"}, "sha256": {"type": ["string", "null"]}}},
+        "swiftlint": {"type": "object", "required": ["version", "sha256"], "additionalProperties": false, "properties": {"version": {"type": "string"}, "sha256": {"type": ["string", "null"]}}},
+        "python": {"type": "object", "required": ["version"], "additionalProperties": false, "properties": {"version": {"type": ["string", "null"], "description": "Recorded at build; no repo pin source, must not float in a ready image."}}},
+        "xcpretty": {"type": "object", "required": ["version"], "additionalProperties": false, "properties": {"version": {"type": ["string", "null"], "description": "Recorded at build, or null when the build records it as not installed."}}},
+        "pillow": {"type": "object", "required": ["version"], "additionalProperties": false, "properties": {"version": {"type": "string"}}}
+      }
+    },
+    "image": {
+      "type": "object",
+      "required": ["baseName", "identity"],
+      "additionalProperties": false,
+      "properties": {
+        "baseName": {"type": "string", "pattern": "^lifio-pilot-[a-z0-9-]+$"},
+        "identity": {"type": ["string", "null"], "description": "Image identity recorded post-build (task 2.4); null before then."}
+      }
+    },
+    "recordedAt": {"type": "string", "minLength": 1},
+    "recordedBy": {"type": "string", "minLength": 1},
+    "note": {"type": "string"}
+  }
+}
