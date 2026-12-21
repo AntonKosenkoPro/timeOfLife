@@ -61,6 +61,19 @@ final class AppShellViewModel: ObservableObject {
         case track
         case history
         case insights
+
+        /// The adjacent tab in declaration order (add-tab-swipe-navigation):
+        /// forward (left swipe) advances, backward (right swipe) retreats.
+        /// The ends have no neighbor — outward swipes never wrap.
+        func neighbor(toward direction: TabSwipeDirection) -> Tab? {
+            switch (self, direction) {
+            case (.track, .forward): return .history
+            case (.history, .forward): return .insights
+            case (.history, .backward): return .track
+            case (.insights, .backward): return .history
+            default: return nil
+            }
+        }
     }
 
     @Published var selectedTab: Tab = .track
@@ -82,6 +95,32 @@ final class AppShellViewModel: ObservableObject {
     /// tab and never touches a tab path.
     func openProfile() {
         isProfilePresented = true
+    }
+
+    /// Commits a completed tab swipe (add-tab-swipe-navigation): the single
+    /// routing point for swipe selection, rechecking the source at release so
+    /// a stale or superseded drag cannot switch. Assigns exactly once on
+    /// success and never assigns the current value (a redundant publish
+    /// would retrigger the shell's Track reload). Paths, timer state and the
+    /// reload/link handlers keep their existing owners; returns whether the
+    /// switch happened.
+    @discardableResult
+    func selectAdjacentTab(from source: Tab, toward direction: TabSwipeDirection) -> Bool {
+        guard selectedTab == source,
+              !isProfilePresented,
+              !Self.isTabBarHidden(path: path(for: source)),
+              let neighbor = source.neighbor(toward: direction)
+        else { return false }
+        selectedTab = neighbor
+        return true
+    }
+
+    private func path(for tab: Tab) -> [ShellRoute] {
+        switch tab {
+        case .track: return trackPath
+        case .history: return historyPath
+        case .insights: return insightsPath
+        }
     }
 
     /// Whether a tab's stack hides the tab bar (fix-tab-bar-return-jump):

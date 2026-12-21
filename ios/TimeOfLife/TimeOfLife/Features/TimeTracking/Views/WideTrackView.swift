@@ -13,6 +13,10 @@ struct WideTrackView: View {
     var onOpenNotesEditor: () -> Void = {}
     var onOpenCategoryEditor: () -> Void = {}
     var onStartActive: () -> Void = {}
+    /// Adjacent-tab swipe on the timer pane only (add-tab-swipe-navigation):
+    /// attached to `TrackContent`, never the enclosing split, so the
+    /// embedded planner pane keeps every task gesture. Nil in previews.
+    var tabSwipeConfiguration: TabSwipeConfiguration?
 
     var body: some View {
         HStack(spacing: 0) {
@@ -26,6 +30,7 @@ struct WideTrackView: View {
                 onOpenCategoryEditor: onOpenCategoryEditor
             )
             .frame(minWidth: 300, maxWidth: 460, maxHeight: .infinity)
+            .tabSwipeNavigation(tabSwipeConfiguration)
         }
         .background(Theme.backgroundPrimary.ignoresSafeArea())
         // Initial load (TrackView precedent): TrackContent carries no load
