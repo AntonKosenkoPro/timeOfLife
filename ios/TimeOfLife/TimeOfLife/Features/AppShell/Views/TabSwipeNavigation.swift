@@ -186,10 +186,6 @@ struct TabSwipeGesture: UIGestureRecognizerRepresentable {
             return configuration.isEligible()
         }
 
-        func invalidateCandidate() {
-            tracker.invalidate()
-        }
-
         func resetCandidate() {
             tracker.reset()
             linkMarkAtStart = nil
