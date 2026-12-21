@@ -249,6 +249,41 @@ struct AppShellView: View {
         await plannerVM.loadIfNeeded()
     }
 
+    /// Adjacent-tab swipe wiring per root (add-tab-swipe-navigation): the
+    /// recognizer rechecks live shell state at touch-down and release —
+    /// source selected, its own stack at root (the same predicate that
+    /// hides the tab bar), no Profile sheet, post-stop decision alert or
+    /// Log Time sheet, and for History no nonblank search hiding the bar.
+    /// Focused text input and assistive navigation are gated inside the
+    /// recognizer; the commit rechecks through `selectAdjacentTab`.
+    private func tabSwipeConfiguration(for tab: AppShellViewModel.Tab) -> TabSwipeConfiguration {
+        let hidesTabBarForSearch = tab == .history && historySearchHidesTabBar
+        let presentsLogTime = isHistoryLogTimeActive
+        return TabSwipeConfiguration(
+            sourceTab: tab,
+            isEligible: {
+                let path: [ShellRoute]
+                switch tab {
+                case .track: path = vm.trackPath
+                case .history: path = vm.historyPath
+                case .insights: path = vm.insightsPath
+                }
+                return vm.selectedTab == tab
+                    && !vm.isProfilePresented
+                    && !AppShellViewModel.isTabBarHidden(path: path)
+                    && !hidesTabBarForSearch
+                    && !(trackVM.pendingReview?.needsDecision ?? false)
+                    && !presentsLogTime
+            },
+            linkRequestMark: {
+                navigation.trackRequestID + navigation.islandStopRequestID
+            },
+            onSelect: { direction in
+                vm.selectAdjacentTab(from: tab, toward: direction)
+            }
+        )
+    }
+
     /// Track tab: its own push state. Profile never touches a path — it
     /// presents as one sheet over the shell.
     /// The path observer lives on the stack (not the shell body): one
@@ -284,7 +319,8 @@ struct AppShellView: View {
                             },
                             onStartActive: {
                                 Task { await reloadTrack() }
-                            }
+                            },
+                            tabSwipeConfiguration: tabSwipeConfiguration(for: .track)
                         )
                     } else {
                         TrackView(vm: trackVM) {
@@ -301,6 +337,7 @@ struct AppShellView: View {
                         } onOpenCategoryEditor: {
                             vm.trackPath.append(.categoryEditor)
                         }
+                        .tabSwipeNavigation(tabSwipeConfiguration(for: .track))
                     }
                 }
                 .navigationTitle(L10n.tabTrack.text)
@@ -481,6 +518,7 @@ struct AppShellView: View {
                 clock: clock
             )
             .environmentObject(vm)
+            .tabSwipeNavigation(tabSwipeConfiguration(for: .history))
             .navigationTitle(L10n.tabHistory.text)
             .navigationBarTitleDisplayMode(.inline)
             .modifier(ShellToolbar(
@@ -510,6 +548,7 @@ struct AppShellView: View {
                 store: container.localStore,
                 clock: clock
             )
+            .tabSwipeNavigation(tabSwipeConfiguration(for: .insights))
             .navigationTitle(L10n.tabInsights.text)
             .navigationBarTitleDisplayMode(.inline)
             .modifier(ShellToolbar(

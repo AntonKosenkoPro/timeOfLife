@@ -106,6 +106,17 @@ Simulator first (iPad + iPhone Duo sims), then a real iPad + Duo where available
 6. [ ] **History/Profile columns** — on a wide window History stays a single readable column (day labels aligned to the entry icons in-list, pinned, and while searching; query retained across resize) and Profile stays a single readable pushed column with working Back.
 7. [ ] **Keyboard + large type + VoiceOver** — with the keyboard open, at the largest accessibility sizes, and with VoiceOver on, no core action clips or shrinks below 44pt; where panes cannot fit, the single-column fallback appears with drafts intact.
 
+## Tab swipe navigation (add-tab-swipe-navigation)
+
+Simulator or device, compact and wide. Verified on iPhone Duo (iOS 27.2, outer + inner) and iPhone 16 Pro (iOS 18.6) during implementation; the VoiceOver/Switch Control, Reduce Motion, accessibility-size and dark-mode items below remain device checks.
+
+1. [ ] **Traverse and boundaries** — swipe left on timer/content: Track → History → Insights; swipe right back twice. A long swipe still moves one tab. Swiping right on Track or left on Insights changes nothing (no refresh flash), and tapping any tab still selects it directly.
+2. [ ] **Local gestures win** — vertical scrolling, History pull-to-refresh, diagonal drags, horizontal chip/tag scrolling, the Insights segmented pickers (dragging across segments changes the period/lens, not the tab), and text caret movement never switch tabs.
+3. [ ] **History specifics** — a horizontal swipe across an entry row switches tabs without opening the entry; tap still opens the form and long-press still shows the menu (swiping while it is presented does not switch). With search focused (even blank) or a nonblank query, swiping does not switch; clearing the query and ending editing (Close/Cancel) restores it.
+4. [ ] **Pushed screens and sheets** — on a pushed entry form, name picker, Today page, or inside Profile/Log Time sheets, swipes (including edge-back, completed or cancelled) never switch tabs; a fresh swipe works again at the root.
+5. [ ] **Wide panes** — on wide Track, a swipe on the timer pane switches tabs while drags starting in the Today pane keep planner behavior (row swipe actions, reorder, suggestion scrolling, composer). On wide Insights, a right swipe starting in either column returns to History.
+6. [ ] **Assistive and motion** — with VoiceOver on, exploration swipes do not switch tabs and the tab bar remains fully operable; same for Switch Control scanning. With Reduce Motion on, tab switching has no sliding/paging animation. Repeat item 1 at the largest accessibility sizes and in dark mode.
+
 ## History row menu: copy, notes preview, delete (add-history-copy-actions, show-history-notes-in-preview)
 
 Simulator or device, signed-in or guest (offline works). Seed entries with exact-case names, one entry with multiline notes, one entry with a long note, and one entry with empty notes.
