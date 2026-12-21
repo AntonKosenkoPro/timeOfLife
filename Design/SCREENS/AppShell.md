@@ -41,6 +41,7 @@ Profile (sheet over the shell, top-trailing person control on every tab; works i
 ### Behaviors
 
 - Switching destinations never changes timer state and never discards the previous destination's state (tab state is preserved by `TabView`).
+- Adjacent tabs switch by horizontal swipe on eligible root content (`add-tab-swipe-navigation`): left advances Track → History → Insights, right retreats, one tab per completed swipe on release, no wrap at the ends, and no selection publish for rejected or outward swipes. The shortcut exists only at a tab root with the tab bar visible and yields to scrolling, controls, text editing, pushed screens, sheets and alerts; on wide Track it lives on the timer pane only (the Today pane keeps its gestures), and both wide Insights columns accept it. Crossing a History entry row switches tabs without opening the entry or offering a row action.
 - The app launches into Welcome when signed out with no guest dataset (auth or Continue without an account), into the guest shell (Track) when local-only, and into the account shell (Track) when signed in; Enable sync enrollment keeps the guest shell mounted while adoption runs.
 - After the shell appears, startup and sync updates preserve the selected tab. A Live Activity link may select Track once when handled; later view updates do not repeat it.
 - Insights shows a mirror-only breakdown of committed time (full spec: `SCREENS/Insights.md`): a `Today | This week | All time` period switch (default `This week`), a hero period total, a `By category | By text` lens toggle (default `By category`), and proportional rows with max-scaled bars. Category rows attribute the full duration to every attached category (rows may sum above the hero) with a one-line footnote naming the rule; rows are not tappable; empty periods show a one-line sentence, and the true-zero state keeps the honest placeholder.
@@ -50,6 +51,7 @@ Profile (sheet over the shell, top-trailing person control on every tab; works i
 ### Accessibility
 
 - Tab items expose stable identifiers (`TabTrack`, `TabHistory`, `TabInsights`) and localized labels.
+- The tab swipe is suspended while VoiceOver or Switch Control is active; assistive users switch tabs through the tab bar as before. Selection changes only through the native `TabView` selection, so Reduce Motion follows system tab-switch behavior with no custom paging animation.
 - Track's timer controls expose stable accessibility labels; removing the in-app timer surface from History/Insights removes no accessibility support for Track's timer or the Live Activity surfaces.
 - Navigation labels remain readable at accessibility Dynamic Type sizes without hiding Start/Stop actions.
 
@@ -62,4 +64,5 @@ Profile (sheet over the shell, top-trailing person control on every tab; works i
 - [ ] Wide screens (add-wide-screen-layouts): iPad declares portrait + both landscapes (phones stay portrait-only) with multitasking enabled; layout follows usable width and text size, keeping the tab, destination, timer, and in-progress edits across rotations, resizes, and Duo fold/unfold.
 - [ ] Profile is a sheet over the shell (Close + swipe dismiss), not a tab and not a push.
 - [ ] VoiceOver, Dynamic Type, Reduce Motion, light/dark, and iOS 18 are tested.
+- [ ] Tab swipe (`add-tab-swipe-navigation`): adjacent switches and both boundaries on compact and wide layouts; scrolling, pickers, text editing, search filtering, pushed screens, sheets, planner row actions, and VoiceOver/Switch Control suspension verified.
 - [ ] SwiftLint and warning-as-error builds pass.

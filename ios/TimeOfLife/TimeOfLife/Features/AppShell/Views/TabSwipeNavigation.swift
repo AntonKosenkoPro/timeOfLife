@@ -146,15 +146,18 @@ struct TabSwipeGesture: UIGestureRecognizerRepresentable {
         pan.minimumNumberOfTouches = 1
         pan.cancelsTouchesInView = false
         pan.delegate = context.coordinator
-        pan.isEnabled = context.coordinator.isEligibleNow()
         return pan
     }
 
     func updateUIGestureRecognizer(_ gestureRecognizer: UIPanGestureRecognizer, context: Context) {
         context.coordinator.configuration = configuration
-        gestureRecognizer.isEnabled = context.coordinator.isEligibleNow()
-        if !context.coordinator.isEligibleNow() {
-            context.coordinator.invalidateCandidate()
+        // Eligibility is enforced live in shouldReceive/handle, never by
+        // toggling isEnabled: a recognizer disabled while ineligible was
+        // observed to stay latched off after eligibility returned (search
+        // focus cycle on device-sim), switching only after a tab round
+        // trip recreated it. Between sequences, drop any stale candidate.
+        if gestureRecognizer.state == .possible {
+            context.coordinator.resetCandidate()
         }
     }
 
@@ -185,6 +188,11 @@ struct TabSwipeGesture: UIGestureRecognizerRepresentable {
 
         func invalidateCandidate() {
             tracker.invalidate()
+        }
+
+        func resetCandidate() {
+            tracker.reset()
+            linkMarkAtStart = nil
         }
 
         func handle(_ pan: UIPanGestureRecognizer) {
@@ -250,11 +258,14 @@ struct TabSwipeGesture: UIGestureRecognizerRepresentable {
             _ gestureRecognizer: UIGestureRecognizer,
             shouldReceive touch: UITouch
         ) -> Bool {
-            guard isEligibleNow(), let window = touch.window else { return false }
-            let windowX = touch.location(in: nil).x
+            guard isEligibleNow(), let hostView = gestureRecognizer.view else { return false }
+            // Edge exclusion measured in the gesture view's own coordinates,
+            // so the touch location and the width share one space on every
+            // display (including foldable panels with differing metrics).
+            let viewX = touch.location(in: hostView).x
             guard TabSwipeTracker.isEligibleStart(
-                windowX: windowX,
-                windowWidth: window.bounds.width
+                windowX: viewX,
+                windowWidth: hostView.bounds.width
             ) else { return false }
             var view: UIView? = touch.view
             while let current = view {

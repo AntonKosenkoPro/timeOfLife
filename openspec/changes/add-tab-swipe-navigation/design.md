@@ -24,7 +24,7 @@ Use a small root modifier with an iOS 18 `UIGestureRecognizerRepresentable` pan 
 
 | Surface | Eligible starts | Reserved starts |
 | --- | --- | --- |
-| Track | Timer and open space in `TrackContent` in either layout | Buttons, Recents, tag controls and the entire embedded `PlannerView` |
+| Track | Timer and open space in `TrackContent` in either layout | UIKit controls, horizontally scrolling content and the entire embedded `PlannerView` (SwiftUI buttons/chips consume no horizontal drag, so they stay eligible — as History rows require) |
 | History | Empty state, headers and list including entry rows | Search, toolbar, an active long press or context menu |
 | Insights | Empty state, summary and breakdown in either column | Period and lens controls, any horizontally scrollable content |
 
@@ -42,7 +42,7 @@ Discard an in-flight candidate on cancellation, loss of eligibility, root disapp
 
 - **A simultaneous recognizer can still interfere with a list or long press** → Exercise populated and empty roots on iOS 18 and a current runtime. Verify tap, menu, diagonal pull, scroll and interactive back as well as successful swipes. Narrow recognition if a child loses an interaction.
 - **Fewer eligible starts on a busy Track screen** → Keep the timer surface usable at accessibility text sizes and on both Duo layouts. Test a timer-side swipe beside a planner row swipe; neither interaction may trigger the other.
-- **Redundant selection can cause an invisible extra reload** → Before implementation, record a failing Swift Testing check for the four transitions, both boundaries and publication count, or document infeasibility and substitute evidence per `docs/project-context.md` S3/S5. Verify the same cases green, compare swipe and tap lifecycle effects, prune temporary probes and rerun final checks. These checks are pending at proposal time.
+- **Redundant selection can cause an invisible extra reload** → Before implementation, record a failing Swift Testing check for the four transitions, both boundaries and publication count, or document infeasibility and substitute evidence per `docs/project-context.md` S3/S5. Verify the same cases green, compare swipe and tap lifecycle effects, prune temporary probes and rerun final checks. (Recorded at apply: red build failure first, then green; simulator checks additionally caught a recognizer `isEnabled` latch after search editing, fixed by filtering live in the delegate instead of toggling.)
 
 ## Research
 
